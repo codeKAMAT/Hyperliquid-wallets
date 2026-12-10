@@ -1,0 +1,34 @@
+{
+  "name": "hl-wallet-monitor",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Live Hyperliquid wallet monitor: Expo mobile app (iOS/Android) and a responsive PWA web app, sharing one core.",
+  "packageManager": "npm@11.6.2",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "turbo run dev --filter=@wallet-monitor/web",
+    "dev:mobile": "turbo run dev --filter=@wallet-monitor/mobile",
+    "ios": "npm run ios -w @wallet-monitor/mobile",
+    "android": "npm run android -w @wallet-monitor/mobile",
+    "build:web": "turbo run build --filter=@wallet-monitor/web",
+    "serve:web": "npm run serve -w @wallet-monitor/web",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "check": "turbo run typecheck lint test"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
+    "turbo": "^2.11.14",
+    "typescript": "~6.0.3"
+  }
+}

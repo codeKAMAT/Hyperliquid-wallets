@@ -1,0 +1,18 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "stream",
+  "globalDependencies": ["tsconfig.base.json", "eslint.config.js"],
+  "globalEnv": ["NODE_ENV"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "env": ["EXPO_PUBLIC_*"],
+      "inputs": ["$TURBO_DEFAULT$", "!dist/**", "!.expo/**"],
+      "outputs": ["dist/**"]
+    },
+    "typecheck": { "dependsOn": ["^typecheck"] },
+    "lint": {},
+    "test": { "outputs": [] },
+    "dev": { "cache": false, "persistent": true }
+  }
+}
