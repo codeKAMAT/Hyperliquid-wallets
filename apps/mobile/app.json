@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "HL Wallet Monitor",
+    "slug": "hl-wallet-monitor",
+    "scheme": "walletdemo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.hlwalletmonitor"
+    },
+    "android": {
+      "package": "com.example.hlwalletmonitor",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "softwareKeyboardLayoutMode": "resize",
+      "predictiveBackGestureEnabled": false,
+      "userInterfaceStyle": "automatic"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": {
+            "web": false
+          }
+        }
+      ],
+      "expo-status-bar",
+      "expo-font",
+      "expo-system-ui"
+    ],
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  }
+}
