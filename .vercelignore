@@ -1,0 +1,14 @@
+# `vercel deploy` uploads the working tree and does not apply .gitignore.
+# Keep generated native projects, dependencies and build output out of the upload;
+# Vercel installs and builds from source (see apps/web/vercel.json).
+node_modules
+.expo
+.turbo
+.vercel
+dist
+web-build
+apps/mobile/android
+apps/mobile/ios
+*.tsbuildinfo
+.DS_Store
+.env*.local
