@@ -46,3 +46,4 @@ apps/mobile/android
 .turbo/
 .vercel
 
+.env*
