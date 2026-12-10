@@ -71,25 +71,25 @@ flowchart LR
 
 ```mermaid
 sequenceDiagram
-    participant R as WalletRepository
+    participant R as App (WalletRepository)
     participant WS as WebSocket
     participant API as REST /info
-    R->>WS: subscribe userFills
-    WS-->>R: snapshot (~30 newest fills)
-    R->>API: userFills (history, ≤ 2,000)
-    Note over R,API: merged and deduped by tid:oid
-    WS--xR: socket drops (or app backgrounds / goes offline)
-    Note over R: remember last complete time (wallets with history only)
-    WS-->>R: reconnect → new snapshot
-    R->>API: userFillsByTime(from last complete time)
+    R->>WS: subscribe to the wallet's fills
+    WS-->>R: snapshot (~30 newest), then each new fill live
+    R->>API: userFills: history, when you open the wallet
+    API-->>R: up to 2,000 fills, merged with the stream (deduped by tid:oid)
+    WS--xR: connection lost (network, background or offline)
+    Note over R: remember "complete up to time T" (wallets with history loaded)
+    WS-->>R: reconnected: new snapshot
+    R->>API: userFillsByTime(from T)
     alt fewer than 2,000 fills
-        R->>R: hole closed → Live
-    else page full
-        R->>API: userFills (newest page)
-        alt pages overlap
-            R->>R: hole closed → Live
-        else still apart (> ~4,000 missed)
-            R->>R: show explicit gap row
+        API-->>R: that's everything missed → hole closed, back to Live
+    else full page (2,000)
+        R->>API: userFills (newest 2,000)
+        alt the two pages overlap
+            API-->>R: hole closed → back to Live
+        else still apart (more than ~4,000 missed)
+            API-->>R: show an explicit "gap" row instead of hiding it
         end
     end
 ```
