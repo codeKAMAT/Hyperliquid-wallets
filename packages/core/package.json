@@ -1,0 +1,31 @@
+{
+  "name": "@wallet-monitor/core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Platform-agnostic domain, data (remote, local, sync), session state and view models.",
+  "scripts": {
+    "test": "jest",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "peerDependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/netinfo": "12.0.1",
+    "expo-router": "~58.0.35",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "jest-expo": "^58.0.16"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "setupFiles": [
+      "./jest.setup.js"
+    ],
+    "testMatch": [
+      "**/__tests__/**/*.test.ts?(x)"
+    ]
+  }
+}
