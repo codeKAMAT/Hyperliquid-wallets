@@ -1,0 +1,536 @@
+import { SymbolView } from 'expo-symbols';
+import React, { memo, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import type { Gap } from '@wallet-monitor/core/data/repositories/walletRepository';
+import { formatPrice } from '@wallet-monitor/core/domain/decimal';
+import type { Fill, Side, SideFilter } from '@wallet-monitor/core/domain/fills';
+import { formatDateTime, sideLabel } from '@wallet-monitor/core/shared/format';
+import type { BannerView, Tone } from '@wallet-monitor/core/viewmodels/connectionStatus';
+import { FlowView, monogram, sizeAtPrice } from '@wallet-monitor/core/viewmodels/presenters';
+import { EntranceFlash } from './motion';
+import { makeStyles, useTheme } from './ThemeProvider';
+import { font, radius, sideTint, space } from './theme';
+
+// ------------------------------------------------------------------ icons
+
+/** Platform-native icons: SF Symbols on iOS, Material Symbols on Android and web (bundled font). */
+const ICONS = {
+  bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
+  account: { ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' },
+  copy: { ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' },
+  check: { ios: 'checkmark', android: 'check', web: 'check' },
+  search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
+  close: { ios: 'xmark', android: 'close', web: 'close' },
+  overview: { ios: 'square.grid.2x2', android: 'dashboard', web: 'dashboard' },
+  sun: { ios: 'sun.max', android: 'light_mode', web: 'light_mode' },
+  moon: { ios: 'moon', android: 'dark_mode', web: 'dark_mode' },
+  logout: { ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' },
+} as const;
+export type IconName = keyof typeof ICONS;
+
+export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color?: string }) {
+  const t = useTheme();
+  return (
+    <SymbolView
+      name={ICONS[name]}
+      size={size}
+      tintColor={color ?? t.palette.fg}
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+    />
+  );
+}
+
+/** Header icon button with an optional unread count; the label is what screen readers announce. */
+export function IconButton({ icon, label, onPress, count }: { icon: IconName; label: string; onPress: () => void; count?: number }) {
+  const styles = useStyles();
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.iconButtonPressed]}
+    >
+      <Icon name={icon} size={24} />
+      {count ? (
+        <View style={styles.iconBadge}>
+          <CountBadge count={count} />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+// ------------------------------------------------------------------ status
+
+/** Small coloured dot; the label is announced ("Status: Live"), so colour is never the only cue. */
+export function StatusDot({ tone, label, size = 8, ring }: { tone: Tone; label: string; size?: number; ring?: boolean }) {
+  const t = useTheme();
+  const outer = ring ? size + 4 : size;
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Status: ${label}`}
+      style={[
+        { width: outer, height: outer, borderRadius: outer / 2, backgroundColor: t.tone[tone].dot },
+        ring && { borderWidth: 2, borderColor: t.palette.bg },
+      ]}
+    />
+  );
+}
+
+/** Dot + label in the tone's colour ("● Live", "● Reconnecting"). */
+export function StatusText({ tone, label }: { tone: Tone; label: string }) {
+  const t = useTheme();
+  const styles = useStyles();
+  return (
+    <View style={styles.statusText}>
+      <StatusDot tone={tone} label={label} />
+      <Text style={[styles.statusLabel, { color: t.tone[tone].fg }]} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+// ------------------------------------------------------------------ identity
+
+/** Wallet monogram ("T1") with an optional status dot on its corner. */
+export function Monogram({ label, size = 40, status }: { label: string; size?: number; status?: { tone: Tone; label: string } }) {
+  const styles = useStyles();
+  return (
+    <View style={{ width: size, height: size }}>
+      <View style={[styles.monogram, { width: size, height: size, borderRadius: size / 2 }]}>
+        <Text style={[styles.monogramText, { fontSize: Math.round(size * 0.34) }]} importantForAccessibility="no" accessibilityElementsHidden>
+          {monogram(label)}
+        </Text>
+      </View>
+      {status ? (
+        <View style={styles.monogramDot}>
+          <StatusDot tone={status.tone} label={status.label} size={9} ring />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// ------------------------------------------------------------------ market marks
+
+/** Recent prints as bars (oldest to newest; colour = side, height = value). Used as the app mark. */
+export const FlowStrip = memo(function FlowStrip({ flow, height = 22, bar = 4, gap = 2 }: { flow: FlowView; height?: number; bar?: number; gap?: number }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', height, gap }} accessible accessibilityLabel={flow.accessibilityLabel}>
+      {flow.bars.map((b) => (
+        <View
+          key={b.key}
+          style={{
+            width: bar,
+            height: Math.max(3, Math.round(3 + b.level * (height - 3))),
+            borderRadius: bar / 2,
+            backgroundColor: b.side === 'B' ? t.palette.up : t.palette.down,
+          }}
+        />
+      ))}
+    </View>
+  );
+});
+
+/**
+ * Buying vs selling in a wallet's recent trades, as one split bar plus "62% buys" (the same idea
+ * as the consensus bar on Mochatrade's product screens). The spoken label gives the counts.
+ */
+export const PressureBar = memo(function PressureBar({ flow, width = 88 }: { flow: FlowView; width?: number }) {
+  const t = useTheme();
+  const styles = useStyles();
+  const total = flow.buys + flow.sells;
+  if (total === 0) return null;
+  const share = Math.round((flow.buys / total) * 100);
+  return (
+    <View style={styles.pressure} accessible accessibilityLabel={flow.accessibilityLabel}>
+      <View style={[styles.pressureTrack, { width }]}>
+        {flow.buys > 0 ? <View style={{ flex: flow.buys, backgroundColor: t.palette.up }} /> : null}
+        {flow.sells > 0 ? <View style={{ flex: flow.sells, backgroundColor: t.palette.down }} /> : null}
+      </View>
+      <Text style={styles.pressureText} numberOfLines={1}>
+        {share}% buys
+      </Text>
+    </View>
+  );
+});
+
+/** "Buy" / "Sell" tag: the execution side, in words and colour. */
+export function SideTag({ side }: { side: Side }) {
+  const t = useTheme();
+  const styles = useStyles();
+  const buy = side === 'B';
+  return (
+    <View style={[styles.sideTag, { backgroundColor: sideTint(t.palette, side) }]}>
+      <Text style={[styles.sideTagText, { color: buy ? t.palette.upText : t.palette.downText }]}>{sideLabel(side)}</Text>
+    </View>
+  );
+}
+
+// ------------------------------------------------------------------ small parts
+
+export function Chip({ text, tone = 'neutral' }: { text: string; tone?: 'neutral' | 'accent' | 'bad' | 'warn' }) {
+  const t = useTheme();
+  const styles = useStyles();
+  const look = {
+    neutral: { bg: t.palette.board, fg: t.palette.muted },
+    // Alerts wear the brand colour, so a wallet with an alert is easy to spot.
+    accent: { bg: t.palette.accentTint, fg: t.palette.accentText },
+    bad: { bg: t.tone.bad.bg, fg: t.tone.bad.fg },
+    warn: { bg: t.tone.warn.bg, fg: t.tone.warn.fg },
+  }[tone];
+  return (
+    <View style={[styles.chip, { backgroundColor: look.bg }]}>
+      <Text style={[styles.chipText, { color: look.fg }]} numberOfLines={1}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+/** Unread count ("3", "99+"). Renders nothing for 0. */
+export function CountBadge({ count }: { count: number }) {
+  const styles = useStyles();
+  if (count <= 0) return null;
+  return (
+    <View style={styles.badge}>
+      <Text style={styles.badgeText}>{count > 99 ? '99+' : count}</Text>
+    </View>
+  );
+}
+
+/** Trailing chevron that marks a row as something you can open (drawn, so it's crisp everywhere). */
+export function Chevron({ color }: { color?: string }) {
+  const t = useTheme();
+  const styles = useStyles();
+  return (
+    <View style={styles.chevronBox} importantForAccessibility="no" accessibilityElementsHidden>
+      <View style={[styles.chevron, { borderColor: color ?? t.palette.faint }]} />
+    </View>
+  );
+}
+
+export function Banner({ tone, text, action }: { tone: Tone; text: string; action?: { label: string; onPress: () => void } }) {
+  const t = useTheme();
+  const styles = useStyles();
+  const c = t.tone[tone];
+  return (
+    <View style={[styles.banner, { backgroundColor: c.bg }]} accessibilityRole="alert">
+      <View style={[styles.bannerDot, { backgroundColor: c.dot }]} />
+      <Text style={[styles.bannerText, { color: c.fg }]}>{text}</Text>
+      {action ? (
+        <Pressable onPress={action.onPress} hitSlop={10} accessibilityRole="button" style={styles.bannerAction}>
+          <Text style={[styles.bannerActionText, { color: c.fg }]}>{action.label}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** App-wide connection state (see useConnectionViewModel). Renders nothing when all is normal. */
+export function ConnectionBanner({ banner, onRetry }: { banner: BannerView | null; onRetry: () => void }) {
+  if (!banner) return null;
+  return <Banner tone={banner.tone} text={banner.text} action={banner.canRetry ? { label: 'Retry now', onPress: onRetry } : undefined} />;
+}
+
+export function Button({
+  title,
+  onPress,
+  kind = 'primary',
+  disabled,
+  style,
+  accessibilityHint,
+}: {
+  title: string;
+  onPress: () => void;
+  kind?: 'primary' | 'secondary' | 'danger';
+  disabled?: boolean;
+  style?: ViewStyle;
+  accessibilityHint?: string;
+}) {
+  const t = useTheme();
+  const styles = useStyles();
+  const look = {
+    primary: { bg: t.palette.mocha, fg: t.palette.onMocha, border: t.palette.mocha },
+    secondary: { bg: 'transparent', fg: t.palette.fg, border: t.palette.border },
+    danger: { bg: 'transparent', fg: t.palette.downText, border: t.palette.down },
+  }[kind];
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      accessibilityHint={accessibilityHint}
+      style={({ pressed }) => [styles.button, { backgroundColor: look.bg, borderColor: look.border, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 }, style]}
+    >
+      <Text style={[styles.buttonText, { color: look.fg }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+/** Segmented control (single choice), announced as a radio group. */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  accessibilityLabel,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  accessibilityLabel?: string;
+}) {
+  const styles = useStyles();
+  return (
+    <View style={styles.segmented} accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
+      {options.map((o) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => onChange(o.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            style={[styles.segment, selected && styles.segmentSelected]}
+          >
+            <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const SIDE_OPTIONS: readonly { value: SideFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'B', label: 'Buy' },
+  { value: 'A', label: 'Sell' },
+];
+
+export function SideSegmented({ value, onChange }: { value: SideFilter; onChange: (v: SideFilter) => void }) {
+  return <Segmented options={SIDE_OPTIONS} value={value} onChange={onChange} accessibilityLabel="Filter by side" />;
+}
+
+// ------------------------------------------------------------------ trade tape
+
+export const ROW_HEIGHT = 64;
+/** Desktop trade table row (fixed height, so the list can still use getItemLayout). */
+export const TABLE_ROW_HEIGHT = 48;
+
+/** Column headers for the desktop trade table; widths match FillRow's "table" variant. */
+export function TradeTableHeader() {
+  const styles = useStyles();
+  return (
+    <View style={styles.tableHead} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Text style={[styles.th, styles.colSide]}>Side</Text>
+      <Text style={[styles.th, styles.colCoin]}>Symbol</Text>
+      <Text style={[styles.th, styles.colDir]}>Direction</Text>
+      <Text style={[styles.th, styles.colNum]}>Size</Text>
+      <Text style={[styles.th, styles.colNum]}>Price</Text>
+      <Text style={[styles.th, styles.colNum]}>Notional</Text>
+      <Text style={[styles.th, styles.colTime]}>Time</Text>
+    </View>
+  );
+}
+
+/**
+ * One print in the tape (fixed height, enables getItemLayout): side tag, symbol, size @ price and
+ * direction; value and time on the right. Text is validated API data.
+ */
+export const FillRow = memo(function FillRow({
+  fill,
+  dayStart,
+  onFirstLayout,
+  variant = 'list',
+  fresh = false,
+}: {
+  fill: Fill;
+  dayStart: number;
+  onFirstLayout?: () => void;
+  variant?: 'list' | 'table';
+  /** Just arrived: play the arrival highlight once (rendered beneath the row's content). */
+  fresh?: boolean;
+}) {
+  const t = useTheme();
+  const styles = useStyles();
+  const [arrived] = useState(fresh);
+  const flash = arrived ? <EntranceFlash color={sideTint(t.palette, fill.side)} /> : null;
+  const label = `${sideLabel(fill.side)} ${fill.sz} ${fill.coin} at ${formatPrice(fill.px)}, worth ${fill.notionalText}, ${formatDateTime(fill.time, dayStart)}${fill.dir ? `, ${fill.dir}` : ''}${fill.liquidation ? ', liquidation' : ''}`;
+  if (variant === 'table') {
+    return (
+      <View style={[styles.row, styles.tableRow]} onLayout={onFirstLayout} accessible accessibilityLabel={label}>
+        {flash}
+        <View style={styles.colSide}>
+          <SideTag side={fill.side} />
+        </View>
+        <View style={[styles.colCoin, styles.rowLine]}>
+          <Text style={styles.coin} numberOfLines={1}>
+            {fill.coin}
+          </Text>
+          {fill.liquidation ? <Chip text="Liq." tone="bad" /> : null}
+        </View>
+        <Text style={[styles.td, styles.colDir]} numberOfLines={1}>
+          {fill.dir || '—'}
+        </Text>
+        <Text style={[styles.tdNum, styles.colNum]} numberOfLines={1}>
+          {fill.sz}
+        </Text>
+        <Text style={[styles.tdNum, styles.colNum]} numberOfLines={1}>
+          {formatPrice(fill.px)}
+        </Text>
+        <Text style={[styles.tdNum, styles.tdStrong, styles.colNum]} numberOfLines={1}>
+          {fill.notionalText}
+        </Text>
+        <Text style={[styles.tdNum, styles.colTime]} numberOfLines={1}>
+          {formatDateTime(fill.time, dayStart)}
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.row} onLayout={onFirstLayout} accessible accessibilityLabel={label}>
+      {flash}
+      <SideTag side={fill.side} />
+      <View style={styles.rowMain}>
+        <View style={styles.rowLine}>
+          <Text style={styles.coin} numberOfLines={1}>
+            {fill.coin}
+          </Text>
+          {fill.liquidation ? <Chip text="Liquidation" tone="bad" /> : null}
+        </View>
+        <Text style={styles.rowSub} numberOfLines={1}>
+          {sizeAtPrice(fill)}
+          {fill.dir ? <Text style={styles.rowDir}>{`  ${fill.dir}`}</Text> : null}
+        </Text>
+      </View>
+      <View style={styles.rowRight}>
+        <Text style={styles.rowValue} numberOfLines={1}>
+          {fill.notionalText}
+        </Text>
+        <Text style={styles.rowTime} numberOfLines={1}>
+          {formatDateTime(fill.time, dayStart)}
+        </Text>
+      </View>
+    </View>
+  );
+});
+
+export const GapRow = memo(function GapRow({ gap, height = ROW_HEIGHT }: { gap: Gap; height?: number }) {
+  const styles = useStyles();
+  return (
+    <View style={[styles.row, styles.gapRow, { height }]} accessibilityRole="alert">
+      <View style={styles.gapBar} />
+      <Text style={styles.gapText} numberOfLines={3}>
+        Missing activity after {formatDateTime(gap.from)}
+        {gap.to ? ` until ${formatDateTime(gap.to)}` : ''}. {gap.reason}
+      </Text>
+    </View>
+  );
+});
+
+export function CenterMessage({ title, body, loading, children }: { title: string; body?: string; loading?: boolean; children?: React.ReactNode }) {
+  const t = useTheme();
+  const styles = useStyles();
+  return (
+    <View style={styles.center}>
+      {loading ? <ActivityIndicator color={t.palette.muted} style={{ marginBottom: space.md }} /> : null}
+      <Text style={styles.centerTitle}>{title}</Text>
+      {body ? <Text style={styles.centerBody}>{body}</Text> : null}
+      {children}
+    </View>
+  );
+}
+
+const useStyles = makeStyles((t) => {
+  const p = t.palette;
+  return {
+    iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+    iconButtonPressed: { backgroundColor: p.board },
+    iconBadge: { position: 'absolute', top: 2, right: 0 },
+    statusText: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    statusLabel: { fontFamily: font.sans, fontSize: 13, fontWeight: '500' },
+    monogram: { backgroundColor: p.board, borderWidth: StyleSheet.hairlineWidth, borderColor: p.border, alignItems: 'center', justifyContent: 'center' },
+    monogramText: { fontFamily: font.mono, color: p.fg, fontWeight: '500' },
+    monogramDot: { position: 'absolute', right: -3, bottom: -3 },
+    pressure: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    pressureTrack: { height: 5, borderRadius: 3, overflow: 'hidden', flexDirection: 'row', gap: 2 },
+    pressureText: { fontFamily: font.sans, fontSize: 12, lineHeight: 16, color: p.muted },
+    sideTag: { width: 44, paddingVertical: 3, borderRadius: radius.sm, alignItems: 'center' },
+    sideTagText: { fontFamily: font.sans, fontSize: 12, lineHeight: 16, fontWeight: '600' },
+    chip: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.sm, alignSelf: 'center' },
+    chipText: { fontFamily: font.mono, fontSize: 11, lineHeight: 16, fontWeight: '500' },
+    badge: { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: p.mocha, alignItems: 'center', justifyContent: 'center' },
+    badgeText: { fontFamily: font.mono, color: p.onMocha, fontSize: 11, fontWeight: '500' },
+    chevronBox: { width: 14, height: 14, alignItems: 'center', justifyContent: 'center' },
+    chevron: { width: 8, height: 8, borderTopWidth: 1.6, borderRightWidth: 1.6, transform: [{ rotate: '45deg' }], marginLeft: -3 },
+    banner: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingVertical: 10, gap: 10 },
+    bannerDot: { width: 6, height: 6, borderRadius: 3 },
+    bannerText: { flex: 1, fontFamily: font.sans, fontSize: 13, lineHeight: 18 },
+    bannerAction: { paddingVertical: 2 },
+    bannerActionText: { fontFamily: font.sans, fontSize: 13, fontWeight: '600' },
+    button: { minHeight: 48, paddingHorizontal: space.lg, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+    buttonText: { fontFamily: font.sans, fontSize: 15, fontWeight: '600' },
+    segmented: { flexDirection: 'row', backgroundColor: p.board, borderRadius: radius.md, padding: 3 },
+    segment: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 7, alignItems: 'center' },
+    segmentSelected: {
+      backgroundColor: t.scheme === 'dark' ? p.raised : p.surface,
+      shadowColor: p.shadow,
+      shadowOpacity: t.scheme === 'dark' ? 0 : 0.08,
+      shadowRadius: 2,
+      shadowOffset: { width: 0, height: 1 },
+      elevation: t.scheme === 'dark' ? 0 : 1,
+    },
+    segmentText: { fontFamily: font.sans, fontSize: 14, color: p.muted, fontWeight: '500' },
+    segmentTextSelected: { color: p.fg },
+    row: {
+      height: ROW_HEIGHT,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      paddingHorizontal: space.lg,
+      backgroundColor: p.bg,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: p.line,
+    },
+    rowMain: { flex: 1, minWidth: 0, gap: 2 },
+    rowLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    coin: { fontFamily: font.sans, fontSize: 15, lineHeight: 20, fontWeight: '600', color: p.fg, flexShrink: 1 },
+    rowSub: { fontFamily: font.mono, fontSize: 12, lineHeight: 17, color: p.muted },
+    rowDir: { fontFamily: font.sans, fontSize: 12, color: p.muted },
+    rowRight: { alignItems: 'flex-end', gap: 2 },
+    rowValue: { fontFamily: font.mono, fontSize: 15, lineHeight: 20, fontWeight: '500', color: p.fg },
+    rowTime: { fontFamily: font.mono, fontSize: 12, lineHeight: 17, color: p.muted },
+    tableRow: { height: TABLE_ROW_HEIGHT, gap: space.lg, paddingHorizontal: space.xl },
+    tableHead: {
+      height: 36,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.lg,
+      paddingHorizontal: space.xl,
+      backgroundColor: p.surface,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: p.border,
+    },
+    th: { ...t.type.section, fontSize: 10.5 },
+    td: { fontFamily: font.sans, fontSize: 13, lineHeight: 18, color: p.fg2 },
+    tdNum: { fontFamily: font.mono, fontSize: 13, lineHeight: 18, color: p.fg2, textAlign: 'right' },
+    tdStrong: { color: p.fg, fontWeight: '500' },
+    colSide: { width: 56 },
+    colCoin: { flex: 1.1, minWidth: 0 },
+    colDir: { flex: 1.3, minWidth: 0 },
+    colNum: { flex: 1, minWidth: 0, textAlign: 'right' },
+    colTime: { flex: 1, minWidth: 0, textAlign: 'right' },
+    gapRow: { backgroundColor: p.goldTint },
+    gapBar: { width: 3, height: 30, borderRadius: 2, backgroundColor: p.gold },
+    gapText: { fontFamily: font.sans, color: t.warnText, fontSize: 12, lineHeight: 16, flex: 1 },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
+    centerTitle: { fontFamily: font.serif, fontSize: 22, lineHeight: 28, fontWeight: '400', color: p.fg, textAlign: 'center' },
+    centerBody: { fontFamily: font.sans, fontSize: 14, lineHeight: 20, color: p.muted, textAlign: 'center', marginTop: 6, maxWidth: 420 },
+  };
+});
