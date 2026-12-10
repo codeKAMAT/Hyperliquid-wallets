@@ -358,7 +358,7 @@ Edit **`packages/core/config/wallets.json`** (up to 5 valid `0x` + 40-hex addres
 
 ### Vercel Deployment
 
-Configured in [vercel.json](apps/web/vercel.json) (`Root Directory = apps/web`, `framework: null`, installs workspace root via `cd ../.. && npm ci`, builds `@wallet-monitor/web`, SPA rewrites `/:path* -> /`, `no-cache` for `sw.js` & `manifest.json`, immutable caching for `/_expo/static/*`, security headers). Deploy from the **repo root** so `packages/` is included:
+Configured in [vercel.json](apps/web/vercel.json) (`Root Directory = apps/web`, `framework: null`, installs workspace root via `cd ../.. && npm ci`, builds `@wallet-monitor/web`, SPA rewrites `/((?!_vercel).*) -> /`, `no-cache` for `sw.js` & `manifest.json`, immutable caching for `/_expo/static/*`, security headers). Vercel Web Analytics is enabled via `@vercel/analytics/react` in [\_layout.tsx](apps/web/src/app/_layout.tsx) with `/_vercel/*` excluded from both the SPA rewrite and Workbox's `navigateFallbackDenylist`. Deploy from the **repo root** so `packages/` is included:
 
 ```bash
 vercel link --yes --project <name>
