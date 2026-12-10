@@ -12,39 +12,14 @@ Live monitor for up to five Hyperliquid wallets on **web, iOS, and Android**, bu
 
 ## Table of contents
 
-1. [Assignment Requirements Coverage Matrix](#assignment-requirements-coverage-matrix)
-2. [System Design & Frontend Architecture](#system-design--frontend-architecture)
-3. [Design System](#design-system)
-4. [Offline-First, Sync, Recovery & Alerts](#offline-first-sync-recovery--alerts)
-5. [Security, State Isolation & Navigation](#security-state-isolation--navigation)
-6. [Testing, Verification & Performance](#testing-verification--performance)
-7. [Monorepo Layout & Running Locally](#monorepo-layout--running-locally)
-8. [Architecture Traceability (Follow-up Guide)](#architecture-traceability-follow-up-guide)
-9. [Known Gaps & Tradeoffs](#known-gaps--tradeoffs)
-
----
-
-## Assignment Requirements Coverage Matrix
-
-Every requirement from the **Mochatrade Frontend Assignment** is mapped below to its implementation and verification:
-
-| Assignment Requirement | Status | Implementation (`packages/` & `apps/`) | Verification |
-|---|---|---|---|
-| **Platforms:** Web, iOS, and Android | Covered | `apps/web` (Expo Web + Desktop shell + PWA) & `apps/mobile` (Expo Router iOS/Android) sharing `packages/core` and `packages/ui` | Web production build + Chrome E2E; Android release emulator E2E; iOS Simulator launch & render |
-| **Direct public APIs only:** `POST /info` (`userFills`, `userFillsByTime`) & `WSS /ws` (`userFills`); no backend or fake events | Covered | `InfoClient` ([hyperliquidApi.ts](packages/core/data/remote/hyperliquidApi.ts)), `HlSocket` ([wsClient.ts](packages/core/data/remote/wsClient.ts)) | Tested against live `api.hyperliquid.xyz` + unit tests with `fakeApi`/`fakeSocket` |
-| **Editable wallet config (max 5):** Replaceable addresses, no add/remove UI | Covered | [wallets.json](packages/core/config/wallets.json), validated by `parseWalletConfig()` ([config.ts](packages/core/domain/config.ts)) | Unit tests ([config.test.ts](packages/core/domain/__tests__/config.test.ts)); skips invalid/duplicate entries with warnings |
-| **Trade scope:** Original-dex USDC perps only; exclude spot & HIP-3 perps; real fields & IDs (`tid:oid`) | Covered | `isScopedPerpCoin()`, `parseFill()`, `parseFillBatch()` ([fills.ts](packages/core/domain/fills.ts)); exact BigInt `Dec` `px × sz` ([decimal.ts](packages/core/domain/decimal.ts)) | Unit tests ([fills.test.ts](packages/core/domain/__tests__/fills.test.ts), [decimal.test.ts](packages/core/domain/__tests__/decimal.test.ts)); `outOfScope` counted in UI |
-| **Watchlist:** Label, short address, latest trade, independent connection status, empty state | Covered | `WatchlistScreen` ([WatchlistScreen.tsx](packages/ui/screens/WatchlistScreen.tsx)), `Overview` ([Overview.tsx](apps/web/src/desktop/Overview.tsx)), `useWatchlistViewModel` / `useWalletCardViewModel` ([useWatchlistViewModel.ts](packages/core/viewmodels/useWatchlistViewModel.ts)), `presentCardTrade` ([presenters.ts](packages/core/viewmodels/presenters.ts)); auto-probes `userFills` once when 30-fill snapshot has only out-of-scope fills | Live web + Android E2E + presenter unit tests ([presenters.test.ts](packages/core/viewmodels/__tests__/presenters.test.ts)) |
-| **Desktop first impression (signed-out preview):** Real live trades before sign-in | Covered | `DesktopSignIn` ([DesktopSignIn.tsx](apps/web/src/desktop/DesktopSignIn.tsx)), `useLivePreviewViewModel` ([useLivePreviewViewModel.ts](packages/core/viewmodels/useLivePreviewViewModel.ts)) | Typechecked, linted, unit-tested presenters (`presentPreviewRow`, `mergePreviewFills`, `previewStatus`) |
-| **Trade feed:** Full address, newest-first rows (symbol, side, price, size, notional, time), `dir` separate from side | Covered | `WalletFeed` ([WalletFeed.tsx](packages/ui/WalletFeed.tsx)), `FillRow` ([components.tsx](packages/ui/components.tsx)), `addressChunks()` ([presenters.ts](packages/core/viewmodels/presenters.ts)) | Live web + Android E2E; unit-tested chunking & formatting |
-| **Filtering, virtualization & scroll pinning:** Symbol + Buy/Sell filters, paging without rendering all rows, preserve filters/scroll + new-trades pill | Covered | `useWalletFeedViewModel` (`useDeferredValue`, `session.filters`), `FlatList` (`getItemLayout`, `windowSize={11}`, `removeClippedSubviews`), `loadOlder()` (`userFillsByTime`), `useScrollPinning` ([useScrollPinning.ts](packages/ui/feed/useScrollPinning.ts)) | Web E2E (`scrollTop 1500 → 1500`, `2,067 → 2,535` load older) + Android release scrolling (`<1%` jank) |
-| **Health vs. last trade:** Quiet wallets stay `Live`; heartbeats detect half-open sockets | Covered | `walletStatus()` ([connectionStatus.ts](packages/core/viewmodels/connectionStatus.ts)), `lastTradeText()`, `HlSocket` 30s ping / 50s stale check ([wsClient.ts](packages/core/data/remote/wsClient.ts)) | `wsClient.test.ts` + `presenters.test.ts` + live socket drop tests |
-| **In-app alerts & persistence:** Threshold > 0, enable/disable, live foreground-only, inbox + unread count, open navigates to wallet, `{ v: 1, t, keys }` checkpoint | Covered | `AlertRuleScreen` ([AlertRuleScreen.tsx](packages/ui/screens/AlertRuleScreen.tsx)), `AlertsScreen` ([AlertsScreen.tsx](packages/ui/screens/AlertsScreen.tsx)), `AlertToastHost` ([AlertToastHost.tsx](packages/ui/AlertToastHost.tsx)), `AlertRepository` ([alertRepository.ts](packages/core/data/repositories/alertRepository.ts)), `parseThreshold` ([threshold.ts](packages/core/domain/threshold.ts)), `checkpoint.ts` ([checkpoint.ts](packages/core/domain/checkpoint.ts)) | Unit tests ([threshold.test.ts](packages/core/domain/__tests__/threshold.test.ts), [checkpoint.test.ts](packages/core/domain/__tests__/checkpoint.test.ts), [alertRepository.test.ts](packages/core/data/repositories/__tests__/alertRepository.test.ts)) + live E2E |
-| **Recovery, rate limits & memory control:** Boundary overlap, `userFillsByTime` backfill, explicit `Gap` rows, 900/min limiter, bounded retention, resource cleanup | Covered | `WalletRepository` (`recover`, `RETAIN_VIEWED=12,000`, `RETAIN_BACKGROUND_WITH_HISTORY=2,500`, `RETAIN_BACKGROUND_NO_HISTORY=200`) ([walletRepository.ts](packages/core/data/repositories/walletRepository.ts)), `WeightLimiter` ([rateLimiter.ts](packages/core/data/remote/rateLimiter.ts)), `Session.dispose()` ([session.ts](packages/core/data/session.ts)) | Unit tests (`walletRepository.test.ts`, `rateLimiter.test.ts`, `syncManager.test.ts`) + Web 15-open/close leak check |
-| **Offline-first cache:** Instant cached trades on launch with freshness timestamp; deferred REST while offline | Covered | `FillCache` (`CACHE_MAX_FILLS = 500`, versioned `v: 1` compact row validation) ([fillCache.ts](packages/core/data/local/fillCache.ts)), `SyncManager` ([syncManager.ts](packages/core/data/sync/syncManager.ts)) | `fillCache.test.ts`, `walletRepository.offline.test.ts`, `session.offline.test.ts` + Web & Android offline E2E |
-| **Mobile lifecycle & deep links:** Background pause/flush, resume recovery, safe areas, keyboard, back nav, `walletdemo://wallets/<addr>`, web direct load/refresh, error routes | Covered | `systemLifecycle` ([lifecycle.ts](packages/core/data/sync/lifecycle.ts)), `+native-intent.tsx` ([+native-intent.tsx](apps/mobile/src/app/+native-intent.tsx)), `links.ts` ([links.ts](packages/core/domain/links.ts)), `UnknownWallet` ([UnknownWallet.tsx](packages/ui/UnknownWallet.tsx)), `UnsupportedLinkScreen` ([UnsupportedLinkScreen.tsx](packages/ui/screens/UnsupportedLinkScreen.tsx)), `vercel.json` + Workbox SPA fallback | `links.test.ts` + Android deep-link/background E2E + Web SPA/PWA E2E |
-| **Security & user state:** 2 demo profiles, isolated persistence, synchronous teardown + abort on sign-out/switch/reset, `next=` link gating, untrusted API validation | Covered | `PROFILES` ([profiles.ts](packages/core/data/profiles.ts)), `SessionProvider` ([SessionProvider.tsx](packages/core/state/SessionProvider.tsx)), `AuthGate` ([AppLayout.tsx](packages/ui/navigation/AppLayout.tsx)), `storageKeys` (`hlwm:v1:p:<profileId>:…`) ([storage.ts](packages/core/data/local/storage.ts)) | Web & Android profile isolation, session reset, external `next=` rejection tests |
-| **Performance instrumentation:** Web FCP, `open → first row`, `API wait` vs. `validate` vs. `merge+render → painted`, mobile frame times | Covered | `shared/perf.ts` ([perf.ts](packages/core/shared/perf.ts)), `Account → Performance timings` ([AccountScreen.tsx](packages/ui/screens/AccountScreen.tsx)) | Measured on production web build & Android release build (`dumpsys gfxinfo`) |
+1. [System Design & Frontend Architecture](#system-design--frontend-architecture)
+2. [Design System](#design-system)
+3. [Offline-First, Sync, Recovery & Alerts](#offline-first-sync-recovery--alerts)
+4. [Security, State Isolation & Navigation](#security-state-isolation--navigation)
+5. [Testing, Verification & Performance](#testing-verification--performance)
+6. [Monorepo Layout & Running Locally](#monorepo-layout--running-locally)
+7. [Architecture Traceability (Follow-up Guide)](#architecture-traceability-follow-up-guide)
+8. [Known Gaps & Tradeoffs](#known-gaps--tradeoffs)
 
 ---
 
