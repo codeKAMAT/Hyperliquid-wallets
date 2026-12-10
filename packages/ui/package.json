@@ -1,0 +1,27 @@
+{
+  "name": "@wallet-monitor/ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Theme, components and screens shared by the mobile and web apps (React Native primitives).",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@wallet-monitor/core": "*"
+  },
+  "peerDependencies": {
+    "@expo-google-fonts/geist": "^0.4.2",
+    "@expo-google-fonts/geist-mono": "^0.4.3",
+    "@expo-google-fonts/source-serif-4": "^0.4.2",
+    "expo-clipboard": "~58.0.4",
+    "expo-font": "~58.0.12",
+    "expo-router": "~58.0.35",
+    "expo-status-bar": "~58.0.6",
+    "expo-symbols": "~58.0.5",
+    "expo-system-ui": "~58.0.7",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1"
+  }
+}
