@@ -4,6 +4,8 @@ Live monitor for up to five Hyperliquid wallets on **web, iOS, and Android**, bu
 
 **Live web app:** https://hyperliquid-wallets-black.vercel.app (desktop layout at ≥ 1024 px, mobile app screens below 1024 px, installable offline-capable PWA).
 
+**Builds:** [Release v1.0.0](https://github.com/codeKAMAT/Hyperliquid-wallets/releases/tag/v1.0.0) has the Android APK (release build, sideloadable) and an iOS Simulator build, with install steps. A physical iPhone needs a signed `.ipa`, which requires an Apple Developer account (see the release notes).
+
 > **Direct-from-client architecture:** Both apps read Hyperliquid's public APIs directly (`POST https://api.hyperliquid.xyz/info` and `wss://api.hyperliquid.xyz/ws`). There is no custom backend, generated/simulated market data, wallet connection, signing, or API key.
 
 ---
