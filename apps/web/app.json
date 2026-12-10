@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "HL Wallet Monitor",
+    "slug": "hl-wallet-monitor-web",
+    "scheme": "walletdemo",
+    "version": "1.0.0",
+    "platforms": [
+      "web"
+    ],
+    "userInterfaceStyle": "automatic",
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./public/icons/icon-192.png",
+      "name": "HL Wallet Monitor",
+      "shortName": "Wallets",
+      "description": "Live trades from the Hyperliquid wallets you follow, with large-trade alerts.",
+      "themeColor": "#0b0908",
+      "backgroundColor": "#0b0908"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": {
+            "web": false
+          }
+        }
+      ],
+      "expo-font"
+    ]
+  }
+}
