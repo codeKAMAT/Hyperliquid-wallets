@@ -4,10 +4,13 @@
  */
 import type { AlertItem, AlertRule } from '../data/repositories/alertRepository';
 import type { WalletState } from '../data/repositories/walletRepository';
+import type { ConnState } from '../data/remote/wsClient';
+import { shortAddress, type WalletConfig } from '../domain/config';
 import { formatPrice, formatUsd, formatUsdCompact, formatUsdShort, parseDecimal, toNumber } from '../domain/decimal';
 import type { ThresholdResult } from '../domain/threshold';
-import type { Fill, Side } from '../domain/fills';
+import { compareNewestFirst, type Fill, type Side } from '../domain/fills';
 import { formatAgo, formatDateTime, sideLabel, sideVerb, trimCents } from '../shared/format';
+import type { Tone } from './connectionStatus';
 
 // ------------------------------------------------------------------ identity
 
@@ -163,24 +166,27 @@ export type CardTradeView =
     }
   | { readonly kind: 'message'; readonly text: string };
 
+/** A single fill as the compact "latest trade" shown on wallet rows. */
+function presentTrade(f: Fill, now: number): CardTradeView {
+  return {
+    kind: 'trade',
+    id: f.key,
+    side: f.side,
+    sideWord: sideLabel(f.side),
+    coin: f.coin,
+    notional: f.notionalText,
+    detail: tradeDetail(f),
+    ago: formatAgo(f.time, now),
+  };
+}
+
 export function presentCardTrade(
   w: Pick<WalletState, 'fills' | 'emptyReason' | 'history' | 'snapshotSeen'>,
   online: boolean,
   now: number,
 ): CardTradeView {
   const f = w.fills[0];
-  if (f) {
-    return {
-      kind: 'trade',
-      id: f.key,
-      side: f.side,
-      sideWord: sideLabel(f.side),
-      coin: f.coin,
-      notional: f.notionalText,
-      detail: tradeDetail(f),
-      ago: formatAgo(f.time, now),
-    };
-  }
+  if (f) return presentTrade(f, now);
   if (w.emptyReason === 'no-fills') return { kind: 'message', text: 'No trades found for this wallet yet.' };
   if (w.emptyReason === 'no-perp-fills' && w.history !== 'loading') {
     return { kind: 'message', text: "No recent perp trades (only spot or other venues, which aren't shown)." };
@@ -293,4 +299,60 @@ export function topSymbols(fills: readonly Pick<Fill, 'coin'>[], limit = 6, wind
 /** Positive inline feedback under the threshold field, with the amount written out in full. */
 export function thresholdPreview(result: ThresholdResult): string | null {
   return result.ok ? `You'll be alerted for any single trade worth ${trimCents(formatUsd(result.dec))} or more.` : null;
+}
+
+// ------------------------------------------------------------------ signed-out live preview
+
+export interface PreviewRowView {
+  readonly address: string;
+  readonly label: string;
+  readonly shortAddress: string;
+  readonly trade: CardTradeView;
+  readonly flow: FlowView | null;
+  readonly accessibilityLabel: string;
+}
+
+/**
+ * One wallet on the signed-out landing preview: its latest in-scope perp trade and the recent
+ * buy/sell strip. `fills` is undefined until the wallet's subscription snapshot arrives.
+ */
+export function presentPreviewRow(wallet: WalletConfig, fills: readonly Fill[] | undefined, now: number): PreviewRowView {
+  const base = { address: wallet.address, label: wallet.label, shortAddress: shortAddress(wallet.address) };
+  if (fills === undefined || fills.length === 0) {
+    const text = fills === undefined ? 'Waiting for trades…' : 'No recent perp trades';
+    return { ...base, trade: { kind: 'message', text }, flow: null, accessibilityLabel: `${wallet.label}: ${text}` };
+  }
+  const trade = presentTrade(fills[0], now);
+  const spoken = trade.kind === 'trade' ? `${trade.sideWord} ${trade.coin}, ${trade.notional}, ${trade.ago}` : '';
+  return { ...base, trade, flow: presentFlow(fills), accessibilityLabel: `${wallet.label}: latest trade ${spoken}` };
+}
+
+/** Newest-first union of two fill lists, without duplicates, capped to what the preview draws. */
+export function mergePreviewFills(prev: readonly Fill[], incoming: readonly Fill[], limit = FLOW_BARS): Fill[] {
+  const seen = new Set<string>();
+  const out: Fill[] = [];
+  for (const f of [...incoming, ...prev].sort(compareNewestFirst)) {
+    if (seen.has(f.key)) continue;
+    seen.add(f.key);
+    out.push(f);
+    if (out.length === limit) break;
+  }
+  return out;
+}
+
+/** The preview socket's state in one word, for the "Live" indicator. */
+export function previewStatus(state: ConnState): { readonly tone: Tone; readonly label: string } {
+  switch (state) {
+    case 'open':
+      return { tone: 'ok', label: 'Live' };
+    case 'waiting':
+      return { tone: 'warn', label: 'Reconnecting' };
+    case 'offline':
+      return { tone: 'bad', label: 'Offline' };
+    case 'paused':
+    case 'stopped':
+      return { tone: 'idle', label: 'Paused' };
+    default:
+      return { tone: 'idle', label: 'Connecting' };
+  }
 }

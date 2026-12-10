@@ -7,6 +7,9 @@ import { parseThreshold } from '../../domain/threshold';
 import {
   FLOW_BARS,
   addressChunks,
+  mergePreviewFills,
+  presentPreviewRow,
+  previewStatus,
   thresholdPreview,
   topSymbols,
   loadedCountText,
@@ -206,5 +209,36 @@ describe('chunking and recognition helpers', () => {
     expect(thresholdPreview(parseThreshold('50000'))).toBe("You'll be alerted for any single trade worth $50,000 or more.");
     expect(thresholdPreview(parseThreshold('2500.5'))).toBe("You'll be alerted for any single trade worth $2,500.50 or more.");
     expect(thresholdPreview(parseThreshold('abc'))).toBeNull();
+  });
+});
+
+describe('signed-out live preview', () => {
+  const wallet = { address: '0xf5d81a135f756ca16544e53c20fc20643ec3ad53', label: 'Trader 1' };
+
+  it('waits for the snapshot, then explains an empty one', () => {
+    expect(presentPreviewRow(wallet, undefined, NOW)).toMatchObject({ shortAddress: '0xf5d8…ad53', flow: null, trade: { kind: 'message', text: 'Waiting for trades…' } });
+    expect(presentPreviewRow(wallet, [], NOW).trade).toEqual({ kind: 'message', text: 'No recent perp trades' });
+  });
+
+  it('shows the latest trade with its strip and a spoken summary', () => {
+    const row = presentPreviewRow(wallet, fills([rawFill({ time: NOW - 120_000, coin: 'ETH', side: 'A', px: '2000', sz: '2' })]), NOW);
+    expect(row.trade).toMatchObject({ kind: 'trade', coin: 'ETH', sideWord: 'Sell', ago: '2m ago' });
+    expect(row.flow?.bars).toHaveLength(1);
+    expect(row.accessibilityLabel).toBe('Trader 1: latest trade Sell ETH, $4,000.00, 2m ago');
+  });
+
+  it('merges live fills newest first without duplicates, capped', () => {
+    const older = fills(rawFills(3, NOW - 10_000));
+    const newer = fills([rawFill({ time: NOW }), rawFill({ time: NOW - 10_000, tid: older[0].tid })]); // second one is a duplicate
+    const merged = mergePreviewFills(older, newer);
+    expect(merged.map((f) => f.time)).toEqual([NOW, NOW - 10_000, NOW - 11_000, NOW - 12_000]);
+    expect(mergePreviewFills([], fills(rawFills(40, NOW)))).toHaveLength(FLOW_BARS);
+  });
+
+  it('names the socket state in one word', () => {
+    expect(previewStatus('open')).toEqual({ tone: 'ok', label: 'Live' });
+    expect(previewStatus('connecting').label).toBe('Connecting');
+    expect(previewStatus('waiting').tone).toBe('warn');
+    expect(previewStatus('offline').tone).toBe('bad');
   });
 });
