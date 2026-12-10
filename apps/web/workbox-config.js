@@ -8,7 +8,7 @@ module.exports = {
   swDest: 'dist/sw.js',
   // Single-page app: any navigation (deep link, reload) is served the cached index.html.
   navigateFallback: '/index.html',
-  navigateFallbackDenylist: [/^\/_expo\//, /\/[^/?]+\.[a-z0-9]+$/i],
+  navigateFallbackDenylist: [/^\/_expo\//, /^\/_vercel\//, /\/[^/?]+\.[a-z0-9]+$/i],
   // Expo puts a content hash in bundle file names, so those never need a revision query.
   dontCacheBustURLsMatching: /\/_expo\/static\//,
   maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
