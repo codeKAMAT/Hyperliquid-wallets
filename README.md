@@ -5,6 +5,8 @@ Live monitor for up to five Hyperliquid wallets on **web, iOS and Android**. It 
 - **`apps/mobile`**: the Expo / React Native app for iOS and Android.
 - **`apps/web`**: the web app. It is a full desktop layout in a wide window, the exact mobile screens on a phone, and an installable PWA that opens offline. It deploys to Vercel as a static site.
 
+**Live web app:** https://hyperliquid-wallets-black.vercel.app (desktop layout at 1024 px and wider, the mobile screens on a phone, installable as a PWA).
+
 Both read Hyperliquid's public API directly: REST `info` for history and the `userFills` WebSocket for live fills. There is no backend, wallet connection or signing.
 
 - **Watchlist:** label, short address, most recent trade (side, symbol, value, age), connection status shown separately from the last-trade time, and the wallet's alert threshold if one is set.
@@ -133,7 +135,15 @@ The service worker is registered only in production builds, so the dev server's 
 2. Vercel runs `npm ci` at the repo root (installing every workspace from the one lockfile), then `npx turbo run build --filter=@wallet-monitor/web`, which builds only the web app. The output is `apps/web/dist`. Keep "Include files outside the Root Directory" on (the default).
 3. `vercel.json` also adds the single-page-app rewrite (every path serves `index.html`, so `/wallets/<address>` works on reload), `no-cache` for `sw.js` and the manifest, immutable caching for the hashed bundles in `/_expo/static/`, and basic security headers.
 
-From the CLI: `cd apps/web && vercel` (preview) or `vercel --prod`. No environment variables are needed.
+From the CLI, run from the **repo root**, not `apps/web`: the build installs the whole workspace, so the upload must include `packages/`.
+
+```bash
+vercel link --yes --project <name>
+vercel project update <name> --root-directory apps/web
+vercel deploy            # preview; add --prod for production
+```
+
+The root `.vercelignore` keeps `node_modules`, build output and the generated `apps/mobile/android` and `ios` trees out of the upload (the CLI does not apply `.gitignore`). No environment variables are needed.
 
 ### iOS (Simulator)
 
@@ -197,7 +207,8 @@ Everything below was run against the live Hyperliquid API with the five configur
   - **Presenters:** every view-model display rule (status, banners, freshness, empty and footer states, rule and alert text, the trade strip, monograms, compact amounts, address chunks, most-traded symbols, the threshold preview).
 - `npm run typecheck` and `npm run lint` are clean in all four workspaces (run through Turborepo).
 - **After the move to the monorepo** every suite below was re-run against the new `apps/web` and `apps/mobile`, and the results match the single-app runs.
-- **Vercel build, simulated:** on a clean copy of the repo, `npm ci` at the root then `npx turbo run build --filter=@wallet-monitor/web` (the commands in `apps/web/vercel.json`) produces `apps/web/dist` with `index.html`, the bundle, `manifest.json`, icons and `sw.js`. I have not deployed it.
+- **Vercel build, simulated:** on a clean copy of the repo, `npm ci` at the root then `npx turbo run build --filter=@wallet-monitor/web` (the commands in `apps/web/vercel.json`) produces `apps/web/dist` with `index.html`, the bundle, `manifest.json`, icons and `sw.js`.
+- **Vercel, deployed:** https://hyperliquid-wallets-black.vercel.app was built by Vercel from this repo with the settings above. The desktop and PWA suite (19 checks) passes against the live URL, including service-worker control and an offline reload of a wallet deep link. Deep links, `sw.js` (no-cache, `Service-Worker-Allowed: /`), the manifest and the security headers are served as configured.
 
 ### Web: tested
 Headless Chrome 159 on macOS, against both the dev server and the production build. All checks pass. After the move to the monorepo, the suites below were re-run at phone width against the `apps/web` dev server, so the phone view is the mobile app's. After the UX-principles changes they were run again: flows 42, resilience 16, offline-first 11, theme 18 and desktop/PWA 19, all passing.
