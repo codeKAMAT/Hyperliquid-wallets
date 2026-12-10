@@ -12,3 +12,4 @@ apps/mobile/ios
 *.tsbuildinfo
 .DS_Store
 .env*.local
+docs/screenshots

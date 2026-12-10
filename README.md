@@ -30,6 +30,44 @@ npm run android          # build and run on an Android emulator/device (apps/mob
 
 ---
 
+## Screens
+
+Captured against the live Hyperliquid API (`https://hyperliquid-wallets-black.vercel.app` for desktop web; release APK for mobile).
+
+### Web (Desktop ≥ 1024 px)
+
+| Front page & live preview (dark) | Front page & live preview (light) |
+|---|---|
+| ![Desktop front page in dark mode](docs/screenshots/web-sign-in.png) | ![Desktop front page in light mode](docs/screenshots/web-sign-in-light.png) |
+
+| Overview (watchlist table + recent alerts) | Wallet trade feed (chunked address, filters, live toast) |
+|---|---|
+| ![Desktop overview](docs/screenshots/web-overview.png) | ![Desktop wallet trade feed](docs/screenshots/web-wallet-feed.png) |
+
+| Alert rule (inline validation + presets) | Alerts inbox |
+|---|---|
+| ![Desktop alert rule](docs/screenshots/web-alert-rule.png) | ![Desktop alerts inbox](docs/screenshots/web-alerts.png) |
+
+| Account (profile, appearance, diagnostics) | |
+|---|---|
+| ![Desktop account](docs/screenshots/web-account.png) | |
+
+### Mobile (Android release build — shared with iOS & narrow web `< 1024 px`)
+
+| Sign in | Watchlist (dark) | Watchlist (light) |
+|---|---|---|
+| <img src="docs/screenshots/mobile-sign-in.png" width="240" alt="Mobile sign-in" /> | <img src="docs/screenshots/mobile-watchlist.png" width="240" alt="Mobile watchlist dark" /> | <img src="docs/screenshots/mobile-watchlist-light.png" width="240" alt="Mobile watchlist light" /> |
+
+| Wallet trade feed + live toast | Alert rule | Alerts inbox |
+|---|---|---|
+| <img src="docs/screenshots/mobile-wallet-feed.png" width="240" alt="Mobile wallet trade feed" /> | <img src="docs/screenshots/mobile-alert-rule.png" width="240" alt="Mobile alert rule" /> | <img src="docs/screenshots/mobile-alerts.png" width="240" alt="Mobile alerts inbox" /> |
+
+| Account | | |
+|---|---|---|
+| <img src="docs/screenshots/mobile-account.png" width="240" alt="Mobile account" /> | | |
+
+---
+
 ## Architecture
 
 ```
