@@ -35,7 +35,14 @@ export function TopBar() {
       </View>
       <View style={styles.topActions}>
         {pathname === '/alerts' && inbox.unread > 0 ? (
-          <Pressable onPress={inbox.markAllRead} accessibilityRole="button" style={styles.textButton}>
+          <Pressable
+            onPress={inbox.markAllRead}
+            accessibilityRole="button"
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+              styles.textButton,
+              (pressed || hovered) && styles.textButtonHover,
+            ]}
+          >
             <Text style={styles.textButtonLabel}>Mark all read</Text>
           </Pressable>
         ) : null}
@@ -59,14 +66,30 @@ const CONNECTION_LABEL: Record<Tone, string> = { ok: 'Live', warn: 'Reconnecting
 const useStyles = makeStyles((t) => {
   const p = t.palette;
   return {
-    topBar: { height: 72, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingHorizontal: space.xl },
+    topBar: {
+      height: 68,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.lg,
+      paddingHorizontal: space.xl,
+      backgroundColor: p.bg,
+    },
     topTitle: { flex: 1, minWidth: 0 },
-    pageTitle: { fontFamily: font.serif, fontSize: 24, lineHeight: 30, fontWeight: '400', color: p.fg },
-    pageSubtitle: { fontFamily: font.sans, fontSize: 13, lineHeight: 18, color: p.muted },
+    pageTitle: { fontFamily: font.serif, fontSize: 23, lineHeight: 29, fontWeight: '400', color: p.fg, letterSpacing: -0.2 },
+    pageSubtitle: { fontFamily: font.sans, fontSize: 12.5, lineHeight: 17, color: p.muted },
     topActions: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-    topDivider: { width: StyleSheet.hairlineWidth, height: 24, backgroundColor: p.border, marginHorizontal: space.sm },
+    topDivider: { width: StyleSheet.hairlineWidth, height: 22, backgroundColor: p.border, marginHorizontal: space.xs },
     topRule: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth },
-    textButton: { paddingHorizontal: space.md, height: 32, justifyContent: 'center', borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: p.border },
-    textButtonLabel: { fontFamily: font.sans, fontSize: 13, fontWeight: '500', color: p.fg },
+    textButton: {
+      paddingHorizontal: space.md,
+      height: 32,
+      justifyContent: 'center',
+      borderRadius: radius.pill,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: p.border,
+      backgroundColor: p.surface,
+    },
+    textButtonHover: { backgroundColor: p.board },
+    textButtonLabel: { fontFamily: font.sans, fontSize: 12.5, fontWeight: '600', color: p.fg },
   };
 });

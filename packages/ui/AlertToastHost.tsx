@@ -19,6 +19,7 @@ export function AlertToastHost() {
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + 12 }]}>
       <View style={styles.toast}>
+        <View style={styles.accent} />
         <Pressable onPress={open} style={styles.main} accessibilityRole="button" accessibilityLabel={toast.accessibilityLabel}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title} numberOfLines={2}>
@@ -51,24 +52,25 @@ const useStyles = makeStyles((t) => {
     maxWidth: 560,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: p.board,
+    backgroundColor: p.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: p.border,
-    paddingLeft: 16,
+    paddingLeft: 12,
     paddingRight: 10,
     paddingVertical: 12,
-    gap: 8,
+    gap: 10,
     shadowColor: p.shadow,
-    shadowOpacity: t.scheme === 'dark' ? 0.5 : 0.16,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
+    shadowOpacity: t.scheme === 'dark' ? 0.65 : 0.18,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 10,
   },
+  accent: { width: 3, alignSelf: 'stretch', borderRadius: 2, backgroundColor: p.mocha },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontFamily: font.sans, color: p.fg, fontWeight: '600', fontSize: 15, lineHeight: 20 },
   body: { fontFamily: font.sans, color: p.muted, fontSize: 13, lineHeight: 18, marginTop: 1 },
-  view: { backgroundColor: p.mocha, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 7 },
+  view: { backgroundColor: p.mocha, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 7 },
   viewText: { fontFamily: font.sans, color: p.onMocha, fontWeight: '600', fontSize: 13 },
   close: { padding: 4 },
   };

@@ -6,7 +6,7 @@ import { FlowStrip, IconButton, Monogram, SideTag, StatusText } from '@wallet-mo
 import { ChangeFlash } from '@wallet-monitor/ui/motion';
 import { ProfileList, SIGN_IN_NOTE, SignInNotices } from '@wallet-monitor/ui/SignInParts';
 import { makeStyles, useAppearance, useTheme } from '@wallet-monitor/ui/ThemeProvider';
-import { font, sideTint, space } from '@wallet-monitor/ui/theme';
+import { font, radius, sideTint, space } from '@wallet-monitor/ui/theme';
 import { Redirect } from 'expo-router';
 import React, { memo } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -15,9 +15,9 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-n
 const ROOMY_MIN_WIDTH = 1200;
 
 const POINTS = [
-  { n: '01', title: 'Every fill, as it happens', body: 'One live connection streams each wallet’s trades, newest first, with older history a scroll away.' },
-  { n: '02', title: 'Alerts on big moves', body: 'Set a dollar threshold per wallet. Each matching trade alerts once, even across reconnects.' },
-  { n: '03', title: 'Keeps working offline', body: 'Saved trades show instantly, and anything missed is filled in when you reconnect.' },
+  { n: '01', title: 'Every fill, as it happens', body: 'One live WebSocket streams each wallet’s trades newest first, with older history a click away.' },
+  { n: '02', title: 'Alerts on big moves', body: 'Set an exact USD threshold per wallet. Matching live trades alert once, even across reconnects.' },
+  { n: '03', title: 'Offline-first resilience', body: 'Recent trades restore instantly from device storage, and missed fills backfill on reconnect.' },
 ] as const;
 
 /**
@@ -55,19 +55,22 @@ export function DesktopSignIn() {
           </View>
 
           <View style={styles.heroMain}>
-            <Text style={t.type.section}>Hyperliquid perps · real time</Text>
+            <View style={styles.eyebrowPill}>
+              <View style={[styles.eyebrowDot, { backgroundColor: t.palette.up }]} />
+              <Text style={t.type.section}>Hyperliquid perps · real time</Text>
+            </View>
             <Text style={[styles.headline, roomy && styles.headlineRoomy]} accessibilityRole="header">
               Hyperliquid wallets, <Text style={styles.headlineAccent}>live.</Text>
             </Text>
             <Text style={styles.lede}>
-              Follow the wallets you care about, see every trade the moment it fills, and get told when one of them makes a big move.
+              Follow the wallets you care about, inspect every perp fill the moment it executes, and get alerted on high-notional moves.
             </Text>
             <LivePreview roomy={roomy} />
           </View>
 
           <View style={styles.points}>
             {POINTS.map((p) => (
-              <View key={p.n} style={styles.point}>
+              <View key={p.n} style={styles.pointCard}>
                 <Text style={styles.pointNumber}>{p.n}</Text>
                 <Text style={styles.pointTitle}>{p.title}</Text>
                 <Text style={styles.pointBody}>{p.body}</Text>
@@ -82,10 +85,11 @@ export function DesktopSignIn() {
         contentContainerStyle={[styles.panelContent, roomy && styles.panelContentRoomy]}
       >
         <View style={styles.panelInner}>
+          <Text style={styles.panelEyebrow}>WORKSPACE ACCESS</Text>
           <Text style={styles.panelTitle} accessibilityRole="header">
             Sign in
           </Text>
-          <Text style={styles.panelLede}>Pick a demo profile to open your watchlist.</Text>
+          <Text style={styles.panelLede}>Pick a local demo profile to open your watchlist, alerts, and cached history.</Text>
           <SignInNotices vm={vm} />
           <ProfileList vm={vm} />
           <Text style={[t.type.small, styles.note]}>{SIGN_IN_NOTE}</Text>
@@ -109,6 +113,11 @@ function LivePreview({ roomy }: { roomy: boolean }) {
           </Text>
           <StatusText tone={vm.status.tone} label={vm.status.label} />
         </View>
+        <View style={styles.previewCols} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text style={[styles.colLabel, styles.colWho]}>WALLET</Text>
+          {roomy ? <Text style={[styles.colLabel, styles.colFlow]}>RECENT 24</Text> : null}
+          <Text style={[styles.colLabel, styles.colTrade]}>LATEST FILL</Text>
+        </View>
         {vm.rows.length === 0 ? (
           <Text style={[t.type.meta, styles.empty]}>No wallets configured. Edit packages/core/config/wallets.json.</Text>
         ) : (
@@ -116,7 +125,7 @@ function LivePreview({ roomy }: { roomy: boolean }) {
         )}
       </View>
       <Text style={[t.type.small, styles.previewNote]}>
-        Real trades from this demo’s watchlist, streamed from Hyperliquid’s public API. Sign in to open full histories and set alerts.
+        Real trades streamed directly from Hyperliquid’s public API — no simulated data. Sign in to inspect full histories and set alerts.
       </Text>
     </View>
   );
@@ -173,66 +182,94 @@ const useStyles = makeStyles((t) => {
     page: { flex: 1, flexDirection: 'row', backgroundColor: p.bg },
 
     heroScroll: { flex: 1 },
-    hero: { flexGrow: 1, paddingHorizontal: 48, paddingTop: 32, paddingBottom: 40 },
-    heroRoomy: { paddingHorizontal: 72, paddingTop: 40, paddingBottom: 48 },
-    heroInner: { flexGrow: 1, justifyContent: 'space-between', gap: 48, width: '100%', maxWidth: 860, alignSelf: 'center' },
+    hero: { flexGrow: 1, paddingHorizontal: 44, paddingTop: 28, paddingBottom: 32 },
+    heroRoomy: { paddingHorizontal: 64, paddingTop: 32, paddingBottom: 36 },
+    heroInner: { flexGrow: 1, justifyContent: 'space-between', gap: 28, width: '100%', maxWidth: 880, alignSelf: 'center' },
     topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
     brand: { flexDirection: 'row', alignItems: 'center', gap: space.md, height: 40 },
     brandText: { fontFamily: font.serif, fontSize: 20, lineHeight: 26, fontWeight: '400', color: p.fg },
-    heroMain: { gap: space.lg },
-    headline: { fontFamily: font.serif, fontSize: 46, lineHeight: 52, fontWeight: '400', letterSpacing: -0.8, color: p.fg, maxWidth: 680 },
-    headlineRoomy: { fontSize: 60, lineHeight: 66, letterSpacing: -1.2 },
+    heroMain: { gap: space.md },
+    eyebrowPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+      alignSelf: 'flex-start',
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: radius.pill,
+      backgroundColor: p.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: p.border,
+    },
+    eyebrowDot: { width: 6, height: 6, borderRadius: 3 },
+    headline: { fontFamily: font.serif, fontSize: 44, lineHeight: 50, fontWeight: '400', letterSpacing: -0.8, color: p.fg, maxWidth: 700 },
+    headlineRoomy: { fontSize: 56, lineHeight: 62, letterSpacing: -1.1 },
     headlineAccent: { fontStyle: 'italic', color: p.mocha },
-    lede: { fontFamily: font.sans, fontSize: 18, lineHeight: 28, color: p.fg2, maxWidth: 580 },
+    lede: { fontFamily: font.sans, fontSize: 17, lineHeight: 25, color: p.fg2, maxWidth: 620 },
 
-    previewBlock: { gap: space.sm, marginTop: space.lg },
+    previewBlock: { gap: space.sm, marginTop: space.sm },
     preview: { ...t.common.panel, overflow: 'hidden' },
     previewHead: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      height: 52,
+      height: 48,
       paddingHorizontal: space.xl,
+      backgroundColor: p.board,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: p.border,
     },
-    previewTitle: { fontFamily: font.sans, fontSize: 14, lineHeight: 20, fontWeight: '600', color: p.fg },
+    previewTitle: { fontFamily: font.sans, fontSize: 13.5, lineHeight: 18, fontWeight: '600', color: p.fg },
     previewCount: { fontWeight: '400', color: p.muted },
+    previewCols: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+      height: 30,
+      paddingHorizontal: space.xl,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: p.line,
+    },
+    colLabel: { ...t.type.section, fontSize: 10 },
+    colWho: { flex: 1 },
+    colFlow: { width: 120, textAlign: 'right' },
+    colTrade: { width: 190, textAlign: 'right' },
     previewNote: { paddingHorizontal: 2 },
     empty: { paddingHorizontal: space.xl, paddingVertical: space.lg },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingHorizontal: space.xl, paddingVertical: space.sm, overflow: 'hidden' },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingHorizontal: space.xl, paddingVertical: 6, overflow: 'hidden' },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.line },
     who: { flex: 1, minWidth: 0, gap: 1 },
     label: { fontFamily: font.sans, fontSize: 14, lineHeight: 19, fontWeight: '600', color: p.fg },
-    address: { fontFamily: font.mono, fontSize: 12, lineHeight: 16, color: p.faint },
+    address: { fontFamily: font.mono, fontSize: 12, lineHeight: 16, color: p.faint, fontVariant: ['tabular-nums'] },
     flow: { width: 120, alignItems: 'flex-end' },
-    trade: { width: 190, alignItems: 'flex-end', gap: 4 },
-    value: { fontFamily: font.mono, fontSize: 14, lineHeight: 18, fontWeight: '500', color: p.fg },
+    trade: { width: 190, alignItems: 'flex-end', gap: 3 },
+    value: { fontFamily: font.mono, fontSize: 14, lineHeight: 18, fontWeight: '500', color: p.fg, fontVariant: ['tabular-nums'] },
     tradeMeta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    coin: { fontFamily: font.sans, fontSize: 12, lineHeight: 16, fontWeight: '500', color: p.fg2, flexShrink: 1 },
-    ago: { fontFamily: font.mono, fontSize: 12, lineHeight: 16, color: p.muted, flexShrink: 0 },
+    coin: { fontFamily: font.sans, fontSize: 12, lineHeight: 16, fontWeight: '600', color: p.fg2, flexShrink: 1 },
+    ago: { fontFamily: font.mono, fontSize: 12, lineHeight: 16, color: p.muted, flexShrink: 0, fontVariant: ['tabular-nums'] },
     message: { width: 190, textAlign: 'right' },
 
-    points: { flexDirection: 'row', gap: 32, paddingTop: space.xl, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.border },
-    point: { flex: 1, gap: 6 },
-    pointNumber: { fontFamily: font.mono, fontSize: 12, lineHeight: 16, color: p.mocha },
-    pointTitle: { fontFamily: font.sans, fontSize: 15, lineHeight: 20, fontWeight: '600', color: p.fg },
-    pointBody: { fontFamily: font.sans, fontSize: 13, lineHeight: 19, color: p.muted },
+    points: { flexDirection: 'row', gap: space.md },
+    pointCard: { ...t.common.panel, flex: 1, padding: space.lg, gap: 5 },
+    pointNumber: { fontFamily: font.mono, fontSize: 11.5, lineHeight: 15, color: p.mocha, fontWeight: '500' },
+    pointTitle: { fontFamily: font.sans, fontSize: 14.5, lineHeight: 19, fontWeight: '600', color: p.fg },
+    pointBody: { fontFamily: font.sans, fontSize: 12.5, lineHeight: 18, color: p.muted },
 
     panel: {
       flexGrow: 0,
       flexShrink: 0,
-      width: 400,
+      width: 396,
       backgroundColor: p.surface,
       borderLeftWidth: StyleSheet.hairlineWidth,
       borderLeftColor: p.border,
     },
-    panelRoomy: { width: 460 },
-    panelContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 40, paddingVertical: 32 },
-    panelContentRoomy: { paddingHorizontal: 56, paddingVertical: 40 },
+    panelRoomy: { width: 448 },
+    panelContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 36, paddingVertical: 32 },
+    panelContentRoomy: { paddingHorizontal: 48, paddingVertical: 40 },
     panelInner: { gap: space.md },
+    panelEyebrow: { ...t.type.section, color: p.mocha },
     panelTitle: { fontFamily: font.serif, fontSize: 32, lineHeight: 38, fontWeight: '400', color: p.fg, letterSpacing: -0.4 },
-    panelLede: { fontFamily: font.sans, fontSize: 15, lineHeight: 22, color: p.muted, marginBottom: space.sm },
-    note: { marginTop: space.xs },
+    panelLede: { fontFamily: font.sans, fontSize: 14.5, lineHeight: 21, color: p.muted, marginBottom: space.xs },
+    note: { marginTop: space.xs, lineHeight: 17 },
   };
 });

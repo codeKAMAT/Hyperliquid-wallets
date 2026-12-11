@@ -50,9 +50,9 @@ export function IconButton({ icon, label, onPress, count }: { icon: IconName; la
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.iconButton, pressed && styles.iconButtonPressed]}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.iconButton, (pressed || hovered) && styles.iconButtonPressed]}
     >
-      <Icon name={icon} size={24} />
+      <Icon name={icon} size={22} />
       {count ? (
         <View style={styles.iconBadge}>
           <CountBadge count={count} />
@@ -80,13 +80,13 @@ export function StatusDot({ tone, label, size = 8, ring }: { tone: Tone; label: 
   );
 }
 
-/** Dot + label in the tone's colour ("● Live", "● Reconnecting"). */
+/** Dot + label as a compact tinted pill ("● Live", "● Reconnecting"). */
 export function StatusText({ tone, label }: { tone: Tone; label: string }) {
   const t = useTheme();
   const styles = useStyles();
   return (
-    <View style={styles.statusText}>
-      <StatusDot tone={tone} label={label} />
+    <View style={[styles.statusText, { backgroundColor: t.tone[tone].bg }]}>
+      <StatusDot tone={tone} label={label} size={6} />
       <Text style={[styles.statusLabel, { color: t.tone[tone].fg }]} numberOfLines={1}>
         {label}
       </Text>
@@ -267,7 +267,22 @@ export function Button({
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       accessibilityHint={accessibilityHint}
-      style={({ pressed }) => [styles.button, { backgroundColor: look.bg, borderColor: look.border, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 }, style]}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+        styles.button,
+        {
+          backgroundColor:
+            hovered && !pressed && !disabled
+              ? kind === 'secondary'
+                ? t.palette.board
+                : kind === 'danger'
+                  ? t.palette.downTint
+                  : look.bg
+              : look.bg,
+          borderColor: look.border,
+          opacity: disabled ? 0.45 : pressed ? 0.8 : hovered && kind === 'primary' ? 0.92 : 1,
+        },
+        style,
+      ]}
     >
       <Text style={[styles.buttonText, { color: look.fg }]}>{title}</Text>
     </Pressable>
@@ -450,17 +465,17 @@ export function CenterMessage({ title, body, loading, children }: { title: strin
 const useStyles = makeStyles((t) => {
   const p = t.palette;
   return {
-    iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-    iconButtonPressed: { backgroundColor: p.board },
-    iconBadge: { position: 'absolute', top: 2, right: 0 },
-    statusText: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    statusLabel: { fontFamily: font.sans, fontSize: 13, fontWeight: '500' },
+    iconButton: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'transparent' },
+    iconButtonPressed: { backgroundColor: p.board, borderColor: p.border },
+    iconBadge: { position: 'absolute', top: 1, right: -1 },
+    statusText: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill, alignSelf: 'flex-start' },
+    statusLabel: { fontFamily: font.sans, fontSize: 12, lineHeight: 16, fontWeight: '600' },
     monogram: { backgroundColor: p.board, borderWidth: StyleSheet.hairlineWidth, borderColor: p.border, alignItems: 'center', justifyContent: 'center' },
     monogramText: { fontFamily: font.mono, color: p.fg, fontWeight: '500' },
     monogramDot: { position: 'absolute', right: -3, bottom: -3 },
     pressure: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     pressureTrack: { height: 5, borderRadius: 3, overflow: 'hidden', flexDirection: 'row', gap: 2 },
-    pressureText: { fontFamily: font.sans, fontSize: 12, lineHeight: 16, color: p.muted },
+    pressureText: { fontFamily: font.sans, fontSize: 12, lineHeight: 16, color: p.muted, fontVariant: ['tabular-nums'] },
     sideTag: { width: 44, paddingVertical: 3, borderRadius: radius.sm, alignItems: 'center' },
     sideTagText: { fontFamily: font.sans, fontSize: 12, lineHeight: 16, fontWeight: '600' },
     chip: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.sm, alignSelf: 'center' },
@@ -501,25 +516,26 @@ const useStyles = makeStyles((t) => {
     rowMain: { flex: 1, minWidth: 0, gap: 2 },
     rowLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     coin: { fontFamily: font.sans, fontSize: 15, lineHeight: 20, fontWeight: '600', color: p.fg, flexShrink: 1 },
-    rowSub: { fontFamily: font.mono, fontSize: 12, lineHeight: 17, color: p.muted },
+    rowSub: { fontFamily: font.mono, fontSize: 12, lineHeight: 17, color: p.muted, fontVariant: ['tabular-nums'] },
     rowDir: { fontFamily: font.sans, fontSize: 12, color: p.muted },
     rowRight: { alignItems: 'flex-end', gap: 2 },
-    rowValue: { fontFamily: font.mono, fontSize: 15, lineHeight: 20, fontWeight: '500', color: p.fg },
-    rowTime: { fontFamily: font.mono, fontSize: 12, lineHeight: 17, color: p.muted },
-    tableRow: { height: TABLE_ROW_HEIGHT, gap: space.lg, paddingHorizontal: space.xl },
+    rowValue: { fontFamily: font.mono, fontSize: 15, lineHeight: 20, fontWeight: '500', color: p.fg, fontVariant: ['tabular-nums'] },
+    rowTime: { fontFamily: font.mono, fontSize: 12, lineHeight: 17, color: p.muted, fontVariant: ['tabular-nums'] },
+    tableRow: { height: TABLE_ROW_HEIGHT, gap: space.lg, paddingHorizontal: space.xl, backgroundColor: p.surface },
     tableHead: {
-      height: 36,
+      height: 38,
       flexDirection: 'row',
       alignItems: 'center',
       gap: space.lg,
       paddingHorizontal: space.xl,
-      backgroundColor: p.surface,
+      backgroundColor: p.board,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: p.border,
+      borderColor: p.border,
     },
     th: { ...t.type.section, fontSize: 10.5 },
     td: { fontFamily: font.sans, fontSize: 13, lineHeight: 18, color: p.fg2 },
-    tdNum: { fontFamily: font.mono, fontSize: 13, lineHeight: 18, color: p.fg2, textAlign: 'right' },
+    tdNum: { fontFamily: font.mono, fontSize: 13, lineHeight: 18, color: p.fg2, textAlign: 'right', fontVariant: ['tabular-nums'] },
     tdStrong: { color: p.fg, fontWeight: '500' },
     colSide: { width: 56 },
     colCoin: { flex: 1.1, minWidth: 0 },

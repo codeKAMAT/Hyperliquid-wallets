@@ -12,7 +12,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ariaCurrent } from './a11y';
 import { selectedAddress } from './pageInfo';
 
-const SIDEBAR_WIDTH = 304;
+const SIDEBAR_WIDTH = 288;
 
 /** Brand, primary navigation, the live watchlist and the profile/theme/sign-out footer. */
 export function Sidebar() {
@@ -50,27 +50,31 @@ export function Sidebar() {
         <NavItem icon="account" label="Account" active={pathname === '/account'} onPress={() => router.navigate('/account')} />
       </View>
 
-      <Text style={[t.type.section, styles.sectionLabel]}>Watchlist · {vm.wallets.length}</Text>
+      <View style={styles.sectionHeader}>
+        <Text style={t.type.section}>Watchlist · {vm.wallets.length}</Text>
+      </View>
       <ScrollView style={styles.walletList} contentContainerStyle={styles.walletListContent}>
         {vm.wallets.map((w) => (
           <SidebarWallet key={w.address} wallet={w} selected={selected === w.address} onOpen={vm.openWallet} />
         ))}
       </ScrollView>
 
-      <View style={styles.sidebarFooter}>
-        <Monogram label={vm.profileName} size={32} />
-        <View style={styles.footerText}>
-          <Text style={styles.footerName} numberOfLines={1}>
-            {vm.profileName}
-          </Text>
-          <Text style={t.type.small}>Local demo profile</Text>
+      <View style={styles.footerWrap}>
+        <View style={styles.sidebarFooter}>
+          <Monogram label={vm.profileName} size={32} />
+          <View style={styles.footerText}>
+            <Text style={styles.footerName} numberOfLines={1}>
+              {vm.profileName}
+            </Text>
+            <Text style={t.type.small}>Local demo profile</Text>
+          </View>
+          <IconButton
+            icon={nextScheme === 'dark' ? 'moon' : 'sun'}
+            label={`Switch to ${nextScheme} theme`}
+            onPress={() => appearance.setPreference(nextScheme)}
+          />
+          <IconButton icon="logout" label="Sign out" onPress={account.signOut} />
         </View>
-        <IconButton
-          icon={nextScheme === 'dark' ? 'moon' : 'sun'}
-          label={`Switch to ${nextScheme} theme`}
-          onPress={() => appearance.setPreference(nextScheme)}
-        />
-        <IconButton icon="logout" label="Sign out" onPress={account.signOut} />
       </View>
     </View>
   );
@@ -106,7 +110,8 @@ function NavItem({
         active && styles.navItemActive,
       ]}
     >
-      <Icon name={icon} size={20} color={active ? t.palette.fg : t.palette.muted} />
+      {active ? <View style={styles.navAccent} /> : null}
+      <Icon name={icon} size={19} color={active ? t.palette.fg : t.palette.muted} />
       <Text style={[styles.navLabel, active && styles.navLabelActive]}>{label}</Text>
       {count ? <CountBadge count={count} /> : null}
     </Pressable>
@@ -141,11 +146,14 @@ const SidebarWallet = memo(function SidebarWallet({
     >
       <ChangeFlash trigger={trade.kind === 'trade' ? trade.id : null} color={trade.kind === 'trade' ? sideTint(t.palette, trade.side) : 'transparent'} />
       {selected ? <View style={styles.walletAccent} /> : null}
-      <Monogram label={vm.label} size={34} status={vm.status} />
+      <Monogram label={vm.label} size={32} status={vm.status} />
       <View style={styles.walletMain}>
-        <Text style={styles.walletLabel} numberOfLines={1}>
-          {vm.label}
-        </Text>
+        <View style={styles.walletTitleLine}>
+          <Text style={styles.walletLabel} numberOfLines={1}>
+            {vm.label}
+          </Text>
+          {vm.ruleChip?.on ? <View style={styles.ruleDot} /> : null}
+        </View>
         <Text style={styles.walletAddress} numberOfLines={1}>
           {vm.shortAddress}
         </Text>
@@ -176,39 +184,77 @@ const useStyles = makeStyles((t) => {
       backgroundColor: p.surface,
       borderRightWidth: StyleSheet.hairlineWidth,
       borderRightColor: p.border,
-      paddingTop: space.lg,
+      paddingTop: space.md,
     },
-    brand: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg + 4, height: 40 },
+    brand: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      paddingHorizontal: space.lg + 4,
+      height: 52,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: p.line,
+    },
     brandText: { fontFamily: font.serif, fontSize: 21, lineHeight: 26, fontWeight: '400', color: p.fg },
-    nav: { paddingHorizontal: space.sm, paddingTop: space.lg, gap: 2 },
-    navItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, height: 40, paddingHorizontal: space.md, borderRadius: radius.md },
+    nav: { paddingHorizontal: space.sm, paddingTop: space.md, gap: 3 },
+    navItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      height: 40,
+      paddingHorizontal: space.md,
+      borderRadius: radius.md,
+      overflow: 'hidden',
+    },
     navItemHover: { backgroundColor: p.board },
     navItemActive: { backgroundColor: p.raised },
+    navAccent: { position: 'absolute', left: 0, top: 10, bottom: 10, width: 3, borderRadius: 2, backgroundColor: p.mocha },
     navLabel: { flex: 1, fontFamily: font.sans, fontSize: 14, fontWeight: '500', color: p.fg2 },
-    navLabelActive: { color: p.fg },
-    sectionLabel: { paddingHorizontal: space.lg + 4, paddingTop: space.xl, paddingBottom: space.sm },
+    navLabelActive: { color: p.fg, fontWeight: '600' },
+    sectionHeader: {
+      paddingHorizontal: space.lg + 4,
+      paddingTop: space.lg,
+      paddingBottom: space.sm,
+      marginTop: space.sm,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: p.line,
+    },
     walletList: { flex: 1 },
-    walletListContent: { paddingHorizontal: space.sm, paddingBottom: space.md, gap: 2 },
-    wallet: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 60, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md, overflow: 'hidden' },
+    walletListContent: { paddingHorizontal: space.sm, paddingBottom: space.md, gap: 3 },
+    wallet: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      minHeight: 58,
+      paddingHorizontal: space.md,
+      paddingVertical: space.sm,
+      borderRadius: radius.md,
+      overflow: 'hidden',
+    },
     walletHover: { backgroundColor: p.board },
     walletSelected: { backgroundColor: p.raised },
     walletAccent: { position: 'absolute', left: 0, top: 12, bottom: 12, width: 3, borderRadius: 2, backgroundColor: p.mocha },
     walletMain: { flex: 1, minWidth: 0, gap: 1 },
-    walletLabel: { fontFamily: font.sans, fontSize: 14, lineHeight: 19, fontWeight: '600', color: p.fg },
-    walletAddress: { fontFamily: font.mono, fontSize: 11.5, lineHeight: 16, color: p.faint },
+    walletTitleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    walletLabel: { fontFamily: font.sans, fontSize: 14, lineHeight: 19, fontWeight: '600', color: p.fg, flexShrink: 1 },
+    ruleDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: p.mocha },
+    walletAddress: { fontFamily: font.mono, fontSize: 11.5, lineHeight: 16, color: p.faint, fontVariant: ['tabular-nums'] },
     walletTrade: { alignItems: 'flex-end', gap: 4 },
-    walletValue: { fontFamily: font.mono, fontSize: 13, lineHeight: 17, fontWeight: '500', color: p.fg },
-    walletSide: { transform: [{ scale: 0.9 }], marginRight: -2 },
-    walletIdle: { maxWidth: 110, textAlign: 'right' },
+    walletValue: { fontFamily: font.mono, fontSize: 13, lineHeight: 17, fontWeight: '500', color: p.fg, fontVariant: ['tabular-nums'] },
+    walletSide: { transform: [{ scale: 0.88 }], marginRight: -2 },
+    walletIdle: { maxWidth: 104, textAlign: 'right' },
+    footerWrap: { padding: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.line },
     sidebarFooter: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: space.sm,
-      paddingLeft: space.lg,
-      paddingRight: space.sm,
-      paddingVertical: space.md,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: p.border,
+      gap: space.xs,
+      paddingLeft: space.md,
+      paddingRight: space.xs,
+      paddingVertical: space.sm,
+      borderRadius: radius.md,
+      backgroundColor: p.board,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: p.border,
     },
     footerText: { flex: 1, minWidth: 0, marginLeft: 4 },
     footerName: { fontFamily: font.sans, fontSize: 13, lineHeight: 18, fontWeight: '600', color: p.fg },

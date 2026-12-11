@@ -30,11 +30,18 @@
         overflow: hidden;
         /* Matches the app background before JavaScript paints, so there is no white flash. */
         background-color: #f7f5f1;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
       }
       @media (prefers-color-scheme: dark) {
         body {
           background-color: #0b0908;
         }
+      }
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(139, 138, 135, 0.28) transparent;
       }
       #root {
         display: flex;

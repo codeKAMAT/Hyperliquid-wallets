@@ -50,8 +50,11 @@ export function ProfileList({ vm }: { vm: SignInViewModel }) {
             vm.busy && { opacity: 0.5 },
           ]}
         >
-          <Monogram label={p.name} size={36} />
-          <Text style={[t.type.title, styles.profileText]}>{p.title}</Text>
+          <Monogram label={p.name} size={38} />
+          <View style={styles.profileBody}>
+            <Text style={[t.type.title, styles.profileText]}>{p.title}</Text>
+            <Text style={t.type.small}>Saved watchlist &amp; isolated alerts</Text>
+          </View>
           <Chevron />
         </Pressable>
       ))}
@@ -62,14 +65,22 @@ export function ProfileList({ vm }: { vm: SignInViewModel }) {
 const useStyles = makeStyles((t) => {
   const p = t.palette;
   return {
-    pending: { backgroundColor: p.surface, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: p.border, padding: space.lg, gap: 2 },
+    pending: { backgroundColor: p.board, borderRadius: radius.lg, borderWidth: 1, borderColor: p.border, padding: space.lg, gap: 4 },
     pendingTitle: { fontFamily: font.sans, fontSize: 15, lineHeight: 20, fontWeight: '600', color: p.fg },
     cancel: { marginTop: space.md, alignSelf: 'flex-start', minHeight: 40 },
     loading: { paddingVertical: space.xl },
-    group: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: p.border, backgroundColor: p.surface, overflow: 'hidden' },
-    profile: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 64 },
-    profileDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.border },
-    profilePressed: { backgroundColor: p.board },
-    profileText: { flex: 1 },
+    group: {
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: p.border,
+      backgroundColor: t.scheme === 'dark' ? p.board : p.surface,
+      overflow: 'hidden',
+      ...(t.scheme === 'light' ? { shadowColor: p.shadow, shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 } : null),
+    },
+    profile: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14, minHeight: 68 },
+    profileDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.line },
+    profilePressed: { backgroundColor: p.raised },
+    profileBody: { flex: 1, minWidth: 0, gap: 1 },
+    profileText: { fontSize: 15 },
   };
 });

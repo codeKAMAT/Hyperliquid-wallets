@@ -99,16 +99,24 @@ function build(scheme: Scheme, p: Palette) {
       body: { fontFamily: font.sans, fontSize: 15, lineHeight: 21, fontWeight: '400', color: p.fg },
       meta: { fontFamily: font.sans, fontSize: 13, lineHeight: 18, fontWeight: '400', color: p.muted },
       small: { fontFamily: font.sans, fontSize: 12, lineHeight: 16, fontWeight: '400', color: p.muted },
-      figure: { fontFamily: font.mono, fontSize: 15, lineHeight: 20, fontWeight: '500', color: p.fg },
-      figureMeta: { fontFamily: font.mono, fontSize: 12, lineHeight: 16, fontWeight: '400', color: p.muted },
+      figure: { fontFamily: font.mono, fontSize: 15, lineHeight: 20, fontWeight: '500', color: p.fg, fontVariant: ['tabular-nums'] },
+      figureMeta: { fontFamily: font.mono, fontSize: 12, lineHeight: 16, fontWeight: '400', color: p.muted, fontVariant: ['tabular-nums'] },
       section: { fontFamily: font.mono, fontSize: 11, lineHeight: 14, fontWeight: '400', color: p.muted, letterSpacing: 0.9, textTransform: 'uppercase' },
       heading: { fontFamily: font.serif, fontSize: 28, lineHeight: 34, fontWeight: '400', color: p.fg },
       headingItalic: { fontFamily: font.serif, fontStyle: 'italic', fontWeight: '400' },
     }),
     common: StyleSheet.create({
       screen: { flex: 1, backgroundColor: p.bg },
-      panel: { backgroundColor: p.surface, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: p.border },
-      mono: { fontFamily: font.mono, fontWeight: '400' },
+      panel: {
+        backgroundColor: p.surface,
+        borderRadius: radius.lg,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: p.border,
+        ...(scheme === 'light'
+          ? { shadowColor: p.shadow, shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 }
+          : null),
+      },
+      mono: { fontFamily: font.mono, fontWeight: '400', fontVariant: ['tabular-nums'] },
       divider: { height: StyleSheet.hairlineWidth, backgroundColor: p.line },
     }),
   };

@@ -16,10 +16,26 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WalletConfig } from '@wallet-monitor/core/domain/config';
 import { beginWalletOpen, perfFirstRow, perfHistory, perfHistoryPainted } from '@wallet-monitor/core/shared/perf';
-import type { RuleSummary } from '@wallet-monitor/core/viewmodels/presenters';
+import { presentFlow, type RuleSummary } from '@wallet-monitor/core/viewmodels/presenters';
 import { useConnectionViewModel } from '@wallet-monitor/core/viewmodels/useConnectionViewModel';
 import { WalletFeedViewModel, useWalletFeedViewModel } from '@wallet-monitor/core/viewmodels/useWalletFeedViewModel';
-import { Banner, Button, CenterMessage, Chevron, ConnectionBanner, FillRow, GapRow, Icon, ROW_HEIGHT, SideSegmented, StatusText, TABLE_ROW_HEIGHT, TradeTableHeader } from './components';
+import {
+  Banner,
+  Button,
+  CenterMessage,
+  Chevron,
+  ConnectionBanner,
+  FillRow,
+  FlowStrip,
+  GapRow,
+  Icon,
+  PressureBar,
+  ROW_HEIGHT,
+  SideSegmented,
+  StatusText,
+  TABLE_ROW_HEIGHT,
+  TradeTableHeader,
+} from './components';
 import { isGap, withGaps, type FeedRow } from './feed/feedRows';
 import { useFreshKeys } from './feed/useFreshKeys';
 import { useScrollPinning } from './feed/useScrollPinning';
@@ -49,6 +65,7 @@ export function WalletFeed({ wallet }: { wallet: WalletConfig }) {
   // Rows that just arrived get a brief highlight, so live changes are noticed.
   const freshKeys = useFreshKeys(items, filterKey);
   const rows = useMemo(() => withGaps(items, state.gaps), [items, state.gaps]);
+  const flow = useMemo(() => (desktop ? presentFlow(state.fills) : null), [desktop, state.fills]);
 
   // ---- perf instrumentation (wallet open -> first row; API wait vs. render after response)
   const [perfId] = useState(() => beginWalletOpen(wallet.address, wallet.label));
@@ -87,7 +104,7 @@ export function WalletFeed({ wallet }: { wallet: WalletConfig }) {
   const screenOptions = useMemo(() => ({ title: wallet.label }), [wallet.label]);
 
   return (
-    <View style={t.common.screen}>
+    <View style={[t.common.screen, desktop && styles.screenDesktop]}>
       <Stack.Screen options={screenOptions} />
       <ConnectionBanner banner={connection.banner} onRetry={connection.retryNow} />
       <View style={[styles.header, desktop && styles.headerDesktop]}>
@@ -98,88 +115,103 @@ export function WalletFeed({ wallet }: { wallet: WalletConfig }) {
           </View>
           {/* Chunked for reading and comparing; the first and last groups are the ones people check.
               Copy (above) always copies the unbroken address. */}
-          <Text style={styles.addressText} accessibilityLabel={`Wallet address ${wallet.address}`}>
-            {vm.addressChunks.map((chunk, i, all) => (
-              <Text key={i} style={i === 1 || i === all.length - 1 ? styles.addressKey : undefined}>
-                {chunk}
-                {i < all.length - 1 ? ' ' : ''}
-              </Text>
-            ))}
-          </Text>
+          <View style={desktop && styles.addressBox}>
+            <Text style={styles.addressText} accessibilityLabel={`Wallet address ${wallet.address}`}>
+              {vm.addressChunks.map((chunk, i, all) => (
+                <Text key={i} style={i === 1 || i === all.length - 1 ? styles.addressKey : undefined}>
+                  {chunk}
+                  {i < all.length - 1 ? ' ' : ''}
+                </Text>
+              ))}
+            </Text>
+          </View>
           <View style={styles.addressDivider} />
           <View style={styles.statusRow}>
             <StatusText tone={vm.status.tone} label={vm.status.label} />
             <Text style={t.type.meta}>{vm.lastTrade}</Text>
+            {flow && flow.bars.length > 0 ? (
+              <View style={styles.desktopFlow}>
+                <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                  <FlowStrip flow={flow} height={16} bar={3} gap={1.5} />
+                </View>
+                <PressureBar flow={flow} width={64} />
+              </View>
+            ) : null}
           </View>
           {vm.freshness ? <Text style={styles.freshness}>{vm.freshness}</Text> : null}
         </View>
+
         <View style={[styles.controls, desktop && styles.controlsDesktop]}>
-        {vm.syncDetail ? (
-          <Text style={[t.type.small, vm.syncDetail.isError && { color: t.palette.downText }]}>
-            {vm.syncDetail.text}
-            {vm.syncDetail.isError ? (
-              <Text style={styles.inlineLink} onPress={actions.retrySync}>
-                {'  '}Retry now
-              </Text>
-            ) : null}
-          </Text>
-        ) : null}
-        <AlertRuleRow rule={vm.rule} onPress={actions.openAlertRule} />
-        <View style={styles.filters}>
-          <View style={styles.search}>
-            <Icon name="search" size={18} color={t.palette.muted} />
-            <TextInput
-              value={filters.coin}
-              onChangeText={filters.setCoin}
-              placeholder="Symbol, e.g. BTC"
-              placeholderTextColor={t.palette.faint}
-              selectionColor={t.palette.mocha}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              spellCheck={false}
-              maxLength={20}
-              returnKeyType="search"
-              clearButtonMode="while-editing"
-              style={styles.input}
-              accessibilityLabel="Filter by symbol"
-            />
-          </View>
-          <SideSegmented value={filters.side} onChange={filters.setSide} />
-        </View>
-        <SymbolSuggestions symbols={filters.suggestions} current={filters.coin} onPick={filters.setCoin} />
-        </View>
-      </View>
-      <View style={[styles.countBar, desktop && styles.countBarDesktop]}>
-        <Text style={t.type.small}>{vm.countText}</Text>
-      </View>
-      {desktop ? <TradeTableHeader /> : null}
-      {vm.historyBanner ? <Banner tone="bad" text={vm.historyBanner} action={{ label: 'Retry', onPress: actions.retryHistory }} /> : null}
-      <View style={{ flex: 1 }}>
-        <FlatList
-          ref={listRef}
-          data={rows}
-          keyExtractor={(r) => (isGap(r) ? r.id : r.key)}
-          renderItem={renderItem}
-          getItemLayout={(_, index) => ({ length: rowHeight, offset: rowHeight * index, index })}
-          initialNumToRender={20}
-          maxToRenderPerBatch={20}
-          windowSize={11}
-          removeClippedSubviews={Platform.OS === 'android'}
-          onScroll={onScroll}
-          scrollEventThrottle={64}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={<FeedEmpty view={vm.empty} onRetry={actions.retryHistory} />}
-          ListFooterComponent={vm.footer ? <FeedFooter view={vm.footer} onLoadOlder={actions.loadOlder} /> : undefined}
-          contentContainerStyle={{ paddingBottom: insets.bottom + 16, flexGrow: rows.length === 0 ? 1 : undefined }}
-        />
-        {newCount > 0 ? (
-          <Pressable onPress={jumpToLatest} style={styles.newPill} accessibilityRole="button" accessibilityLabel={`${newCount} new trades. Jump to latest`}>
-            <Text style={styles.newPillText}>
-              ↑ {newCount.toLocaleString()} new trade{newCount === 1 ? '' : 's'}
+          {vm.syncDetail ? (
+            <Text style={[t.type.small, vm.syncDetail.isError && { color: t.palette.downText }]}>
+              {vm.syncDetail.text}
+              {vm.syncDetail.isError ? (
+                <Text style={styles.inlineLink} onPress={actions.retrySync}>
+                  {'  '}Retry now
+                </Text>
+              ) : null}
             </Text>
-          </Pressable>
-        ) : null}
+          ) : null}
+          <AlertRuleRow rule={vm.rule} onPress={actions.openAlertRule} />
+          <View style={styles.filters}>
+            <View style={styles.search}>
+              <Icon name="search" size={18} color={t.palette.muted} />
+              <TextInput
+                value={filters.coin}
+                onChangeText={filters.setCoin}
+                placeholder="Symbol, e.g. BTC"
+                placeholderTextColor={t.palette.faint}
+                selectionColor={t.palette.mocha}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                spellCheck={false}
+                maxLength={20}
+                returnKeyType="search"
+                clearButtonMode="while-editing"
+                style={styles.input}
+                accessibilityLabel="Filter by symbol"
+              />
+            </View>
+            <SideSegmented value={filters.side} onChange={filters.setSide} />
+          </View>
+          <SymbolSuggestions symbols={filters.suggestions} current={filters.coin} onPick={filters.setCoin} />
+        </View>
+      </View>
+
+      <View style={[styles.tapeWrap, desktop && styles.tapeWrapDesktop]}>
+        <View style={[styles.countBar, desktop && styles.countBarDesktop]}>
+          {desktop ? <Text style={styles.tapeTitle}>Trade tape</Text> : null}
+          <Text style={t.type.small}>{vm.countText}</Text>
+        </View>
+        {desktop ? <TradeTableHeader /> : null}
+        {vm.historyBanner ? <Banner tone="bad" text={vm.historyBanner} action={{ label: 'Retry', onPress: actions.retryHistory }} /> : null}
+        <View style={{ flex: 1 }}>
+          <FlatList
+            ref={listRef}
+            data={rows}
+            keyExtractor={(r) => (isGap(r) ? r.id : r.key)}
+            renderItem={renderItem}
+            getItemLayout={(_, index) => ({ length: rowHeight, offset: rowHeight * index, index })}
+            initialNumToRender={20}
+            maxToRenderPerBatch={20}
+            windowSize={11}
+            removeClippedSubviews={Platform.OS === 'android'}
+            onScroll={onScroll}
+            scrollEventThrottle={64}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            ListEmptyComponent={<FeedEmpty view={vm.empty} onRetry={actions.retryHistory} />}
+            ListFooterComponent={vm.footer ? <FeedFooter view={vm.footer} onLoadOlder={actions.loadOlder} /> : undefined}
+            contentContainerStyle={{ paddingBottom: desktop ? space.md : insets.bottom + 16, flexGrow: rows.length === 0 ? 1 : undefined }}
+          />
+          {newCount > 0 ? (
+            <Pressable onPress={jumpToLatest} style={styles.newPill} accessibilityRole="button" accessibilityLabel={`${newCount} new trades. Jump to latest`}>
+              <Text style={styles.newPillText}>
+                ↑ {newCount.toLocaleString()} new trade{newCount === 1 ? '' : 's'}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
     </View>
   );
@@ -215,7 +247,11 @@ function AlertRuleRow({ rule, onPress }: { rule: RuleSummary & { action: string 
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.ruleRow, rule.kind === 'on' && styles.ruleRowOn, pressed && styles.ruleRowPressed]}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+        styles.ruleRow,
+        rule.kind === 'on' && styles.ruleRowOn,
+        (pressed || hovered) && styles.ruleRowPressed,
+      ]}
       accessibilityRole="button"
       accessibilityLabel={`${rule.text}. ${rule.action}`}
     >
@@ -252,7 +288,11 @@ function SymbolSuggestions({ symbols, current, onPick }: { symbols: readonly str
             accessibilityState={{ selected: on }}
             accessibilityLabel={on ? `Clear ${coin} filter` : `Show only ${coin}`}
             hitSlop={4}
-            style={({ pressed }) => [styles.symbolChip, on && styles.symbolChipOn, pressed && !on && styles.symbolChipPressed]}
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+              styles.symbolChip,
+              on && styles.symbolChipOn,
+              (pressed || hovered) && !on && styles.symbolChipPressed,
+            ]}
           >
             <Text style={[styles.symbolChipText, on && styles.symbolChipTextOn]}>{coin}</Text>
           </Pressable>
@@ -282,7 +322,7 @@ function CopyButton({ value }: { value: string }) {
     <Pressable
       onPress={copy}
       hitSlop={8}
-      style={({ pressed }) => [styles.copy, pressed && styles.copyPressed]}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.copy, (pressed || hovered) && styles.copyPressed]}
       accessibilityRole="button"
       accessibilityLabel={copied ? 'Wallet address copied' : 'Copy wallet address'}
     >
@@ -295,19 +335,36 @@ function CopyButton({ value }: { value: string }) {
 const useStyles = makeStyles((t) => {
   const p = t.palette;
   return {
+    screenDesktop: { maxWidth: 1440, width: '100%', alignSelf: 'center' },
     header: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.md, gap: space.sm, backgroundColor: p.bg },
-    headerDesktop: { flexDirection: 'row', alignItems: 'stretch', gap: space.lg, paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.lg },
-    addressPanelDesktop: { flex: 1.15, minWidth: 0, justifyContent: 'center' },
-    controls: { gap: space.sm },
-    controlsDesktop: { flex: 1, minWidth: 0, justifyContent: 'center' },
-    countBarDesktop: { paddingHorizontal: space.xl },
+    headerDesktop: { flexDirection: 'row', alignItems: 'stretch', gap: space.lg, paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.lg },
     addressPanel: { ...t.common.panel, paddingHorizontal: space.md, paddingTop: 10, paddingBottom: space.md, gap: 6 },
+    addressPanelDesktop: { flex: 1.15, minWidth: 0, paddingHorizontal: space.lg, paddingVertical: space.md, justifyContent: 'space-between' },
+    controls: { gap: space.sm },
+    controlsDesktop: { ...t.common.panel, flex: 1, minWidth: 0, padding: space.md, justifyContent: 'center' },
     addressHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 },
-    addressText: { fontFamily: font.mono, fontSize: 13, lineHeight: 19, color: p.fg2 },
+    addressBox: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: radius.md,
+      backgroundColor: p.board,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: p.border,
+    },
+    addressText: { fontFamily: font.mono, fontSize: 13, lineHeight: 19, color: p.fg2, fontVariant: ['tabular-nums'] },
     addressKey: { color: p.fg, fontWeight: '500' },
+    desktopFlow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginLeft: 'auto' },
     suggestions: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2 },
     suggestionsLabel: { fontFamily: font.sans, fontSize: 12, color: p.muted, marginRight: 2 },
-    symbolChip: { height: 28, paddingHorizontal: 10, borderRadius: radius.pill, justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: p.border, backgroundColor: p.surface },
+    symbolChip: {
+      height: 28,
+      paddingHorizontal: 10,
+      borderRadius: radius.pill,
+      justifyContent: 'center',
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: p.border,
+      backgroundColor: p.surface,
+    },
     symbolChipOn: { backgroundColor: p.fg, borderColor: p.fg },
     symbolChipPressed: { backgroundColor: p.board },
     symbolChipText: { fontFamily: font.mono, fontSize: 12, fontWeight: '500', color: p.fg2 },
@@ -332,22 +389,22 @@ const useStyles = makeStyles((t) => {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
-      minHeight: 48,
+      minHeight: 46,
       paddingLeft: space.md,
       paddingRight: space.md,
-      borderRadius: radius.lg,
-      backgroundColor: p.surface,
+      borderRadius: radius.md,
+      backgroundColor: p.board,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: p.border,
     },
     ruleRowOn: { borderColor: p.mocha, backgroundColor: p.accentTint },
-    ruleRowPressed: { backgroundColor: p.board },
+    ruleRowPressed: { backgroundColor: p.raised },
     ruleMark: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5, borderColor: p.muted },
     ruleMarkOn: { backgroundColor: p.mocha, borderColor: p.mocha },
     ruleMarkPaused: { borderColor: p.muted, borderStyle: 'dashed' },
     ruleBody: { flex: 1, minWidth: 0 },
-    ruleText: { fontFamily: font.sans, fontSize: 15, lineHeight: 20, fontWeight: '500', color: p.fg },
-    ruleAction: { fontFamily: font.sans, fontSize: 14, fontWeight: '500', color: p.accentText },
+    ruleText: { fontFamily: font.sans, fontSize: 14.5, lineHeight: 20, fontWeight: '500', color: p.fg },
+    ruleAction: { fontFamily: font.sans, fontSize: 13.5, fontWeight: '600', color: p.accentText },
     filters: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     search: {
       flex: 1,
@@ -358,7 +415,7 @@ const useStyles = makeStyles((t) => {
       gap: 6,
       paddingLeft: 10,
       borderRadius: radius.md,
-      backgroundColor: p.surface,
+      backgroundColor: p.board,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: p.border,
     },
@@ -372,14 +429,27 @@ const useStyles = makeStyles((t) => {
       fontSize: 14,
       color: p.fg,
     },
+    tapeWrap: { flex: 1 },
+    tapeWrapDesktop: { ...t.common.panel, flex: 1, marginHorizontal: space.xl, marginBottom: space.xl, overflow: 'hidden' },
     countBar: {
       paddingHorizontal: space.lg,
-      paddingVertical: 6,
+      paddingVertical: 7,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderColor: p.border,
       backgroundColor: p.bg,
     },
+    countBarDesktop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: space.xl,
+      paddingVertical: 11,
+      borderTopWidth: 0,
+      borderBottomWidth: 0,
+      backgroundColor: p.surface,
+    },
+    tapeTitle: { fontFamily: font.serif, fontSize: 18, lineHeight: 24, fontWeight: '400', color: p.fg },
     footer: { padding: space.lg, gap: space.sm, alignItems: 'center' },
     footerText: { fontFamily: font.sans, fontSize: 12, lineHeight: 16, color: p.muted, textAlign: 'center' },
     newPill: {
