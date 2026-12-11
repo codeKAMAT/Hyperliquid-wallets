@@ -1,14 +1,25 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo } from 'react';
-import { unreadCount } from '../data/repositories/alertRepository';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type AlertRule, unreadCount } from '../data/repositories/alertRepository';
 import type { WalletState } from '../data/repositories/walletRepository';
 import { CONFIG_WARNINGS, WalletConfig, shortAddress } from '../domain/config';
 import { walletHref } from '../domain/links';
 import { markWalletTap } from '../shared/perf';
-import { shallowEqual, useNow, useStoreSelector } from '../state/hooks';
+import { shallowEqual, useNow, useStore, useStoreSelector } from '../state/hooks';
 import { useSession } from '../state/SessionProvider';
 import { StatusView, dataFreshness, walletStatus } from './connectionStatus';
-import { CardTradeView, FLOW_BARS, FlowView, presentCardTrade, presentFlow, ruleChip, ruleSummary } from './presenters';
+import {
+  CardTradeView,
+  FLOW_BARS,
+  FlowView,
+  OverviewSummaryView,
+  RuleSummary,
+  presentCardTrade,
+  presentFlow,
+  presentOverviewSummary,
+  ruleChip,
+  ruleSummary,
+} from './presenters';
 import { useConnectivity } from './useConnectionViewModel';
 
 export interface WatchlistViewModel {
@@ -17,6 +28,7 @@ export interface WatchlistViewModel {
   readonly unread: number;
   readonly configWarnings: readonly string[];
   readonly openWallet: (address: string) => void;
+  readonly openAlertRule: (address: string) => void;
   readonly openAlerts: () => void;
   readonly openAccount: () => void;
 }
@@ -32,6 +44,7 @@ export function useWatchlistViewModel(): WatchlistViewModel {
     },
     [router],
   );
+  const openAlertRule = useCallback((address: string) => router.push(`${walletHref(address)}/alert`), [router]);
   const openAlerts = useCallback(() => router.push('/alerts'), [router]);
   const openAccount = useCallback(() => router.push('/account'), [router]);
   return {
@@ -40,9 +53,65 @@ export function useWatchlistViewModel(): WatchlistViewModel {
     unread,
     configWarnings: CONFIG_WARNINGS,
     openWallet,
+    openAlertRule,
     openAlerts,
     openAccount,
   };
+}
+
+export interface OverviewRuleRow {
+  readonly wallet: WalletConfig;
+  readonly shortAddress: string;
+  readonly rule: AlertRule | undefined;
+  readonly summary: RuleSummary;
+  readonly chip: { readonly text: string; readonly on: boolean } | null;
+}
+
+export interface OverviewSummaryState {
+  readonly summary: OverviewSummaryView;
+  readonly rules: readonly OverviewRuleRow[];
+}
+
+/** Aggregate metrics across all configured wallets for the desktop Overview command bar & rule list. */
+export function useOverviewSummaryViewModel(): OverviewSummaryState {
+  const session = useSession();
+  const sock = useStore(session.socket.status);
+  const alerts = useStore(session.alerts.state);
+  const conn = useConnectivity();
+  const now = useNow();
+  const [repoTick, setRepoTick] = useState(0);
+
+  useEffect(() => {
+    const unsubs = [...session.repositories.values()].map((r) => r.state.subscribe(() => setRepoTick((n) => n + 1)));
+    return () => unsubs.forEach((u) => u());
+  }, [session]);
+
+  return useMemo(() => {
+    void repoTick;
+    const inputs = session.wallets.map((w) => {
+      const repoState = session.repositories.get(w.address)?.state.get();
+      const status = repoState
+        ? walletStatus({ state: sock.state }, sock.subs[w.address], conn, repoState)
+        : { tone: 'idle' as const, label: 'Connecting' };
+      return {
+        wallet: w,
+        latestFills: repoState?.fills.slice(0, FLOW_BARS) ?? EMPTY,
+        live: status.tone === 'ok',
+        rule: alerts.rules[w.address],
+      };
+    });
+    const rules: OverviewRuleRow[] = session.wallets.map((w) => {
+      const rule = alerts.rules[w.address];
+      return {
+        wallet: w,
+        shortAddress: shortAddress(w.address),
+        rule,
+        summary: ruleSummary(rule, 'No alert rule'),
+        chip: ruleChip(rule),
+      };
+    });
+    return { summary: presentOverviewSummary(inputs, now), rules };
+  }, [session, sock, alerts.rules, conn, now, repoTick]);
 }
 
 export interface WalletCardViewModel {

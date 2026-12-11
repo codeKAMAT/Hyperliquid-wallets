@@ -356,3 +356,85 @@ export function previewStatus(state: ConnState): { readonly tone: Tone; readonly
       return { tone: 'idle', label: 'Connecting' };
   }
 }
+
+// ------------------------------------------------------------------ desktop overview summary
+
+export interface OverviewWalletInput {
+  readonly wallet: WalletConfig;
+  readonly latestFills: readonly Fill[];
+  readonly live: boolean;
+  readonly rule: AlertRule | undefined;
+}
+
+export interface OverviewSummaryView {
+  readonly totalWallets: number;
+  readonly liveWallets: number;
+  readonly armedRules: number;
+  readonly pausedRules: number;
+  readonly totalPrints: number;
+  readonly buys: number;
+  readonly sells: number;
+  readonly buyPct: number | null;
+  readonly latestPrint: {
+    readonly address: string;
+    readonly walletLabel: string;
+    readonly coin: string;
+    readonly side: Side;
+    readonly sideWord: 'Buy' | 'Sell';
+    readonly notional: string;
+    readonly ago: string;
+  } | null;
+}
+
+/**
+ * Pure aggregate metrics for the desktop Overview header cards, derived strictly from live
+ * per-wallet windows and saved alert rules already in memory.
+ */
+export function presentOverviewSummary(inputs: readonly OverviewWalletInput[], now: number): OverviewSummaryView {
+  let liveWallets = 0;
+  let armedRules = 0;
+  let pausedRules = 0;
+  let buys = 0;
+  let sells = 0;
+  let newest: { wallet: WalletConfig; fill: Fill } | null = null;
+
+  for (const item of inputs) {
+    if (item.live) liveWallets++;
+    if (item.rule) {
+      if (item.rule.enabled) armedRules++;
+      else pausedRules++;
+    }
+    const windowFills = item.latestFills.slice(0, FLOW_BARS);
+    for (const f of windowFills) {
+      if (f.side === 'B') buys++;
+      else sells++;
+    }
+    const head = item.latestFills[0];
+    if (head && (!newest || compareNewestFirst(head, newest.fill) < 0)) {
+      newest = { wallet: item.wallet, fill: head };
+    }
+  }
+
+  const totalPrints = buys + sells;
+  return {
+    totalWallets: inputs.length,
+    liveWallets,
+    armedRules,
+    pausedRules,
+    totalPrints,
+    buys,
+    sells,
+    buyPct: totalPrints > 0 ? Math.round((buys / totalPrints) * 100) : null,
+    latestPrint: newest
+      ? {
+          address: newest.wallet.address,
+          walletLabel: newest.wallet.label,
+          coin: newest.fill.coin,
+          side: newest.fill.side,
+          sideWord: sideLabel(newest.fill.side),
+          notional: newest.fill.notionalText,
+          ago: formatAgo(newest.fill.time, now),
+        }
+      : null,
+  };
+}

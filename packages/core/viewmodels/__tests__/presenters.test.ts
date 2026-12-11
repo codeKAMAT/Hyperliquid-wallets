@@ -8,6 +8,7 @@ import {
   FLOW_BARS,
   addressChunks,
   mergePreviewFills,
+  presentOverviewSummary,
   presentPreviewRow,
   previewStatus,
   thresholdPreview,
@@ -240,5 +241,60 @@ describe('signed-out live preview', () => {
     expect(previewStatus('connecting').label).toBe('Connecting');
     expect(previewStatus('waiting').tone).toBe('warn');
     expect(previewStatus('offline').tone).toBe('bad');
+  });
+});
+
+describe('desktop overview summary', () => {
+  const w1 = { address: '0xf5d81a135f756ca16544e53c20fc20643ec3ad53', label: 'Trader 1' };
+  const w2 = { address: '0xc926ddba8b7617dbc65712f20cf8e1b58b8598d3', label: 'Trader 2' };
+
+  it('aggregates live streams, armed rules, flow share and newest fill across wallets', () => {
+    const f1 = fills([
+      rawFill({ time: NOW - 60_000, coin: 'ETH', side: 'B', px: '2500', sz: '2' }),
+      rawFill({ time: NOW - 120_000, coin: 'BTC', side: 'A', px: '50000', sz: '0.1', tid: 99 }),
+    ]);
+    const f2 = fills([rawFill({ time: NOW - 5_000, coin: 'SOL', side: 'B', px: '150', sz: '10', tid: 100 })]);
+
+    const summary = presentOverviewSummary(
+      [
+        { wallet: w1, latestFills: f1, live: true, rule: { threshold: '10000', enabled: true, enabledAt: NOW, updatedAt: NOW } },
+        { wallet: w2, latestFills: f2, live: false, rule: { threshold: '5000', enabled: false, enabledAt: null, updatedAt: NOW } },
+      ],
+      NOW,
+    );
+
+    expect(summary).toEqual({
+      totalWallets: 2,
+      liveWallets: 1,
+      armedRules: 1,
+      pausedRules: 1,
+      totalPrints: 3,
+      buys: 2,
+      sells: 1,
+      buyPct: 67,
+      latestPrint: {
+        address: w2.address,
+        walletLabel: 'Trader 2',
+        coin: 'SOL',
+        side: 'B',
+        sideWord: 'Buy',
+        notional: '$1,500.00',
+        ago: '5s ago',
+      },
+    });
+  });
+
+  it('handles empty wallets without prints gracefully', () => {
+    expect(presentOverviewSummary([{ wallet: w1, latestFills: [], live: false, rule: undefined }], NOW)).toEqual({
+      totalWallets: 1,
+      liveWallets: 0,
+      armedRules: 0,
+      pausedRules: 0,
+      totalPrints: 0,
+      buys: 0,
+      sells: 0,
+      buyPct: null,
+      latestPrint: null,
+    });
   });
 });
