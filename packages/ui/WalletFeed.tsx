@@ -161,7 +161,7 @@ export function WalletFeed({ wallet }: { wallet: WalletConfig }) {
                 onChangeText={filters.setCoin}
                 placeholder="Symbol, e.g. BTC"
                 placeholderTextColor={t.palette.faint}
-                selectionColor={t.palette.mocha}
+                selectionColor={t.palette.brand}
                 autoCapitalize="characters"
                 autoCorrect={false}
                 spellCheck={false}
@@ -397,10 +397,10 @@ const useStyles = makeStyles((t) => {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: p.border,
     },
-    ruleRowOn: { borderColor: p.mocha, backgroundColor: p.accentTint },
+    ruleRowOn: { borderColor: p.brand, backgroundColor: p.accentTint },
     ruleRowPressed: { backgroundColor: p.raised },
     ruleMark: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5, borderColor: p.muted },
-    ruleMarkOn: { backgroundColor: p.mocha, borderColor: p.mocha },
+    ruleMarkOn: { backgroundColor: p.brand, borderColor: p.brand },
     ruleMarkPaused: { borderColor: p.muted, borderStyle: 'dashed' },
     ruleBody: { flex: 1, minWidth: 0 },
     ruleText: { fontFamily: font.sans, fontSize: 14.5, lineHeight: 20, fontWeight: '500', color: p.fg },
@@ -449,14 +449,14 @@ const useStyles = makeStyles((t) => {
       borderBottomWidth: 0,
       backgroundColor: p.surface,
     },
-    tapeTitle: { fontFamily: font.serif, fontSize: 18, lineHeight: 24, fontWeight: '400', color: p.fg },
+    tapeTitle: { fontFamily: font.sans, fontSize: 18, lineHeight: 24, fontWeight: '400', color: p.fg },
     footer: { padding: space.lg, gap: space.sm, alignItems: 'center' },
     footerText: { fontFamily: font.sans, fontSize: 12, lineHeight: 16, color: p.muted, textAlign: 'center' },
     newPill: {
       position: 'absolute',
       top: 10,
       alignSelf: 'center',
-      backgroundColor: p.mocha,
+      backgroundColor: p.brand,
       borderRadius: radius.pill,
       paddingHorizontal: 14,
       paddingVertical: 8,
@@ -466,6 +466,6 @@ const useStyles = makeStyles((t) => {
       shadowOffset: { width: 0, height: 2 },
       elevation: 4,
     },
-    newPillText: { fontFamily: font.sans, color: p.onMocha, fontWeight: '600', fontSize: 13 },
+    newPillText: { fontFamily: font.sans, color: p.onBrand, fontWeight: '600', fontSize: 13 },
   };
 });

@@ -75,7 +75,7 @@ const useStyles = makeStyles((t) => {
       backgroundColor: p.bg,
     },
     topTitle: { flex: 1, minWidth: 0 },
-    pageTitle: { fontFamily: font.serif, fontSize: 23, lineHeight: 29, fontWeight: '400', color: p.fg, letterSpacing: -0.2 },
+    pageTitle: { fontFamily: font.sans, fontSize: 23, lineHeight: 29, fontWeight: '400', color: p.fg, letterSpacing: -0.2 },
     pageSubtitle: { fontFamily: font.sans, fontSize: 12.5, lineHeight: 17, color: p.muted },
     topActions: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     topDivider: { width: StyleSheet.hairlineWidth, height: 22, backgroundColor: p.border, marginHorizontal: space.xs },

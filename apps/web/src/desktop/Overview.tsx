@@ -311,7 +311,7 @@ function RecentAlerts() {
                 (hovered || pressed) && styles.rowHover,
               ]}
             >
-              <View style={[styles.unreadDot, !a.read && { backgroundColor: t.palette.mocha }]} />
+              <View style={[styles.unreadDot, !a.read && { backgroundColor: t.palette.brand }]} />
               <SideTag side={a.side} />
               <View style={styles.alertTextCol}>
                 <Text style={[styles.alertTitle, !a.read && styles.alertTitleUnread]} numberOfLines={1}>
@@ -363,7 +363,7 @@ function AlertRulesCard({
               (hovered || pressed) && styles.rowHover,
             ]}
           >
-            <View style={[styles.ruleDot, r.rule?.enabled && { backgroundColor: t.palette.mocha }]} />
+            <View style={[styles.ruleDot, r.rule?.enabled && { backgroundColor: t.palette.brand }]} />
             <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
               <Text style={styles.ruleLabel} numberOfLines={1}>
                 {r.wallet.label}
@@ -402,7 +402,7 @@ const useStyles = makeStyles((t) => {
     cardHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.sm, gap: space.md },
     rowPadTight: { paddingHorizontal: space.lg },
     cardHeadRow: { flexDirection: 'row', alignItems: 'center' },
-    cardTitle: { fontFamily: font.serif, fontSize: 19, lineHeight: 24, fontWeight: '400', color: p.fg },
+    cardTitle: { fontFamily: font.sans, fontSize: 19, lineHeight: 24, fontWeight: '400', color: p.fg },
     cardBadge: { ...t.type.section, fontSize: 10, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.sm, backgroundColor: p.board, color: p.muted },
     link: { fontFamily: font.sans, fontSize: 13.5, fontWeight: '600', color: p.accentText },
 

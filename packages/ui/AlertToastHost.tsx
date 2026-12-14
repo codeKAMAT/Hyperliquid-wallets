@@ -66,12 +66,12 @@ const useStyles = makeStyles((t) => {
     shadowOffset: { width: 0, height: 6 },
     elevation: 10,
   },
-  accent: { width: 3, alignSelf: 'stretch', borderRadius: 2, backgroundColor: p.mocha },
+  accent: { width: 3, alignSelf: 'stretch', borderRadius: 2, backgroundColor: p.brand },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontFamily: font.sans, color: p.fg, fontWeight: '600', fontSize: 15, lineHeight: 20 },
   body: { fontFamily: font.sans, color: p.muted, fontSize: 13, lineHeight: 18, marginTop: 1 },
-  view: { backgroundColor: p.mocha, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 7 },
-  viewText: { fontFamily: font.sans, color: p.onMocha, fontWeight: '600', fontSize: 13 },
+  view: { backgroundColor: p.brand, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 7 },
+  viewText: { fontFamily: font.sans, color: p.onBrand, fontWeight: '600', fontSize: 13 },
   close: { padding: 4 },
   };
 });

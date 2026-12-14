@@ -33,7 +33,7 @@ export function Sidebar() {
           <FlowStrip flow={BRAND_MARK} height={22} bar={4} gap={2} />
         </View>
         <Text style={styles.brandText}>
-          Wallets, <Text style={t.type.headingItalic}>live.</Text>
+          Wallets, <Text style={t.type.headingAccent}>live.</Text>
         </Text>
       </Pressable>
 
@@ -195,7 +195,7 @@ const useStyles = makeStyles((t) => {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: p.line,
     },
-    brandText: { fontFamily: font.serif, fontSize: 21, lineHeight: 26, fontWeight: '400', color: p.fg },
+    brandText: { fontFamily: font.sans, fontSize: 21, lineHeight: 26, fontWeight: '400', color: p.fg },
     nav: { paddingHorizontal: space.sm, paddingTop: space.md, gap: 3 },
     navItem: {
       flexDirection: 'row',
@@ -208,7 +208,7 @@ const useStyles = makeStyles((t) => {
     },
     navItemHover: { backgroundColor: p.board },
     navItemActive: { backgroundColor: p.raised },
-    navAccent: { position: 'absolute', left: 0, top: 10, bottom: 10, width: 3, borderRadius: 2, backgroundColor: p.mocha },
+    navAccent: { position: 'absolute', left: 0, top: 10, bottom: 10, width: 3, borderRadius: 2, backgroundColor: p.brand },
     navLabel: { flex: 1, fontFamily: font.sans, fontSize: 14, fontWeight: '500', color: p.fg2 },
     navLabelActive: { color: p.fg, fontWeight: '600' },
     sectionHeader: {
@@ -233,11 +233,11 @@ const useStyles = makeStyles((t) => {
     },
     walletHover: { backgroundColor: p.board },
     walletSelected: { backgroundColor: p.raised },
-    walletAccent: { position: 'absolute', left: 0, top: 12, bottom: 12, width: 3, borderRadius: 2, backgroundColor: p.mocha },
+    walletAccent: { position: 'absolute', left: 0, top: 12, bottom: 12, width: 3, borderRadius: 2, backgroundColor: p.brand },
     walletMain: { flex: 1, minWidth: 0, gap: 1 },
     walletTitleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     walletLabel: { fontFamily: font.sans, fontSize: 14, lineHeight: 19, fontWeight: '600', color: p.fg, flexShrink: 1 },
-    ruleDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: p.mocha },
+    ruleDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: p.brand },
     walletAddress: { fontFamily: font.mono, fontSize: 11.5, lineHeight: 16, color: p.faint, fontVariant: ['tabular-nums'] },
     walletTrade: { alignItems: 'flex-end', gap: 4 },
     walletValue: { fontFamily: font.mono, fontSize: 13, lineHeight: 17, fontWeight: '500', color: p.fg, fontVariant: ['tabular-nums'] },

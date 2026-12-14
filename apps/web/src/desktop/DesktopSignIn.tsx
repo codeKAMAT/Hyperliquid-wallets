@@ -44,7 +44,7 @@ export function DesktopSignIn() {
                 <FlowStrip flow={BRAND_MARK} height={22} bar={4} gap={2} />
               </View>
               <Text style={styles.brandText}>
-                Wallets, <Text style={t.type.headingItalic}>live.</Text>
+                Wallets, <Text style={t.type.headingAccent}>live.</Text>
               </Text>
             </View>
             <IconButton
@@ -187,7 +187,7 @@ const useStyles = makeStyles((t) => {
     heroInner: { flexGrow: 1, justifyContent: 'space-between', gap: 28, width: '100%', maxWidth: 880, alignSelf: 'center' },
     topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
     brand: { flexDirection: 'row', alignItems: 'center', gap: space.md, height: 40 },
-    brandText: { fontFamily: font.serif, fontSize: 20, lineHeight: 26, fontWeight: '400', color: p.fg },
+    brandText: { fontFamily: font.sans, fontSize: 20, lineHeight: 26, fontWeight: '400', color: p.fg },
     heroMain: { gap: space.md },
     eyebrowPill: {
       flexDirection: 'row',
@@ -202,9 +202,9 @@ const useStyles = makeStyles((t) => {
       borderColor: p.border,
     },
     eyebrowDot: { width: 6, height: 6, borderRadius: 3 },
-    headline: { fontFamily: font.serif, fontSize: 44, lineHeight: 50, fontWeight: '400', letterSpacing: -0.8, color: p.fg, maxWidth: 700 },
+    headline: { fontFamily: font.sans, fontSize: 44, lineHeight: 50, fontWeight: '400', letterSpacing: -0.8, color: p.fg, maxWidth: 700 },
     headlineRoomy: { fontSize: 56, lineHeight: 62, letterSpacing: -1.1 },
-    headlineAccent: { fontStyle: 'italic', color: p.mocha },
+    headlineAccent: { fontStyle: 'italic', color: p.brand },
     lede: { fontFamily: font.sans, fontSize: 17, lineHeight: 25, color: p.fg2, maxWidth: 620 },
 
     previewBlock: { gap: space.sm, marginTop: space.sm },
@@ -251,7 +251,7 @@ const useStyles = makeStyles((t) => {
 
     points: { flexDirection: 'row', gap: space.md },
     pointCard: { ...t.common.panel, flex: 1, padding: space.lg, gap: 5 },
-    pointNumber: { fontFamily: font.mono, fontSize: 11.5, lineHeight: 15, color: p.mocha, fontWeight: '500' },
+    pointNumber: { fontFamily: font.mono, fontSize: 11.5, lineHeight: 15, color: p.brand, fontWeight: '500' },
     pointTitle: { fontFamily: font.sans, fontSize: 14.5, lineHeight: 19, fontWeight: '600', color: p.fg },
     pointBody: { fontFamily: font.sans, fontSize: 12.5, lineHeight: 18, color: p.muted },
 
@@ -267,8 +267,8 @@ const useStyles = makeStyles((t) => {
     panelContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 36, paddingVertical: 32 },
     panelContentRoomy: { paddingHorizontal: 48, paddingVertical: 40 },
     panelInner: { gap: space.md },
-    panelEyebrow: { ...t.type.section, color: p.mocha },
-    panelTitle: { fontFamily: font.serif, fontSize: 32, lineHeight: 38, fontWeight: '400', color: p.fg, letterSpacing: -0.4 },
+    panelEyebrow: { ...t.type.section, color: p.brand },
+    panelTitle: { fontFamily: font.sans, fontSize: 32, lineHeight: 38, fontWeight: '400', color: p.fg, letterSpacing: -0.4 },
     panelLede: { fontFamily: font.sans, fontSize: 14.5, lineHeight: 21, color: p.muted, marginBottom: space.xs },
     note: { marginTop: space.xs, lineHeight: 17 },
   };

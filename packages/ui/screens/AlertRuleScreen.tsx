@@ -48,7 +48,7 @@ function AlertRuleForm({ address, label }: { address: string; label: string }) {
               onSubmitEditing={vm.save}
               placeholder="10,000"
               placeholderTextColor={t.palette.faint}
-              selectionColor={t.palette.mocha}
+              selectionColor={t.palette.brand}
               keyboardType="decimal-pad"
               returnKeyType="done"
               maxLength={24}
@@ -94,7 +94,7 @@ function AlertRuleForm({ address, label }: { address: string; label: string }) {
               value={vm.enabled}
               onValueChange={vm.setEnabled}
               accessibilityLabel="Alert on"
-              trackColor={{ false: t.palette.raised, true: t.palette.mocha }}
+              trackColor={{ false: t.palette.raised, true: t.palette.brand }}
               thumbColor={Platform.OS === 'android' ? thumb : undefined}
               ios_backgroundColor={t.palette.raised}
               {...(Platform.OS === 'web' ? { activeThumbColor: thumb, thumbColor: thumb } : null)}
@@ -123,7 +123,7 @@ const useStyles = makeStyles((t) => {
     formCard: { gap: space.md },
     formCardDesktop: { ...t.common.panel, padding: space.xl },
     who: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingBottom: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.line },
-    lead: { fontFamily: font.serif, fontSize: 22, lineHeight: 29, color: p.fg, fontWeight: '400', marginTop: space.xs },
+    lead: { fontFamily: font.sans, fontSize: 22, lineHeight: 29, color: p.fg, fontWeight: '400', marginTop: space.xs },
     amountBox: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -150,7 +150,7 @@ const useStyles = makeStyles((t) => {
     preview: { fontFamily: font.sans, color: p.muted, fontSize: 13, lineHeight: 18 },
     presets: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
     preset: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface },
-    presetSelected: { backgroundColor: p.raised, borderColor: p.mocha },
+    presetSelected: { backgroundColor: p.raised, borderColor: p.brand },
     presetText: { fontFamily: font.mono, fontSize: 13, fontWeight: '400', color: p.fg2, fontVariant: ['tabular-nums'] },
     presetTextSelected: { color: p.fg, fontWeight: '500' },
     switchRow: {
