@@ -53,9 +53,21 @@ export function mapIncomingLink(url: string): string {
   return UNSUPPORTED_LINK_PATH;
 }
 
-/** Validate a post-sign-in destination. Only wallet paths are retained. */
+/** In-app pages other than wallets: up to four lowercase segments, nothing that could leave the app. */
+const APP_PAGE_RE = /^(?:\/[a-z0-9][a-z0-9-]{0,40}){1,4}\/?$/;
+const AUTH_PAGES = new Set(['sign-in', 'sign-up', 'unsupported-link']);
+
+/**
+ * Validate a post-sign-in destination, given as an app-relative path (no `/app` base). Wallet
+ * paths are canonicalised; other in-app pages pass if they are plain lowercase segments. Anything
+ * with a scheme, host, `//`, dots or a query is rejected.
+ */
 export function sanitizeNextParam(next: unknown): string | null {
   if (typeof next !== 'string' || next.length > 128) return null;
   const address = parseWalletPath(next);
-  return address ? walletHref(address) : null;
+  if (address) return walletHref(address);
+  if (next.startsWith('/wallets/')) return null;
+  if (!APP_PAGE_RE.test(next)) return null;
+  const first = next.split('/')[1] ?? '';
+  return AUTH_PAGES.has(first) ? null : next.replace(/\/$/, '');
 }

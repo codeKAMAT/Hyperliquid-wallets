@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { type AlertRule, unreadCount } from '../data/repositories/alertRepository';
 import type { WalletState } from '../data/repositories/walletRepository';
 import { CONFIG_WARNINGS, WalletConfig, shortAddress } from '../domain/config';
-import { walletHref } from '../domain/links';
+import { usePaths } from '../navigation/paths';
 import { markWalletTap } from '../shared/perf';
 import { shallowEqual, useNow, useStore, useStoreSelector } from '../state/hooks';
 import { useSession } from '../state/SessionProvider';
@@ -36,17 +36,18 @@ export interface WatchlistViewModel {
 export function useWatchlistViewModel(): WatchlistViewModel {
   const session = useSession();
   const router = useRouter();
+  const paths = usePaths();
   const unread = useStoreSelector(session.alerts.state, unreadCount);
   const openWallet = useCallback(
     (address: string) => {
       markWalletTap(address);
-      router.push(walletHref(address));
+      router.push(paths.wallet(address));
     },
-    [router],
+    [paths, router],
   );
-  const openAlertRule = useCallback((address: string) => router.push(`${walletHref(address)}/alert`), [router]);
-  const openAlerts = useCallback(() => router.push('/alerts'), [router]);
-  const openAccount = useCallback(() => router.push('/account'), [router]);
+  const openAlertRule = useCallback((address: string) => router.push(paths.walletAlert(address)), [paths, router]);
+  const openAlerts = useCallback(() => router.push(paths.alerts), [paths, router]);
+  const openAccount = useCallback(() => router.push(paths.account), [paths, router]);
   return {
     profileName: session.profile.name,
     wallets: session.wallets,

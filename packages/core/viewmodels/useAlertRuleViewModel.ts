@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { usePaths } from '../navigation/paths';
 import { useState } from 'react';
 import { shortAddress } from '../domain/config';
 import { parseThreshold } from '../domain/threshold';
@@ -27,6 +28,7 @@ export interface AlertRuleViewModel {
 export function useAlertRuleViewModel(address: string, label: string): AlertRuleViewModel {
   const session = useSession();
   const router = useRouter();
+  const paths = usePaths();
   const rule = useStoreSelector(session.alerts.state, (s) => s.rules[address]);
   const [input, setInput] = useState(() => thresholdInputFromRule(rule));
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
@@ -38,7 +40,7 @@ export function useAlertRuleViewModel(address: string, label: string): AlertRule
     const res = session.alerts.setRule(address, input, enabled);
     if (!res.ok) return;
     if (router.canGoBack()) router.back();
-    else router.replace(`/wallets/${address}`);
+    else router.replace(paths.wallet(address));
   };
 
   return {

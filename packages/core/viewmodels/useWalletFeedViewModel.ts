@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { usePaths } from '../navigation/paths';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { WalletRepository, WalletState } from '../data/repositories/walletRepository';
 import type { WalletConfig } from '../domain/config';
@@ -62,6 +63,7 @@ export interface WalletFeedViewModel {
 export function useWalletFeedViewModel(wallet: WalletConfig): WalletFeedViewModel {
   const session = useSession();
   const router = useRouter();
+  const paths = usePaths();
   const repo: WalletRepository = session.repository(wallet.address)!;
   const state = useStore(repo.state);
   const sockState = useStoreSelector(session.socket.status, (s) => s.state);
@@ -110,9 +112,9 @@ export function useWalletFeedViewModel(wallet: WalletConfig): WalletFeedViewMode
         retryHistory: () => repo.retryHistory(),
         retrySync: () => repo.retrySync(),
         loadOlder: () => void repo.loadOlder(),
-        openAlertRule: () => router.push(`/wallets/${wallet.address}/alert`),
+        openAlertRule: () => router.push(paths.walletAlert(wallet.address)),
       }),
-      [repo, router, wallet.address],
+      [paths, repo, router, wallet.address],
     ),
   };
 }

@@ -23,11 +23,18 @@ describe('links', () => {
     expect(mapIncomingLink('https://evil.example/wallets/x/y')).toBe('/unsupported-link');
   });
 
-  it('only accepts wallet paths as post-sign-in destinations', () => {
+  it('only accepts in-app paths as post-sign-in destinations', () => {
     expect(sanitizeNextParam(`/wallets/${A}`)).toBe(`/wallets/${A}`);
+    expect(sanitizeNextParam(`/wallets/${A.toUpperCase().replace('0X', '0x')}/`)).toBe(`/wallets/${A}`);
     expect(sanitizeNextParam('https://evil.example')).toBeNull();
     expect(sanitizeNextParam('//evil.example')).toBeNull();
-    expect(sanitizeNextParam('/account')).toBeNull();
+    expect(sanitizeNextParam('/settings/billing')).toBe('/settings/billing');
+    expect(sanitizeNextParam('/account/')).toBe('/account');
+    expect(sanitizeNextParam('/wallets/0x123')).toBeNull();
+    expect(sanitizeNextParam('/sign-in')).toBeNull();
+    expect(sanitizeNextParam('/a/../b')).toBeNull();
+    expect(sanitizeNextParam('/Account')).toBeNull();
+    expect(sanitizeNextParam('/x?next=https://evil.example')).toBeNull();
     expect(sanitizeNextParam(['/wallets/' + A])).toBeNull();
     expect(sanitizeNextParam(undefined)).toBeNull();
   });

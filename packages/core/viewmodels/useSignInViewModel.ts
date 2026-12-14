@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { PROFILES } from '../data/profiles';
 import { findWallet, shortAddress } from '../domain/config';
 import { parseWalletPath, sanitizeNextParam } from '../domain/links';
+import { usePaths } from '../navigation/paths';
 import { useAuth } from '../state/SessionProvider';
 
 export interface SignInViewModel {
@@ -22,6 +23,7 @@ export interface SignInViewModel {
 export function useSignInViewModel(): SignInViewModel {
   const { auth, signIn, allowLinkCarry } = useAuth();
   const router = useRouter();
+  const paths = usePaths();
   const params = useLocalSearchParams<{ next?: string; ignored?: string }>();
   const next = sanitizeNextParam(params.next);
   const [busy, setBusy] = useState(false);
@@ -34,11 +36,13 @@ export function useSignInViewModel(): SignInViewModel {
   if (next) {
     const raw = parseWalletPath(next);
     const wallet = findWallet(raw);
-    pendingLink = { text: wallet ? `${wallet.label}, ${shortAddress(wallet.address)}` : `${shortAddress(raw ?? '')} (not in watchlist)` };
+    pendingLink = raw
+      ? { text: wallet ? `${wallet.label}, ${shortAddress(wallet.address)}` : `${shortAddress(raw)} (not in watchlist)` }
+      : { text: paths.to(next) };
   }
 
   return {
-    redirectTo: auth.status === 'signedIn' ? (next ?? '/') : null,
+    redirectTo: auth.status === 'signedIn' ? paths.to(next ?? '/') : null,
     loading: auth.status === 'loading',
     busy,
     notice: auth.status === 'signedOut' ? auth.notice : null,
@@ -49,6 +53,6 @@ export function useSignInViewModel(): SignInViewModel {
       setBusy(true);
       void signIn(id).finally(() => setBusy(false));
     },
-    cancelLink: () => router.replace('/sign-in'),
+    cancelLink: () => router.replace(paths.signIn),
   };
 }
