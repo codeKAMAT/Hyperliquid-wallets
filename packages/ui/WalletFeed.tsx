@@ -48,7 +48,7 @@ import { font, radius, space } from './theme';
  * live in hooks (scroll pinning, new-row detection). This component lays out the header, the
  * filters and the list, and records open/paint timings.
  */
-export function WalletFeed({ wallet }: { wallet: WalletConfig }) {
+export function WalletFeed({ wallet, embedded }: { wallet: WalletConfig; /** Inside a page that already shows the address (web wallet profile). */ embedded?: boolean }) {
   const t = useTheme();
   const styles = useStyles();
   const vm = useWalletFeedViewModel(wallet);
@@ -104,10 +104,11 @@ export function WalletFeed({ wallet }: { wallet: WalletConfig }) {
   const screenOptions = useMemo(() => ({ title: wallet.label }), [wallet.label]);
 
   return (
-    <View style={[t.common.screen, desktop && styles.screenDesktop]}>
-      <Stack.Screen options={screenOptions} />
+    <View style={[t.common.screen, desktop && styles.screenDesktop, embedded && { backgroundColor: 'transparent' }]}>
+      {embedded ? null : <Stack.Screen options={screenOptions} />}
       <ConnectionBanner banner={connection.banner} onRetry={connection.retryNow} />
       <View style={[styles.header, desktop && styles.headerDesktop]}>
+        {embedded ? null : (
         <View style={[styles.addressPanel, desktop && styles.addressPanelDesktop]}>
           <View style={styles.addressHead}>
             <Text style={t.type.section}>Wallet address</Text>
@@ -140,6 +141,7 @@ export function WalletFeed({ wallet }: { wallet: WalletConfig }) {
           </View>
           {vm.freshness ? <Text style={styles.freshness}>{vm.freshness}</Text> : null}
         </View>
+        )}
 
         <View style={[styles.controls, desktop && styles.controlsDesktop]}>
           {vm.syncDetail ? (
