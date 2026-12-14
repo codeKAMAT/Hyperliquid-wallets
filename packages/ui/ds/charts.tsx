@@ -456,3 +456,77 @@ export function Heatmap({ grid, label }: { grid: readonly (readonly number[])[];
     </View>
   );
 }
+
+export interface LineSeries {
+  readonly label: string;
+  readonly color: string;
+  readonly data: readonly Point[];
+}
+
+/**
+ * Several series on one time axis (compare wallets). Values are drawn as given, so callers
+ * normalise first (e.g. % change from the window start) when units differ.
+ */
+export function LinesChart({ series, height = 260, format = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`, label }: { series: readonly LineSeries[]; height?: number; format?: (v: number) => string; label: string }) {
+  const t = useTheme();
+  const [width, onLayout] = useLayoutWidth();
+  const axisW = 56;
+  const plotW = Math.max(0, width - axisW);
+  const padT = 10;
+  const padB = 24;
+  const plotH = height - padT - padB;
+  const all = series.flatMap((s) => s.data);
+  const usable = all.length > 1 && plotW > 0;
+  const [lo0, hi0] = extent(all.map((p) => p.v));
+  const pad = (hi0 - lo0) * 0.08;
+  const lo = lo0 - pad;
+  const hi = hi0 + pad;
+  const t0 = usable ? Math.min(...all.map((p) => p.t)) : 0;
+  const t1 = usable ? Math.max(...all.map((p) => p.t)) : 1;
+  const x = (tt: number) => ((tt - t0) / Math.max(1, t1 - t0)) * plotW;
+  const y = (v: number) => padT + (1 - (v - lo) / (hi - lo || 1)) * plotH;
+  const ticks = [0, 1, 2, 3].map((i) => lo + ((hi - lo) * i) / 3);
+  const summary = `${label}: ${series.map((s) => `${s.label} ${s.data.length ? format(s.data[s.data.length - 1].v) : 'no data'}`).join(', ')}.`;
+  return (
+    <View style={{ gap: space.md }}>
+      <View onLayout={onLayout} style={{ height }} accessible accessibilityRole="image" accessibilityLabel={summary}>
+        {usable ? (
+          <>
+            <Svg width={width} height={height}>
+              {ticks.map((v, i) => (
+                <Line key={i} x1={0} x2={plotW} y1={y(v)} y2={y(v)} stroke={t.palette.line} strokeWidth={1} />
+              ))}
+              {lo < 0 && hi > 0 ? <Line x1={0} x2={plotW} y1={y(0)} y2={y(0)} stroke={t.palette.faint} strokeDasharray="3 4" /> : null}
+              {series.map((s) =>
+                s.data.length > 1 ? (
+                  <Path key={s.label} d={linePath(s.data.map((p) => x(p.t)), s.data.map((p) => y(p.v)))} stroke={s.color} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+                ) : null,
+              )}
+            </Svg>
+            {ticks.map((v, i) => (
+              <Text key={i} style={{ position: 'absolute', right: 0, top: y(v) - 8, width: axisW - 6, textAlign: 'right', fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }}>
+                {format(v)}
+              </Text>
+            ))}
+            <View style={{ position: 'absolute', left: 0, right: axisW, bottom: 2, flexDirection: 'row', justifyContent: 'space-between' }} pointerEvents="none">
+              {[0, 0.5, 1].map((f) => (
+                <Text key={f} style={{ fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }}>
+                  {fmtDay(t0 + (t1 - t0) * f)}
+                </Text>
+              ))}
+            </View>
+          </>
+        ) : null}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.lg }}>
+        {series.map((s) => (
+          <View key={s.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 14, height: 3, borderRadius: 2, backgroundColor: s.color }} />
+            <Text style={t.type.label}>{s.label}</Text>
+            <Text style={[t.type.figureMeta, { color: t.palette.fg }]}>{s.data.length ? format(s.data[s.data.length - 1].v) : '—'}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
