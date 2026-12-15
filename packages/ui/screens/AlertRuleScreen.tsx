@@ -8,13 +8,15 @@ import { useLayoutMode } from '../responsive';
 import { makeStyles, useTheme } from '../ThemeProvider';
 import { font, radius, space } from '../theme';
 import { UnknownWallet } from '../UnknownWallet';
+import { useWalletName } from '../pages/parts';
 
 export default function AlertRuleScreen() {
   const { address } = useLocalSearchParams<{ address: string }>();
   const raw = typeof address === 'string' ? address : '';
   const wallet = findWallet(raw);
+  const displayName = useWalletName(wallet?.address ?? '');
   if (!wallet) return <UnknownWallet raw={raw} />;
-  return <AlertRuleForm key={wallet.address} address={wallet.address} label={wallet.label} />;
+  return <AlertRuleForm key={wallet.address} address={wallet.address} label={displayName} />;
 }
 
 function AlertRuleForm({ address, label }: { address: string; label: string }) {

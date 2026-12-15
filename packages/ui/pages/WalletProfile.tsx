@@ -2,8 +2,8 @@ import { findWallet, isAddress } from '@wallet-monitor/core/domain/config';
 import { fmtCompact, fmtDay, fmtPct, fmtPrice, fmtUsd } from '@wallet-monitor/core/saas/format';
 import type { PortfolioWindow } from '@wallet-monitor/core/saas/info';
 import { findLeader } from '@wallet-monitor/core/saas/leaderboard';
-import { activityGrid, dailyDeltas, volumeByCoin } from '@wallet-monitor/core/saas/live';
-import { useAccountState, usePortfolio, useRecentFills } from '@wallet-monitor/core/saas/market';
+import { activityGrid, dailyDeltas, volumeByCoin, walletTradeStats } from '@wallet-monitor/core/saas/live';
+import { useAccountState, useMarkets, usePortfolio, useRecentFills } from '@wallet-monitor/core/saas/market';
 import { useWorkspace } from '@wallet-monitor/core/saas/workspace';
 import { useNow, useStore } from '@wallet-monitor/core/state/hooks';
 import { useSession } from '@wallet-monitor/core/state/SessionProvider';
@@ -13,12 +13,12 @@ import { useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SideTag } from '../components';
-import { AddressAvatar, Badge } from '../ds/Badge';
+import { AddressAvatar, Badge, Delta } from '../ds/Badge';
 import { Button } from '../ds/Button';
 import { AreaChart, BarChart, Donut, Heatmap } from '../ds/charts';
 import { EmptyState, Skeleton, SkeletonRows, Stat } from '../ds/Feedback';
 import { TextField } from '../ds/Field';
-import { Menu, useToast } from '../ds/Overlay';
+import { Dialog, Menu, useToast } from '../ds/Overlay';
 import { Card, Grid } from '../ds/Surface';
 import { Cell, DataTable } from '../ds/Table';
 import { Pills, Tabs } from '../ds/Tabs';
@@ -28,7 +28,7 @@ import { useTheme } from '../ThemeProvider';
 import { WalletFeed } from '../WalletFeed';
 import { Split } from './Dashboard';
 import { Page, useNav } from './Page';
-import { CoinGlyph, CopyButton, Money, SideBadge, walletName } from './parts';
+import { CoinGlyph, CopyButton, Money, SideBadge, useWalletName } from './parts';
 
 type Tab = 'overview' | 'positions' | 'trades' | 'activity' | 'notes';
 const RANGES: readonly { value: PortfolioWindow; label: string }[] = [
@@ -63,8 +63,10 @@ function Profile({ address }: { address: string }) {
   const { atLeast } = useBreakpoint();
   const live = findWallet(address);
   const leader = findLeader(address);
-  const name = walletName(address);
+  const name = useWalletName(address);
   const [tab, setTab] = useState<Tab>('overview');
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [aliasInput, setAliasInput] = useState('');
   const acct = useAccountState(address);
   const pf = usePortfolio(address);
   const { state, ws } = useWorkspace();
@@ -78,6 +80,7 @@ function Profile({ address }: { address: string }) {
   const pnl30 = pf.data?.month.pnl.at(-1)?.v;
   const pnlAll = pf.data?.allTime.pnl.at(-1)?.v;
   const rule = rules[address];
+  const hasAlias = !!state.walletAliases[address];
 
   const header = (
     <View style={{ gap: space.lg }}>
@@ -89,6 +92,17 @@ function Profile({ address }: { address: string }) {
               <Text style={t.type.h2} accessibilityRole="header" numberOfLines={1}>
                 {name}
               </Text>
+              <Button
+                label="Rename wallet"
+                icon="edit"
+                iconOnly
+                size="sm"
+                variant="ghost"
+                onPress={() => {
+                  setAliasInput(state.walletAliases[address] ?? '');
+                  setRenameOpen(true);
+                }}
+              />
               {live ? <Badge label="Live stream" tone="up" dot /> : <Badge label="REST · 20s" tone="neutral" />}
               {leader ? <Badge label={`Leaderboard #${leader.rank}`} tone="warn" icon="star" /> : null}
               {inLists.filter((l) => !l.live).map((l) => (
@@ -122,7 +136,7 @@ function Profile({ address }: { address: string }) {
               },
             }))}
           />
-          {live ? <Button label={rule ? `Alert ≥ $${fmtCompact(Number(rule.threshold))}` : 'Set alert'} icon="bell" variant="secondary" href={nav.href(`/wallets/${address}/alert`)} /> : null}
+          {live ? <Button label={rule ? (rule.kind === 'flip' ? 'Alert · Flip' : `Alert ≥ $${fmtCompact(Number(rule.threshold))}`) : 'Set alert'} icon="bell" variant="secondary" href={nav.href(`/wallets/${address}/alert`)} /> : null}
           <Button label="Compare" icon="compare" variant="secondary" href={nav.href(`/compare?w=${address}`)} />
         </View>
       </View>
@@ -181,6 +195,39 @@ function Profile({ address }: { address: string }) {
       {tab === 'trades' ? <RestTradesTab address={address} /> : null}
       {tab === 'activity' ? <ActivityTab address={address} /> : null}
       {tab === 'notes' ? <NotesTab address={address} /> : null}
+      <Dialog
+        open={renameOpen}
+        onClose={() => setRenameOpen(false)}
+        title="Custom wallet label"
+        description="Shown across your dashboard, live tape, watchlists and command palette."
+        footer={
+          <>
+            {hasAlias ? (
+              <Button
+                label="Reset label"
+                variant="ghost"
+                onPress={() => {
+                  ws.setWalletAlias(address, '');
+                  setRenameOpen(false);
+                  toast.show({ title: 'Custom label removed' });
+                }}
+              />
+            ) : (
+              <Button label="Cancel" variant="ghost" onPress={() => setRenameOpen(false)} />
+            )}
+            <Button
+              label="Save label"
+              onPress={() => {
+                ws.setWalletAlias(address, aliasInput);
+                setRenameOpen(false);
+                toast.show({ title: aliasInput.trim() ? `Renamed to ${aliasInput.trim()}` : 'Custom label removed' });
+              }}
+            />
+          </>
+        }
+      >
+        <TextField label="Label" value={aliasInput} onChangeText={setAliasInput} placeholder="e.g. HYPE Momentum Whale" maxLength={40} autoFocus />
+      </Dialog>
     </Page>
   );
 }
@@ -190,13 +237,59 @@ function OverviewTab({ address }: { address: string }) {
   const [range, setRange] = useState<PortfolioWindow>('month');
   const pf = usePortfolio(address);
   const acct = useAccountState(address);
+  const recentFills = useRecentFills(address);
   const s = pf.data?.[range];
   const daily = useMemo(() => (pf.data ? dailyDeltas(pf.data.month.pnl).slice(-30) : []), [pf.data]);
   const colors = seriesColors(t.palette);
   const positions = acct.data?.positions ?? [];
   const slices = positions.slice(0, 6).map((p, i) => ({ label: `${p.coin} ${p.side === 'long' ? 'L' : 'S'}`, value: p.positionValue, color: colors[i % colors.length] }));
+  const stats = useMemo(() => walletTradeStats(recentFills.data ?? []), [recentFills.data]);
+  const marginPct = acct.data && acct.data.accountValue > 0 ? acct.data.marginUsed / acct.data.accountValue : 0;
+  const longUsd = positions.reduce((sum, p) => sum + (p.side === 'long' ? p.positionValue : 0), 0);
+  const shortUsd = positions.reduce((sum, p) => sum + (p.side === 'short' ? p.positionValue : 0), 0);
+  const totalPos = longUsd + shortUsd;
+  const eqStart = s?.equity[0]?.v ?? 0;
+  const eqEnd = s?.equity.at(-1)?.v ?? 0;
+  const pnlEnd = s?.pnl.at(-1)?.v ?? 0;
+
   return (
     <>
+      <Grid cols={4} min={2} gap="md">
+        <Card>
+          <Stat
+            label="Win rate (recent)"
+            value={stats.winRate !== null ? fmtPct(stats.winRate) : '—'}
+            caption={stats.closingFills ? `${stats.wins}W / ${stats.losses}L closed fills` : 'No closed fills in window'}
+            loading={!recentFills.data && !recentFills.error}
+          />
+        </Card>
+        <Card>
+          <Stat
+            label="Realized PnL (recent)"
+            value={recentFills.data ? fmtUsd(stats.realizedPnl, { compact: true, sign: true }) : '—'}
+            tone={stats.realizedPnl > 0 ? 'up' : stats.realizedPnl < 0 ? 'down' : undefined}
+            caption={recentFills.data ? `${stats.totalFills} fills · $${fmtCompact(stats.feesPaid)} fees` : undefined}
+            loading={!recentFills.data && !recentFills.error}
+          />
+        </Card>
+        <Card>
+          <Stat
+            label="Margin used"
+            value={acct.data ? fmtPct(marginPct) : '—'}
+            tone={marginPct > 0.75 ? 'down' : undefined}
+            caption={acct.data ? `$${fmtCompact(acct.data.withdrawable)} withdrawable` : undefined}
+            loading={!acct.data && !acct.error}
+          />
+        </Card>
+        <Card>
+          <Stat
+            label="Book bias"
+            value={totalPos > 0 ? `${Math.round((longUsd / totalPos) * 100)}% L` : 'Flat'}
+            caption={totalPos > 0 ? `$${fmtCompact(longUsd)} L · $${fmtCompact(shortUsd)} S` : 'No open perp exposure'}
+            loading={!acct.data && !acct.error}
+          />
+        </Card>
+      </Grid>
       <Card title="Performance" action={<Pills size="sm" options={RANGES} value={range} onChange={setRange} accessibilityLabel="Range" />}>
         {pf.error && !pf.data ? (
           <EmptyState compact icon="warning" title="No portfolio history" body={pf.error} action={{ label: 'Retry', onPress: pf.refetch }} />
@@ -205,11 +298,17 @@ function OverviewTab({ address }: { address: string }) {
         ) : (
           <Split ratio={[1, 1]}>
             <View style={{ gap: 6 }}>
-              <Text style={t.type.section}>Account value</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={t.type.section}>Account value (incl. transfers)</Text>
+                {eqStart > 0 ? <Delta value={eqEnd / eqStart - 1} /> : null}
+              </View>
               <AreaChart data={s.equity} label="Account value" timeFormat={range === 'day' ? 'hour' : 'day'} />
             </View>
             <View style={{ gap: 6 }}>
-              <Text style={t.type.section}>Cumulative PnL</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={t.type.section}>Cumulative trading PnL</Text>
+                <Money value={pnlEnd} compact strong />
+              </View>
               <AreaChart data={s.pnl} signed label="Cumulative PnL" timeFormat={range === 'day' ? 'hour' : 'day'} />
             </View>
           </Split>
@@ -231,11 +330,25 @@ function PositionsTab({ address }: { address: string }) {
   const t = useTheme();
   const nav = useNav();
   const acct = useAccountState(address);
+  const markets = useMarkets();
   const now = useNow();
+  const markMap = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const row of markets.data ?? []) m.set(row.coin, row.markPx);
+    return m;
+  }, [markets.data]);
   if (!acct.data) return <SkeletonRows rows={5} />;
   const a = acct.data;
+  const longTotal = a.positions.reduce((s, p) => s + (p.side === 'long' ? p.positionValue : 0), 0);
+  const shortTotal = a.positions.reduce((s, p) => s + (p.side === 'short' ? p.positionValue : 0), 0);
+  const netUpnl = a.positions.reduce((s, p) => s + p.unrealizedPnl, 0);
   return (
-    <Card title="Open positions" subtitle={`Updated ${formatAgo(acct.updatedAt, now)} · refreshes every 20s`} padded={false}>
+    <Card
+      title="Open positions"
+      subtitle={`Updated ${formatAgo(acct.updatedAt, now)} · $${fmtCompact(longTotal)} long · $${fmtCompact(shortTotal)} short`}
+      action={a.positions.length ? <Money value={netUpnl} compact strong size={15} /> : undefined}
+      padded={false}
+    >
       <DataTable
         rows={a.positions}
         keyOf={(p) => p.coin}
@@ -256,16 +369,50 @@ function PositionsTab({ address }: { address: string }) {
           { key: 's', header: 'Side', width: 64, render: (p) => <SideBadge side={p.side} /> },
           { key: 'z', header: 'Size', align: 'right', hideBelow: 'md', render: (p) => <Cell mono>{Math.abs(p.size).toLocaleString('en-US', { maximumFractionDigits: 4 })}</Cell> },
           { key: 'v', header: 'Value', align: 'right', render: (p) => <Cell mono strong>{fmtUsd(p.positionValue, { compact: true })}</Cell> },
-          { key: 'e', header: 'Entry', align: 'right', hideBelow: 'sm', render: (p) => <Cell mono>{fmtPrice(p.entryPx)}</Cell> },
-          { key: 'u', header: 'uPnL · ROE', align: 'right', render: (p) => (
+          {
+            key: 'e',
+            header: 'Entry / Mark',
+            align: 'right',
+            hideBelow: 'sm',
+            render: (p) => {
+              const mark = markMap.get(p.coin);
+              return (
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Cell mono>{fmtPrice(p.entryPx)}</Cell>
+                  {mark ? <Text style={t.type.figureMeta}>{fmtPrice(mark)}</Text> : null}
+                </View>
+              );
+            },
+          },
+          {
+            key: 'u',
+            header: 'uPnL · ROE',
+            align: 'right',
+            render: (p) => (
               <View style={{ alignItems: 'flex-end' }}>
                 <Money value={p.unrealizedPnl} compact />
                 <Text style={t.type.figureMeta}>{fmtPct(p.roe, { sign: true })}</Text>
               </View>
-            ) },
-          { key: 'l', header: 'Liq. price', align: 'right', hideBelow: 'lg', render: (p) => <Cell mono muted>{p.liquidationPx ? fmtPrice(p.liquidationPx) : '—'}</Cell> },
+            ),
+          },
+          {
+            key: 'l',
+            header: 'Liq. distance',
+            align: 'right',
+            hideBelow: 'lg',
+            render: (p) => {
+              const mark = markMap.get(p.coin);
+              const dist = p.liquidationPx && mark && mark > 0 ? Math.abs(mark - p.liquidationPx) / mark : null;
+              const tight = dist !== null && dist < 0.12;
+              return (
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Cell mono color={tight ? t.palette.downText : t.palette.muted}>{p.liquidationPx ? fmtPrice(p.liquidationPx) : '—'}</Cell>
+                  {dist !== null ? <Text style={[t.type.figureMeta, tight && { color: t.palette.downText }]}>{fmtPct(dist, { dp: 1 })} away</Text> : null}
+                </View>
+              );
+            },
+          },
           { key: 'x', header: 'Lev.', align: 'right', hideBelow: 'md', width: 70, render: (p) => <Cell mono>{`${p.leverage}× ${p.leverageType === 'cross' ? 'X' : 'I'}`}</Cell> },
-          { key: 'f', header: 'Funding', align: 'right', hideBelow: 'xl', render: (p) => <Money value={-p.fundingSinceOpen} compact /> },
         ]}
       />
     </Card>
@@ -273,18 +420,59 @@ function PositionsTab({ address }: { address: string }) {
 }
 
 function RestTradesTab({ address }: { address: string }) {
+  const nav = useNav();
   const q = useRecentFills(address);
   const now = useNow();
   const [limit, setLimit] = useState(50);
+  const [coin, setCoin] = useState('all');
+  const [side, setSide] = useState<'all' | 'B' | 'A'>('all');
+  const topCoins = useMemo(() => volumeByCoin(q.data ?? []).slice(0, 5).map((c) => c.coin), [q.data]);
+  const filtered = useMemo(
+    () => (q.data ?? []).filter((f) => (coin === 'all' || f.coin === coin) && (side === 'all' || f.side === side)),
+    [q.data, coin, side],
+  );
+  const stats = useMemo(() => walletTradeStats(filtered), [filtered]);
   if (q.error && !q.data) return <EmptyState icon="warning" title="Couldn’t load trades" body={q.error} action={{ label: 'Retry', onPress: q.refetch }} />;
   if (!q.data) return <SkeletonRows rows={8} />;
   return (
-    <Card title="Recent trades" subtitle={`Latest ${q.data.length.toLocaleString()} fills (aggregated by time) · not streamed live`} padded={false}>
+    <Card
+      title="Recent trades"
+      subtitle={`${filtered.length.toLocaleString()} fills · $${fmtCompact(stats.volumeUsd)} volume · ${fmtUsd(stats.realizedPnl, { compact: true, sign: true })} closed PnL`}
+      padded={false}
+    >
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 16 }}>
+        <Pills
+          size="sm"
+          scrollable
+          value={coin}
+          onChange={(v) => {
+            setCoin(v);
+            setLimit(50);
+          }}
+          options={[{ value: 'all', label: 'All coins' }, ...topCoins.map((c) => ({ value: c, label: c }))]}
+          accessibilityLabel="Filter by coin"
+        />
+        <Pills
+          size="sm"
+          value={side}
+          onChange={(v) => {
+            setSide(v);
+            setLimit(50);
+          }}
+          options={[
+            { value: 'all', label: 'Both sides' },
+            { value: 'B', label: 'Buys' },
+            { value: 'A', label: 'Sells' },
+          ]}
+          accessibilityLabel="Filter by side"
+        />
+      </View>
       <DataTable
-        rows={q.data.slice(0, limit)}
+        rows={filtered.slice(0, limit)}
         keyOf={(f) => f.key}
+        onRowPress={(f) => nav.go(`/markets/${encodeURIComponent(f.coin)}`)}
         dense
-        empty={<EmptyState compact icon="list" title="No perp trades" body="This wallet has no recent perp fills." />}
+        empty={<EmptyState compact icon="list" title="No perp trades match" body="Clear the coin or side filter to view all fills." />}
         columns={[
           { key: 's', header: 'Side', width: 60, render: (f) => <SideTag side={f.side} /> },
           { key: 'c', header: 'Market', render: (f) => <Cell strong>{f.coin}</Cell> },
@@ -295,7 +483,7 @@ function RestTradesTab({ address }: { address: string }) {
           { key: 't', header: 'Time', align: 'right', render: (f) => <Cell mono muted>{formatDateTime(f.time, now)}</Cell> },
         ]}
       />
-      {q.data.length > limit ? (
+      {filtered.length > limit ? (
         <View style={{ padding: 16, alignItems: 'center' }}>
           <Button label="Show 50 more" variant="secondary" onPress={() => setLimit((l) => l + 50)} />
         </View>
