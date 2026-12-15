@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { type KV, asyncStorageKV, storageKeys } from '../data/local/storage';
 import { Store } from '../shared/store';
 import { useStore } from '../state/hooks';
+import { bottomInset } from './bottomInset';
 
 /** Wake: the full product this monitor grew into, on the same live Hyperliquid data. */
 export const NEW_UI_URL = 'https://wake-hyperliquid.vercel.app';
@@ -35,12 +36,12 @@ export type AnnouncementPhase = 'pending' | 'visible' | 'dismissed';
  */
 export class AnnouncementController {
   readonly phase = new Store<AnnouncementPhase>('pending');
-  /** Height the card takes at the bottom of the screen, so other banners can sit above it. */
-  readonly inset = new Store(0);
 
   constructor(
     private readonly kv: KV,
     private readonly key: string = storageKeys.newUiAnnouncement,
+    /** Height the card takes at the bottom of the screen, so other banners can sit above it. */
+    readonly inset: Store<number> = new Store(0),
   ) {}
 
   async load(): Promise<AnnouncementPhase> {
@@ -67,7 +68,7 @@ export class AnnouncementController {
 }
 
 /** One per app: the card and the alert banner read the same instance. */
-export const newUiAnnouncement = new AnnouncementController(asyncStorageKV);
+export const newUiAnnouncement = new AnnouncementController(asyncStorageKV, storageKeys.newUiAnnouncement, bottomInset);
 
 export function useNewUiAnnouncementViewModel(controller: AnnouncementController = newUiAnnouncement) {
   const phase = useStore(controller.phase);
@@ -83,9 +84,4 @@ export function useNewUiAnnouncementViewModel(controller: AnnouncementController
     dismiss: () => controller.dismiss(),
     setInset: (px: number) => controller.setInset(px),
   };
-}
-
-/** Extra bottom offset for banners that share the bottom edge with the announcement. */
-export function useAnnouncementInset(controller: AnnouncementController = newUiAnnouncement): number {
-  return useStore(controller.inset);
 }
