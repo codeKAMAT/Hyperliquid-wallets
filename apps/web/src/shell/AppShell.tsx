@@ -15,7 +15,8 @@ import { Menu } from '@wallet-monitor/ui/ds/Overlay';
 import { useBreakpoint } from '@wallet-monitor/ui/responsive';
 import { makeStyles, useAppearance, useTheme } from '@wallet-monitor/ui/ThemeProvider';
 import { font, radius, space } from '@wallet-monitor/ui/theme';
-import { type Href, Link, usePathname, useRouter } from 'expo-router';
+import { PressableLink } from '@wallet-monitor/ui/ds/PressableLink';
+import { type Href, usePathname, useRouter } from 'expo-router';
 import React, { memo, useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CommandPalette } from './CommandPalette';
@@ -92,8 +93,7 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
   return (
     <View style={styles.sidebar} accessibilityRole="navigation" accessibilityLabel="Main">
       <View style={styles.brandRow}>
-        <Link href={paths.home as Href} asChild>
-          <Pressable style={styles.workspace} accessibilityRole="link" accessibilityLabel={`${state.workspace.name}, dashboard`}>
+        <PressableLink href={paths.home as Href} style={() => styles.workspace} accessibilityRole="link" accessibilityLabel={`${state.workspace.name}, dashboard`}>
             <LogoMark size={28} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.wsName} numberOfLines={1}>
@@ -103,8 +103,7 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                 {plan.name} plan
               </Text>
             </View>
-          </Pressable>
-        </Link>
+          </PressableLink>
         {onClose ? (
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu" hitSlop={8}>
             <Icon name="close" size={20} color={t.palette.muted} />
@@ -149,8 +148,7 @@ function NavLink({ item, active, count }: { item: NavItem; active: boolean; coun
   const styles = useStyles();
   const paths = usePaths();
   return (
-    <Link href={paths.to(item.path) as Href} asChild>
-      <Pressable
+    <PressableLink href={paths.to(item.path) as Href}
         accessibilityRole="link"
         accessibilityState={{ selected: active }}
         aria-current={active ? 'page' : undefined}
@@ -160,8 +158,7 @@ function NavLink({ item, active, count }: { item: NavItem; active: boolean; coun
         <Icon name={item.icon} size={18} color={active ? t.palette.accentText : t.palette.muted} />
         <Text style={[styles.navText, active && { color: t.palette.fg, fontWeight: '600' }]}>{item.label}</Text>
         {count ? <CountBadge count={count} /> : null}
-      </Pressable>
-    </Link>
+      </PressableLink>
   );
 }
 
@@ -171,8 +168,7 @@ const LiveWallet = memo(function LiveWallet({ wallet, active }: { wallet: Wallet
   const paths = usePaths();
   const vm = useWalletCardViewModel(wallet);
   return (
-    <Link href={paths.wallet(wallet.address) as Href} asChild>
-      <Pressable
+    <PressableLink href={paths.wallet(wallet.address) as Href}
         accessibilityRole="link"
         accessibilityLabel={vm.accessibilityLabel}
         style={({ hovered, focused }: PressState) => [styles.navItem, active && styles.navItemActive, hovered && !active && { backgroundColor: t.palette.board }, focused && styles.focus]}
@@ -184,8 +180,7 @@ const LiveWallet = memo(function LiveWallet({ wallet, active }: { wallet: Wallet
         <Text style={[t.type.figureMeta, vm.trade.kind === 'trade' && { color: vm.trade.side === 'B' ? t.palette.upText : t.palette.downText }]} numberOfLines={1}>
           {vm.trade.kind === 'trade' ? vm.trade.coin : '—'}
         </Text>
-      </Pressable>
-    </Link>
+      </PressableLink>
   );
 });
 

@@ -1,6 +1,7 @@
 import { Link, type Href } from 'expo-router';
 import React from 'react';
 import { ActivityIndicator, Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { PressableLink } from './PressableLink';
 import { Icon, type IconName } from '../components';
 import { useTheme } from '../ThemeProvider';
 import { font, radius } from '../theme';
@@ -65,30 +66,22 @@ export function Button({
   const off = disabled || loading;
   const h = HEIGHT[size];
 
-  const pressable = (
-    <Pressable
-      onPress={href ? undefined : onPress}
-      disabled={off}
-      accessibilityRole={href ? 'link' : 'button'}
-      accessibilityLabel={label}
-      accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: !!off, busy: !!loading }}
-      testID={testID}
-      style={({ pressed, hovered, focused }: PressState) => [
-        styles.base,
-        {
-          height: h,
-          paddingHorizontal: iconOnly ? 0 : PAD[size],
-          width: iconOnly ? h : undefined,
-          backgroundColor: hovered && !off ? look.hover : look.bg,
-          borderColor: look.border,
-          opacity: off ? 0.5 : pressed ? 0.85 : 1,
-          alignSelf: full ? 'stretch' : 'flex-start',
-        },
-        focused && { outlineColor: p.brand, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: 2 },
-        style,
-      ]}
-    >
+  const styleFn = ({ pressed, hovered, focused }: PressState): StyleProp<ViewStyle> => [
+    styles.base,
+    {
+      height: h,
+      paddingHorizontal: iconOnly ? 0 : PAD[size],
+      width: iconOnly ? h : undefined,
+      backgroundColor: hovered && !off ? look.hover : look.bg,
+      borderColor: look.border,
+      opacity: off ? 0.5 : pressed ? 0.85 : 1,
+      alignSelf: full ? 'stretch' : 'flex-start',
+    },
+    focused && { outlineColor: p.brand, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: 2 },
+    style,
+  ];
+  const content = (
+    <>
       {loading ? <ActivityIndicator size="small" color={look.fg} /> : icon ? <Icon name={icon} size={TEXT[size] + 3} color={look.fg} /> : null}
       {iconOnly ? null : (
         <Text style={[styles.text, { color: look.fg, fontSize: TEXT[size] }]} numberOfLines={1}>
@@ -96,14 +89,21 @@ export function Button({
         </Text>
       )}
       {iconRight && !iconOnly ? <Icon name={iconRight} size={TEXT[size] + 2} color={look.fg} /> : null}
-    </Pressable>
+    </>
   );
+  const a11y = { accessibilityLabel: label, accessibilityHint, testID };
 
-  if (!href || off) return pressable;
+  if (href && !off) {
+    return (
+      <PressableLink href={href} onPress={onPress} style={styleFn} {...a11y}>
+        {content}
+      </PressableLink>
+    );
+  }
   return (
-    <Link href={href} asChild onPress={onPress}>
-      {pressable}
-    </Link>
+    <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!loading }} style={styleFn} {...a11y}>
+      {content}
+    </Pressable>
   );
 }
 
