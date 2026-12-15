@@ -214,9 +214,9 @@ export default function CaseStudyPage() {
         </View>
       </Section>
 
-      <Section eyebrow="05 · Design system" title="Tokens first, then components" lede="A rebrand from the v1 green to Wake blue changed one file. 15 type roles, a 4-point space scale, 85 icons mapped to SF Symbols and Material Symbols, and components that render natively on phones and as real HTML on the web.">
+      <Section eyebrow="05 · Design system" title="Tokens first, then components" lede="The look carries over from v1: mocha on warm surfaces, Source Serif headlines, Geist Mono for every figure, all held in one token file. 17 type roles, a 4-point space scale, 85 icons mapped to SF Symbols and Material Symbols, and components that render natively on phones and as real HTML on the web.">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-          {['Tokens', '15 type roles', 'Buttons', 'Fields', 'Select', 'RadioCards', 'Tabs', 'Pills', 'DataTable', 'Dialog / sheet', 'Menu', 'Toast', 'Callout', 'Stepper', 'Meter', 'Stat', 'EmptyState', 'Skeleton', 'Badges', 'Avatars', 'VisuallyHidden', 'AreaChart', 'CandleChart', 'BarChart', 'Donut', 'Heatmap', 'LinesChart', 'Sparkline'].map((c) => (
+          {['Tokens', '17 type roles', 'Buttons', 'Fields', 'Select', 'RadioCards', 'Tabs', 'Pills', 'DataTable', 'Dialog / sheet', 'Menu', 'Toast', 'Callout', 'Stepper', 'Meter', 'Stat', 'EmptyState', 'Skeleton', 'Badges', 'Avatars', 'VisuallyHidden', 'AreaChart', 'CandleChart', 'BarChart', 'Donut', 'Heatmap', 'LinesChart', 'Sparkline'].map((c) => (
             <Badge key={c} label={c} />
           ))}
         </View>

@@ -119,7 +119,7 @@ function Foundations() {
           </View>
         </View>
       </Block>
-      <Block title="Type" note="Geist for interface text, Geist Mono with tabular figures for every number, so price columns line up and don’t jitter as they update.">
+      <Block title="Type" note="Source Serif 4 for headlines, Geist for interface text, Geist Mono with tabular figures for every number, so price columns line up and don’t jitter as they update.">
         <View style={{ borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: p.border, overflow: 'hidden' }}>
           {TYPE_ROLES.map((r, i) => {
             const s = t.type[r] as { fontSize?: number; lineHeight?: number; fontWeight?: string; fontFamily?: string };

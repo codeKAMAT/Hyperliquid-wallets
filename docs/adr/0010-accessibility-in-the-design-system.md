@@ -10,7 +10,7 @@ An axe-core audit of every page in both colour schemes found more than 200 viola
 - Buttons sat inside clickable rows (nested interactive controls).
 - react-native-web drops `aria-checked` when the state is false.
 - The native-only `importantForAccessibility` prop does not hide anything on the web.
-- Hue-on-tint glyphs and white-on-azure buttons fell under 4.5:1 in dark mode.
+- Hue-on-tint glyphs and white-on-brand buttons (azure at the time, mocha later) fell under 4.5:1 in dark mode.
 
 ## Decision
 

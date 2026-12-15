@@ -226,9 +226,9 @@ export const POSTS: readonly Post[] = [
     body: [
       { p: 'Wake’s components are written once in React Native and run on iOS, Android and the web through react-native-web. That only works if the system is strict about a few things.' },
       { h2: 'Tokens before components' },
-      { p: 'Colour, spacing, radius and type are tokens with the same names in light and dark. Components never use raw hex. Changing the brand from green to blue was a single file.' },
+      { p: 'Colour, spacing, radius and type are tokens with the same names in light and dark. Components never use raw hex. Moving Wake onto the v1 palette, mocha on warm surfaces, was a token change plus a new set of avatar hues.' },
       { h2: 'Type roles, not font sizes' },
-      { p: 'There are 17 roles, from display to figure-meta. Numbers use Geist Mono with tabular figures, so a column of prices lines up and doesn’t jitter as it updates.' },
+      { p: 'There are 17 roles, from display to figure-meta. Headlines use Source Serif 4, interface text uses Geist, and numbers use Geist Mono with tabular figures, so a column of prices lines up and doesn’t jitter as it updates.' },
       { h2: 'Platform-true details' },
       { ul: [
         'Icons map to SF Symbols on iOS, Material Symbols on Android and the web.',

@@ -11,7 +11,7 @@ It started as a take-home brief: a live monitor for five wallets. That version i
 | | |
 |---|---|
 | **Routes** | 58 across marketing, auth, onboarding, the app and settings, plus a branded 404 inside and outside the app |
-| **Design system** | 40+ components, 7 chart types, 15 type roles, 85 icons, light and dark themes, documented on [`/design-system`](apps/web/src/site/DesignSystem.tsx) |
+| **Design system** | 40+ components, 7 chart types, 17 type roles, 85 icons, warm light and dark themes carried over from v1 (mocha, Source Serif headlines), documented on [`/design-system`](apps/web/src/site/DesignSystem.tsx) |
 | **Tests** | 194 unit · 60 end-to-end journeys (desktop and phone) · 92 accessibility audits (WCAG 2.2 AA, every page, both themes) |
 | **CI** | typecheck → lint → unit → production build with a bundle report → Playwright and axe against that exact build |
 | **Decisions** | 10 [architecture decision records](docs/adr/README.md) |
