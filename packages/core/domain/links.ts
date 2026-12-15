@@ -53,19 +53,28 @@ export function mapIncomingLink(url: string): string {
   return UNSUPPORTED_LINK_PATH;
 }
 
-/** In-app pages other than wallets: up to four lowercase segments, nothing that could leave the app. */
-const APP_PAGE_RE = /^(?:\/[a-z0-9][a-z0-9-]{0,40}){1,4}\/?$/;
+/**
+ * In-app pages other than wallets: a lowercase section (`/markets`, `/settings`) followed by up to
+ * three parameter segments. Parameters may carry case and underscores (`/markets/kPEPE`,
+ * `/watchlists/wl_m4k2`), but never dots, `%`, `//`, a query or a fragment, so nothing can
+ * climb out of the app or smuggle a second redirect.
+ */
+const APP_PAGE_RE = /^\/[a-z0-9][a-z0-9-]{0,40}(?:\/[A-Za-z0-9][A-Za-z0-9_-]{0,63}){0,3}\/?$/;
+/** Wallet sub-pages that may be deep-linked, e.g. `/wallets/<address>/alert`. */
+const WALLET_SUBPAGE_RE = /^\/wallets\/(0x[0-9a-fA-F]{40})\/(alert)\/?$/;
 const AUTH_PAGES = new Set(['sign-in', 'sign-up', 'unsupported-link']);
 
 /**
  * Validate a post-sign-in destination, given as an app-relative path (no `/app` base). Wallet
- * paths are canonicalised; other in-app pages pass if they are plain lowercase segments. Anything
- * with a scheme, host, `//`, dots or a query is rejected.
+ * paths are canonicalised to a lowercase address; other in-app pages pass if they match
+ * {@link APP_PAGE_RE}. Anything with a scheme, host, `//`, dots or a query is rejected.
  */
 export function sanitizeNextParam(next: unknown): string | null {
   if (typeof next !== 'string' || next.length > 128) return null;
   const address = parseWalletPath(next);
   if (address) return walletHref(address);
+  const sub = WALLET_SUBPAGE_RE.exec(next);
+  if (sub) return `${walletHref(sub[1])}/${sub[2]}`;
   if (next.startsWith('/wallets/')) return null;
   if (!APP_PAGE_RE.test(next)) return null;
   const first = next.split('/')[1] ?? '';

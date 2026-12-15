@@ -39,6 +39,18 @@ describe('links', () => {
     expect(sanitizeNextParam(undefined)).toBeNull();
   });
 
+  it('keeps parameterised deep links so sign-in returns to them', () => {
+    expect(sanitizeNextParam('/markets/ETH')).toBe('/markets/ETH');
+    expect(sanitizeNextParam('/markets/kPEPE')).toBe('/markets/kPEPE');
+    expect(sanitizeNextParam('/watchlists/wl_m4k2a')).toBe('/watchlists/wl_m4k2a');
+    expect(sanitizeNextParam('/settings/invoices/inv_202612')).toBe('/settings/invoices/inv_202612');
+    expect(sanitizeNextParam(`/wallets/${A.toUpperCase().replace('0X', '0x')}/alert`)).toBe(`/wallets/${A}/alert`);
+    expect(sanitizeNextParam(`/wallets/${A}/delete`)).toBeNull();
+    expect(sanitizeNextParam('/markets/ETH.evil')).toBeNull();
+    expect(sanitizeNextParam('/markets/%2F%2Fevil')).toBeNull();
+    expect(sanitizeNextParam('/markets/_x')).toBeNull();
+  });
+
   it('parses paths strictly', () => {
     expect(parseWalletPath(`/wallets/${A}/extra`)).toBeNull();
     expect(extractPath('https://localhost:8081/wallets/abc?x=1#y')).toBe('/wallets/abc');
