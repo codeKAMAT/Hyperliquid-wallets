@@ -4,7 +4,7 @@ import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { fmtPct, fmtUsd } from '@wallet-monitor/core/saas/format';
 import { Icon, type IconName } from '../components';
 import { makeStyles, useTheme } from '../ThemeProvider';
-import { font, radius } from '../theme';
+import { font, inkFor, radius } from '../theme';
 
 export type BadgeTone = 'neutral' | 'brand' | 'up' | 'down' | 'warn' | 'violet';
 
@@ -17,7 +17,7 @@ function useTone(tone: BadgeTone) {
     up: { bg: p.upTint, fg: p.upText, dot: p.up },
     down: { bg: p.downTint, fg: p.downText, dot: p.down },
     warn: { bg: p.goldTint, fg: t.warnText, dot: p.gold },
-    violet: { bg: `${p.violet}26`, fg: p.violet, dot: p.violet },
+    violet: { bg: `${p.violet}26`, fg: inkFor(p.violet, t.scheme), dot: p.violet },
   }[tone];
 }
 
@@ -68,9 +68,11 @@ const HUES = ['#3d7bff', '#1fb877', '#e8ab3c', '#9b8cff', '#38c6d9', '#f0505a', 
 
 /** Initials avatar with a stable colour per name. */
 export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
+  const t = useTheme();
+  // Words that start with a letter or digit only, so "Avery (demo)" reads "A", not "A(".
   const initials = name
     .split(/\s+/)
-    .filter(Boolean)
+    .filter((w) => /^[\p{L}\p{N}]/u.test(w))
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase())
     .join('');
@@ -78,10 +80,9 @@ export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
   return (
     <View
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: `${color}2e`, alignItems: 'center', justifyContent: 'center' }}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      aria-hidden
     >
-      <Text style={{ fontFamily: font.sans, fontWeight: '600', fontSize: Math.round(size * 0.38), color }}>{initials || '?'}</Text>
+      <Text style={{ fontFamily: font.sans, fontWeight: '600', fontSize: Math.round(size * 0.38), color: inkFor(color, t.scheme) }}>{initials || '?'}</Text>
     </View>
   );
 }
@@ -114,7 +115,7 @@ export function AvatarGroup({ names, size = 26, max = 4 }: { names: readonly str
   const t = useTheme();
   const shown = names.slice(0, max);
   return (
-    <View style={{ flexDirection: 'row' }} accessible accessibilityLabel={`${names.length} people`}>
+    <View style={{ flexDirection: 'row' }} accessible accessibilityRole="image" accessibilityLabel={`${names.length} people`}>
       {shown.map((n, i) => (
         <View key={n} style={{ marginLeft: i === 0 ? 0 : -size * 0.3, borderRadius: size, borderWidth: 2, borderColor: t.palette.surface }}>
           <Avatar name={n} size={size} />

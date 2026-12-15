@@ -57,11 +57,11 @@ export function Button({
   const t = useTheme();
   const p = t.palette;
   const look = {
-    primary: { bg: p.brand, hover: p.brandHover, fg: p.onBrand, border: p.brand },
+    primary: { bg: p.brandSolid, hover: p.brandSolidHover, fg: p.onBrand, border: p.brandSolid },
     secondary: { bg: p.surface, hover: p.board, fg: p.fg, border: p.border },
     ghost: { bg: 'transparent', hover: p.board, fg: p.fg2, border: 'transparent' },
     subtle: { bg: p.board, hover: p.raised, fg: p.fg, border: 'transparent' },
-    danger: { bg: p.down, hover: p.downText, fg: '#ffffff', border: p.down },
+    danger: { bg: p.downSolid, hover: p.downSolidHover, fg: '#ffffff', border: p.downSolid },
   }[variant];
   const off = disabled || loading;
   const h = HEIGHT[size];

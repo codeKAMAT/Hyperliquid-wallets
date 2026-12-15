@@ -25,6 +25,11 @@ const dark = {
   brand: '#3d7bff',
   brandHover: '#5a8fff',
   onBrand: '#ffffff',
+  // Solid fills behind white text (buttons): darker than the brand hue so labels clear 4.5:1.
+  brandSolid: '#2a67ee',
+  brandSolidHover: '#2f6df5',
+  downSolid: '#d1343a',
+  downSolidHover: '#b8232b',
   accentText: '#8fb2ff',
   accentTint: '#3d7bff29',
   up: '#1fb877',
@@ -61,13 +66,17 @@ const light: Palette = {
   brand: '#2563eb',
   brandHover: '#1d4fd0',
   onBrand: '#ffffff',
+  brandSolid: '#2563eb',
+  brandSolidHover: '#1d4fd0',
+  downSolid: '#d1343a',
+  downSolidHover: '#b01f27',
   accentText: '#1d4fd0',
   accentTint: '#2563eb17',
   up: '#0f9f62',
-  upText: '#08794a',
+  upText: '#067043',
   upTint: '#0f9f6217',
   down: '#e5484d',
-  downText: '#c1272f',
+  downText: '#b01f27',
   downTint: '#e5484d17',
   gold: '#c98a12',
   goldTint: '#c98a121f',
@@ -142,4 +151,18 @@ function build(scheme: Scheme, p: Palette) {
 }
 
 export const themes = { dark: build('dark', dark), light: build('light', light) };
+
+/**
+ * Readable text colour for a hue drawn on its own tint (avatar initials, coin glyphs, tinted
+ * badges). The raw hue fails WCAG AA on a pale tint, so it is pushed 45% toward black in the
+ * light scheme and 35% toward white in the dark one: at least 5.2:1 for every hue we use.
+ */
+export function inkFor(hex: string, scheme: Scheme): string {
+  const m = /^#([0-9a-f]{6})/i.exec(hex);
+  if (!m) return hex;
+  const [target, k] = scheme === 'light' ? [0, 0.45] : [255, 0.35];
+  const n = parseInt(m[1], 16);
+  const ch = (shift: number) => Math.round(((n >> shift) & 255) * (1 - k) + target * k);
+  return `#${((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1)}`;
+}
 export type Theme = (typeof themes)['dark'];

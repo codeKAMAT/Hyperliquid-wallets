@@ -8,7 +8,7 @@ import { Icon } from '../components';
 import { AddressAvatar } from '../ds/Badge';
 import { useToast } from '../ds/Overlay';
 import { useTheme } from '../ThemeProvider';
-import { font, radius } from '../theme';
+import { font, inkFor, radius } from '../theme';
 
 /** The best human name we have for an address: live label, leaderboard name, or short address. */
 export function walletName(address: string): string {
@@ -87,8 +87,8 @@ export function CoinGlyph({ coin, size = 28 }: { coin: string; size?: number }) 
   const colors = [t.palette.brand, t.palette.up, t.palette.gold, t.palette.violet, t.palette.cyan, t.palette.down];
   const c = colors[h % colors.length];
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: `${c}24`, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Text style={{ fontFamily: font.mono, fontWeight: '500', fontSize: Math.round(size * (coin.length > 3 ? 0.28 : 0.34)), color: c }}>{coin.replace(/^k/, '').slice(0, 4)}</Text>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: `${c}24`, alignItems: 'center', justifyContent: 'center' }} aria-hidden>
+      <Text style={{ fontFamily: font.mono, fontWeight: '500', fontSize: Math.round(size * (coin.length > 3 ? 0.28 : 0.34)), color: inkFor(c, t.scheme) }}>{coin.replace(/^k/, '').slice(0, 4)}</Text>
     </View>
   );
 }
