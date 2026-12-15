@@ -28,6 +28,15 @@ describe('WeightLimiter', () => {
     expect(fillsRequestWeight(0)).toBe(20);
     expect(fillsRequestWeight(2000)).toBe(120);
   });
+
+  it('exposes sliding-window budget telemetry', () => {
+    let now = 0;
+    const l = new WeightLimiter(100, 60_000, () => now);
+    l.record(35);
+    expect(l.snapshot()).toEqual({ used: 35, budget: 100, remaining: 65, cooldownRemainingMs: 0, penalties: 0 });
+    now = 60_001;
+    expect(l.snapshot().remaining).toBe(100);
+  });
 });
 
 describe('backoffDelay', () => {

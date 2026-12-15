@@ -55,6 +55,9 @@ export class HlSocket {
   private socket: SocketLike | null = null;
   private generation = 0;
   private lastMessageAt = 0;
+  private messagesReceived = 0;
+  private lastPingSentAt: number | null = null;
+  private lastRttMs: number | null = null;
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private pingTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -76,6 +79,14 @@ export class HlSocket {
 
   getLastMessageAt(): number {
     return this.lastMessageAt;
+  }
+
+  telemetry(): { readonly messagesReceived: number; readonly lastMessageAt: number; readonly rttMs: number | null } {
+    return {
+      messagesReceived: this.messagesReceived,
+      lastMessageAt: this.lastMessageAt,
+      rttMs: this.lastRttMs,
+    };
   }
 
   start(): void {
@@ -184,6 +195,7 @@ export class HlSocket {
     socket.onmessage = (ev) => {
       if (gen !== this.generation) return;
       this.lastMessageAt = Date.now();
+      this.messagesReceived++;
       this.handleMessage(ev.data);
     };
     socket.onerror = () => {
@@ -201,6 +213,7 @@ export class HlSocket {
       this.handleDrop(gen, 'No heartbeat from server');
       return;
     }
+    this.lastPingSentAt = Date.now();
     this.send({ method: 'ping' });
   }
 
@@ -239,6 +252,9 @@ export class HlSocket {
       const subs = { ...this.status.get().subs };
       for (const u of this.users) if (text.toLowerCase().includes(u) && subs[u] !== 'live') subs[u] = 'error';
       this.patch({ lastError: text, subs });
+    } else if (channel === 'pong' && this.lastPingSentAt !== null) {
+      this.lastRttMs = Math.max(0, Date.now() - this.lastPingSentAt);
+      this.lastPingSentAt = null;
     }
     // 'subscriptionResponse' and 'pong' only refresh lastMessageAt.
   }

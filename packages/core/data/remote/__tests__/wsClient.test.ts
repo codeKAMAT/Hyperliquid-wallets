@@ -107,7 +107,9 @@ describe('HlSocket', () => {
     current().open();
     jest.advanceTimersByTime(30_000);
     expect(current().sent).toContainEqual({ method: 'ping' });
+    jest.advanceTimersByTime(25);
     current().msg({ channel: 'pong' });
+    expect(sock.telemetry()).toMatchObject({ messagesReceived: 1, rttMs: 25 });
     jest.advanceTimersByTime(30_000); // 30s since pong: still healthy
     expect(sockets).toHaveLength(1);
     jest.advanceTimersByTime(30_000); // 60s silence -> stale
