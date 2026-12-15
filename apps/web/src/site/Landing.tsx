@@ -65,7 +65,7 @@ function Hero() {
     <View style={{ overflow: 'hidden' }}>
       <Glow />
       <Container style={[styles.hero, wide && { flexDirection: 'row', alignItems: 'center', gap: 64, paddingTop: 112, paddingBottom: 96 }]}>
-        <View style={{ flex: 1, gap: space.xl, maxWidth: 620 }}>
+        <View style={[{ gap: space.xl, maxWidth: 620 }, wide && { flex: 1 }]}>
           <View style={styles.pill}>
             <View style={[styles.pillDot, { backgroundColor: t.palette.up }]} />
             <Text style={[t.type.small, { color: t.palette.fg2 }]}>Live on Hyperliquid perps</Text>
@@ -89,7 +89,7 @@ function Hero() {
             ))}
           </View>
         </View>
-        <View style={{ flex: 1, minWidth: 0, gap: space.sm }}>
+        <View style={[{ minWidth: 0, gap: space.sm }, wide && { flex: 1 }]}>
           <LivePreview showFlow={atLeast('xl')} />
           <Text style={[t.type.small, { paddingHorizontal: 4 }]}>Real trades, streaming now from Hyperliquid’s public WebSocket. Not a recording.</Text>
         </View>

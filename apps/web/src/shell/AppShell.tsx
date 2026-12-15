@@ -213,7 +213,7 @@ function TopBar({ onSearch, onMenu }: { onSearch: () => void; onMenu?: () => voi
         onPress={onSearch}
         accessibilityRole="search"
         accessibilityLabel="Search wallets, markets and pages"
-        style={({ hovered }: PressState) => [styles.search, !atLeast('md') && { flex: 0, width: 40, paddingHorizontal: 0, justifyContent: 'center' }, hovered && { borderColor: t.palette.faint }]}
+        style={({ hovered }: PressState) => [styles.search, atLeast('md') ? { flex: 1 } : { width: 40, paddingHorizontal: 0, justifyContent: 'center' }, hovered && { borderColor: t.palette.faint }]}
       >
         <Icon name="search" size={17} color={t.palette.muted} />
         {atLeast('md') ? (
@@ -301,7 +301,6 @@ const useStyles = makeStyles((t) => {
       backgroundColor: t.scheme === 'dark' ? p.bg : p.surface,
     },
     search: {
-      flex: 1,
       maxWidth: 440,
       height: 38,
       flexDirection: 'row',
