@@ -64,4 +64,17 @@ test.describe('signed-in app', () => {
     await page.goto('/app/alerts');
     await expect(page).toHaveURL(/\/sign-in\?next=%2Falerts/);
   });
+
+  test('telemetry modal opens from the topbar Live pill', async ({ page }) => {
+    await page.getByRole('button', { name: /stream telemetry/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Stream & API telemetry' })).toBeVisible();
+    await expect(page.getByText('Shared REST rate limiter')).toBeVisible();
+  });
+
+  test('market alert CTA pre-fills the market scope in the rule builder', async ({ page }) => {
+    await page.goto('/app/markets/BTC');
+    await page.getByRole('link', { name: 'Alert on this market' }).click();
+    await expect(page).toHaveURL(/\/app\/alerts\/new\?coin=BTC/);
+    await expect(page.getByText(/single BTC trade/)).toBeVisible();
+  });
 });

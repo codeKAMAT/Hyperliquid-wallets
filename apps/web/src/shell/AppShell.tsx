@@ -1,17 +1,23 @@
+import { PROFILES } from '@wallet-monitor/core/data/profiles';
+import { globalLimiter } from '@wallet-monitor/core/data/remote/rateLimiter';
 import type { WalletConfig } from '@wallet-monitor/core/domain/config';
 import { usePaths } from '@wallet-monitor/core/navigation/paths';
 import { findPlan } from '@wallet-monitor/core/saas/demo';
 import { unreadNotifications, useWorkspace } from '@wallet-monitor/core/saas/workspace';
-import { useStore } from '@wallet-monitor/core/state/hooks';
-import { useSession } from '@wallet-monitor/core/state/SessionProvider';
+import { formatAgo } from '@wallet-monitor/core/shared/format';
+import { useNow, useStore } from '@wallet-monitor/core/state/hooks';
+import { useAuth, useSession } from '@wallet-monitor/core/state/SessionProvider';
 import { useAccountViewModel } from '@wallet-monitor/core/viewmodels/useAccountViewModel';
 import { useConnectionViewModel } from '@wallet-monitor/core/viewmodels/useConnectionViewModel';
 import { useWalletCardViewModel, useWatchlistViewModel } from '@wallet-monitor/core/viewmodels/useWatchlistViewModel';
 import { ConnectionBanner, CountBadge, Icon, StatusDot } from '@wallet-monitor/ui/components';
 import { Avatar, Badge, Kbd } from '@wallet-monitor/ui/ds/Badge';
 import { Button } from '@wallet-monitor/ui/ds/Button';
+import { Meter } from '@wallet-monitor/ui/ds/Feedback';
 import { LogoMark } from '@wallet-monitor/ui/ds/Logo';
-import { Menu } from '@wallet-monitor/ui/ds/Overlay';
+import { Dialog, Menu } from '@wallet-monitor/ui/ds/Overlay';
+import { Card, KeyValue } from '@wallet-monitor/ui/ds/Surface';
+import { useWalletName } from '@wallet-monitor/ui/pages/parts';
 import { useBreakpoint } from '@wallet-monitor/ui/responsive';
 import { makeStyles, useAppearance, useTheme } from '@wallet-monitor/ui/ThemeProvider';
 import { font, radius, space } from '@wallet-monitor/ui/theme';
@@ -38,6 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { atLeast } = useBreakpoint();
   const wide = atLeast('lg');
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [telemetryOpen, setTelemetryOpen] = useState(false);
   const pathname = usePathname();
   const paths = usePaths();
   // The drawer belongs to the page it was opened on, so navigating closes it without an effect.
@@ -60,9 +67,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <View style={[t.common.screen, styles.frame]}>
-      {wide ? <Sidebar /> : null}
+      {wide ? <Sidebar onOpenTelemetry={() => setTelemetryOpen(true)} /> : null}
       <View style={styles.main}>
-        <TopBar onSearch={() => setPaletteOpen(true)} onMenu={wide ? undefined : () => setDrawer(true)} />
+        <TopBar onSearch={() => setPaletteOpen(true)} onOpenTelemetry={() => setTelemetryOpen(true)} onMenu={wide ? undefined : () => setDrawer(true)} />
         <ConnectionBanner banner={connection.banner} onRetry={connection.retryNow} />
         <View style={{ flex: 1 }}>
           <PageErrorBoundary resetKey={pathname} homeHref={paths.home}>
@@ -75,42 +82,76 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <View style={styles.drawerBackdrop}>
             <Pressable style={StyleSheet.absoluteFill} onPress={() => setDrawer(false)} accessibilityLabel="Close menu" />
             <View style={styles.drawer}>
-              <Sidebar onClose={() => setDrawer(false)} />
+              <Sidebar onClose={() => setDrawer(false)} onOpenTelemetry={() => (setDrawer(false), setTelemetryOpen(true))} />
             </View>
           </View>
         </Modal>
       ) : null}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <TelemetryDialog open={telemetryOpen} onClose={() => setTelemetryOpen(false)} />
     </View>
   );
 }
 
-function Sidebar({ onClose }: { onClose?: () => void }) {
+function Sidebar({ onClose, onOpenTelemetry }: { onClose?: () => void; onOpenTelemetry: () => void }) {
   const t = useTheme();
   const styles = useStyles();
   const paths = usePaths();
+  const router = useRouter();
   const pathname = usePathname();
   const appPath = paths.strip(pathname);
   const vm = useWatchlistViewModel();
+  const session = useSession();
+  const sock = useStore(session.socket.status);
+  const { auth, signIn, signOut } = useAuth();
   const { state } = useWorkspace();
   const notifications = unreadNotifications(state);
   const plan = findPlan(state.workspace.plan);
   const counts = { alerts: vm.unread, notifications };
+  const liveCount = Object.values(sock.subs).filter((s) => s === 'live').length;
+  const activeProfileId = auth.status === 'signedIn' ? auth.session.profile.id : 'demo-a';
+  const go = (p: string) => {
+    onClose?.();
+    router.push(paths.to(p) as Href);
+  };
 
   return (
     <View style={styles.sidebar} accessibilityRole="navigation" accessibilityLabel="Main">
       <View style={styles.brandRow}>
-        <PressableLink href={paths.home as Href} style={() => styles.workspace} accessibilityRole="link">
-            <LogoMark size={28} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.wsName} numberOfLines={1}>
-                {state.workspace.name}
-              </Text>
-              <Text style={t.type.small} numberOfLines={1}>
-                {plan.name} plan
-              </Text>
-            </View>
-          </PressableLink>
+        <Menu
+          width={248}
+          align="left"
+          trigger={(open) => (
+            <Pressable onPress={open} accessibilityRole="button" style={({ hovered }: PressState) => [styles.workspace, hovered && { backgroundColor: t.palette.board }]}>
+              <LogoMark size={28} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.wsName} numberOfLines={1}>
+                  {state.workspace.name}
+                </Text>
+                <Text style={t.type.small} numberOfLines={1}>
+                  {plan.name} plan
+                </Text>
+              </View>
+              <VisuallyHidden>, workspace menu</VisuallyHidden>
+              <Icon name="chevronDown" size={16} color={t.palette.muted} />
+            </Pressable>
+          )}
+          items={[
+            ...PROFILES.map((p) => ({
+              label: p.id === activeProfileId ? `✓ ${p.name}` : `Switch to ${p.name}`,
+              icon: 'person' as const,
+              onPress: () => {
+                if (p.id !== activeProfileId) void signIn(p.id);
+              },
+            })),
+            'divider',
+            { label: 'Workspace settings', icon: 'settings', onPress: () => go('/settings/workspace') },
+            { label: 'Setup wizard', icon: 'sparkle', onPress: () => router.push('/onboarding' as Href) },
+            { label: 'Plans & billing', icon: 'card', onPress: () => go('/settings/plans') },
+            'divider',
+            { label: 'Sign out', icon: 'logout', danger: true, onPress: () => signOut('signout') },
+          ]}
+        />
         {onClose ? (
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu" hitSlop={8}>
             <Icon name="close" size={20} color={t.palette.muted} />
@@ -131,7 +172,7 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
         <View style={styles.section}>
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>Live wallets</Text>
-            <Badge label="WS" tone="brand" />
+            <Badge label={`${liveCount}/${vm.wallets.length}`} tone={liveCount === vm.wallets.length ? 'up' : 'brand'} />
           </View>
           {vm.wallets.map((w) => (
             <LiveWallet key={w.address} wallet={w} active={appPath === `/wallets/${w.address}`} />
@@ -139,13 +180,16 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
         </View>
       </ScrollView>
 
-      {state.workspace.plan !== 'enterprise' ? (
-        <View style={styles.upsell}>
-          <Text style={styles.upsellTitle}>{plan.id === 'team' ? 'Need SSO & unlimited history?' : 'Unlock team features'}</Text>
-          <Text style={t.type.small}>{plan.id === 'team' ? 'Enterprise adds SAML SSO, SCIM and an SLA.' : 'Shared watchlists, roles and the audit log.'}</Text>
-          <Button label={plan.id === 'team' ? 'Talk to sales' : 'Upgrade'} size="sm" variant="secondary" href={paths.to('/settings/plans') as Href} />
+      <View style={styles.upsell}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={styles.upsellTitle}>Stream health</Text>
+          <StatusDot tone={sock.state === 'open' ? 'ok' : 'warn'} label={sock.state === 'open' ? 'Live' : 'Connecting'} size={7} />
         </View>
-      ) : null}
+        <Text style={t.type.small}>
+          {sock.state === 'open' ? `${liveCount} of ${vm.wallets.length} feeds subscribed · ${globalLimiter.snapshot().remaining} REST weight left` : 'Connecting to Hyperliquid WebSocket…'}
+        </Text>
+        <Button label="Inspect telemetry" size="sm" variant="secondary" icon="pulse" onPress={onOpenTelemetry} />
+      </View>
     </View>
   );
 }
@@ -174,6 +218,7 @@ const LiveWallet = memo(function LiveWallet({ wallet, active }: { wallet: Wallet
   const styles = useStyles();
   const paths = usePaths();
   const vm = useWalletCardViewModel(wallet);
+  const label = useWalletName(wallet.address);
   return (
     <PressableLink href={paths.wallet(wallet.address) as Href}
         accessibilityRole="link"
@@ -185,7 +230,7 @@ const LiveWallet = memo(function LiveWallet({ wallet, active }: { wallet: Wallet
           <StatusDot tone={vm.status.tone} label={vm.status.label} size={7} />
         </View>
         <Text style={[styles.navText, active && { color: t.palette.fg }]} numberOfLines={1}>
-          {wallet.label}
+          {label}
         </Text>
         <VisuallyHidden>{`, ${vm.status.label}. ${vm.trade.kind === 'trade' ? `Latest trade: ${vm.trade.sideWord} ${vm.trade.coin} ${vm.trade.notional}, ${vm.trade.ago}` : vm.trade.text}`}</VisuallyHidden>
         <Text aria-hidden style={[t.type.figureMeta, vm.trade.kind === 'trade' && { color: vm.trade.side === 'B' ? t.palette.upText : t.palette.downText }]} numberOfLines={1}>
@@ -195,7 +240,7 @@ const LiveWallet = memo(function LiveWallet({ wallet, active }: { wallet: Wallet
   );
 });
 
-function TopBar({ onSearch, onMenu }: { onSearch: () => void; onMenu?: () => void }) {
+function TopBar({ onSearch, onOpenTelemetry, onMenu }: { onSearch: () => void; onOpenTelemetry: () => void; onMenu?: () => void }) {
   const t = useTheme();
   const styles = useStyles();
   const paths = usePaths();
@@ -238,10 +283,20 @@ function TopBar({ onSearch, onMenu }: { onSearch: () => void; onMenu?: () => voi
       </Pressable>
       <View style={{ flex: 1 }} />
       {atLeast('sm') ? (
-        <View style={[styles.livePill, { backgroundColor: live ? t.tone.ok.bg : t.tone.warn.bg }]} accessible role="status" accessibilityLabel={live ? 'Live data connected' : 'Live data reconnecting'}>
-          <StatusDot tone={live ? 'ok' : 'warn'} label={live ? 'Live' : 'Reconnecting'} size={6} />
+        <Pressable
+          onPress={onOpenTelemetry}
+          accessibilityRole="button"
+          style={({ hovered }: PressState) => [
+            styles.livePill,
+            { backgroundColor: live ? t.tone.ok.bg : t.tone.warn.bg, opacity: hovered ? 0.85 : 1 },
+          ]}
+        >
+          <View aria-hidden>
+            <StatusDot tone={live ? 'ok' : 'warn'} label={live ? 'Live' : 'Reconnecting'} size={6} />
+          </View>
           <Text style={[styles.liveText, { color: live ? t.tone.ok.fg : t.tone.warn.fg }]}>{live ? 'Live' : 'Reconnecting'}</Text>
-        </View>
+          <VisuallyHidden> stream telemetry</VisuallyHidden>
+        </Pressable>
       ) : null}
       <Pressable
         onPress={() => appearance.setPreference(t.scheme === 'dark' ? 'light' : 'dark')}
@@ -269,8 +324,9 @@ function TopBar({ onSearch, onMenu }: { onSearch: () => void; onMenu?: () => voi
           </Pressable>
         )}
         items={[
-          { label: state.user.name, hint: '', icon: 'person', onPress: () => go('/settings/profile') },
+          { label: state.user.name, hint: state.user.email, icon: 'person', onPress: () => go('/settings/profile') },
           { label: 'Settings', icon: 'settings', onPress: () => go('/settings') },
+          { label: 'Diagnostics', icon: 'pulse', onPress: () => go('/settings/diagnostics') },
           { label: 'Billing', icon: 'card', onPress: () => go('/settings/billing') },
           { label: 'Invite teammates', icon: 'team', onPress: () => go('/settings/team') },
           'divider',
@@ -281,6 +337,75 @@ function TopBar({ onSearch, onMenu }: { onSearch: () => void; onMenu?: () => voi
         ]}
       />
     </View>
+  );
+}
+
+function TelemetryDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useTheme();
+  const router = useRouter();
+  const paths = usePaths();
+  const now = useNow();
+  const session = useSession();
+  const sock = useStore(session.socket.status);
+  const { state } = useWorkspace();
+  const snap = globalLimiter.snapshot();
+  const tel = session.socket.telemetry();
+  const walletRows = session.wallets.map((w) => {
+    const wsState = session.repositories.get(w.address)?.state.get();
+    return {
+      address: w.address,
+      label: state.walletAliases[w.address.toLowerCase()] || w.label,
+      sub: sock.subs[w.address] ?? 'pending',
+      sync: wsState?.sync ?? 'waiting',
+      fills: wsState?.fills.length ?? 0,
+    };
+  });
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Stream & API telemetry"
+      description="Live WebSocket health, per-wallet sync state, and shared Hyperliquid REST rate-limit budget."
+      width={540}
+      footer={
+        <>
+          <Button label="Close" variant="ghost" onPress={onClose} />
+          <Button
+            label="Full diagnostics"
+            variant="secondary"
+            icon="pulse"
+            onPress={() => {
+              onClose();
+              router.push(paths.to('/settings/diagnostics') as Href);
+            }}
+          />
+        </>
+      }
+    >
+      <Card title="WebSocket" subtitle="wss://api.hyperliquid.xyz/ws">
+        <KeyValue label="State" value={sock.state} mono />
+        <KeyValue label="Ping RTT" value={tel.rttMs !== null ? `${tel.rttMs} ms` : 'Measuring (30s heartbeat)'} mono />
+        <KeyValue label="Frames received" value={tel.messagesReceived.toLocaleString()} mono />
+        <KeyValue label="Last frame" value={tel.lastMessageAt ? formatAgo(tel.lastMessageAt, now) : 'Waiting'} mono />
+        {sock.lastError ? <KeyValue label="Last error" value={sock.lastError} /> : null}
+      </Card>
+      <Card title="Shared REST rate limiter" subtitle="Hyperliquid enforces 1,200 weight/min/IP; Wake budgets 900 for headroom.">
+        <Meter label="Weight used (60s sliding window)" used={snap.used} limit={snap.budget} hint={snap.cooldownRemainingMs > 0 ? `Cooling down for ${Math.ceil(snap.cooldownRemainingMs / 1000)}s` : `${snap.remaining} weight remaining`} />
+      </Card>
+      <Card title="Live wallet feeds" padded={false}>
+        {walletRows.map((w, i) => (
+          <View key={w.address} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: t.palette.line }}>
+            <Text style={[t.type.label, { flex: 1, color: t.palette.fg }]} numberOfLines={1}>
+              {w.label}
+            </Text>
+            <Text style={t.type.figureMeta}>{w.fills.toLocaleString()} fills</Text>
+            <Badge label={w.sub} tone={w.sub === 'live' ? 'up' : w.sub === 'error' ? 'down' : 'warn'} dot />
+            <Badge label={w.sync} tone={w.sync === 'synced' ? 'brand' : w.sync === 'gap' || w.sync === 'error' ? 'down' : 'neutral'} />
+          </View>
+        ))}
+      </Card>
+    </Dialog>
   );
 }
 

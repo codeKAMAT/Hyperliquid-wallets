@@ -4,6 +4,7 @@ import type { Market } from '@wallet-monitor/core/saas/info';
 import { LEADERBOARD, leaderName } from '@wallet-monitor/core/saas/leaderboard';
 import { peekQuery } from '@wallet-monitor/core/saas/query';
 import { fmtCompact, shortAddr } from '@wallet-monitor/core/saas/format';
+import { useWorkspace } from '@wallet-monitor/core/saas/workspace';
 import { useAuth } from '@wallet-monitor/core/state/SessionProvider';
 import { Icon, type IconName } from '@wallet-monitor/ui/components';
 import { Kbd } from '@wallet-monitor/ui/ds/Badge';
@@ -39,6 +40,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const paths = usePaths();
   const appearance = useAppearance();
   const { signOut } = useAuth();
+  const { state } = useWorkspace();
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
 
@@ -48,23 +50,32 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     for (const s of [...NAV, ...SETTINGS_NAV])
       for (const i of s.items)
         out.push({ id: `p${i.path}`, group: 'Pages', label: s.title && s.title !== 'Monitor' ? `${s.title} › ${i.label}` : i.label, icon: i.icon, keywords: `${i.label} ${i.keywords ?? ''}`, run: go(i.path) });
-    for (const w of WALLETS) out.push({ id: `w${w.address}`, group: 'Live wallets', label: w.label, hint: shortAddr(w.address), icon: 'wallet', keywords: `${w.label} ${w.address}`, run: go(`/wallets/${w.address}`) });
+    for (const w of WALLETS) {
+      const alias = state.walletAliases[w.address.toLowerCase()];
+      const label = alias || w.label;
+      out.push({ id: `w${w.address}`, group: 'Live wallets', label, hint: shortAddr(w.address), icon: 'wallet', keywords: `${label} ${w.label} ${w.address}`, run: go(`/wallets/${w.address}`) });
+    }
     const markets = peekQuery<Market[]>('markets') ?? [];
     for (const m of [...markets].sort((a, b) => b.volume24h - a.volume24h).slice(0, 80))
       out.push({ id: `m${m.coin}`, group: 'Markets', label: `${m.coin}-PERP`, hint: `$${fmtCompact(m.volume24h)} vol`, icon: 'markets', keywords: m.coin, run: go(`/markets/${encodeURIComponent(m.coin)}`) });
-    for (const r of LEADERBOARD.rows.slice(0, 60))
-      out.push({ id: `t${r.address}`, group: 'Traders', label: leaderName(r), hint: `#${r.rank} · ${shortAddr(r.address)}`, icon: 'explore', keywords: `${r.name ?? ''} ${r.address}`, run: go(`/wallets/${r.address}`) });
+    for (const r of LEADERBOARD.rows.slice(0, 60)) {
+      const alias = state.walletAliases[r.address.toLowerCase()];
+      const label = alias || leaderName(r);
+      out.push({ id: `t${r.address}`, group: 'Traders', label, hint: `#${r.rank} · ${shortAddr(r.address)}`, icon: 'explore', keywords: `${label} ${r.name ?? ''} ${r.address}`, run: go(`/wallets/${r.address}`) });
+    }
     out.push(
       { id: 'a-rule', group: 'Actions', label: 'Create alert rule', icon: 'add', keywords: 'new alert rule threshold', run: go('/alerts/new') },
+      { id: 'a-cmp', group: 'Actions', label: 'Compare live desk wallets', icon: 'compare', keywords: 'compare desk side by side', run: go(`/compare?w=${WALLETS.slice(0, 4).map((w) => w.address).join(',')}`) },
       { id: 'a-wl', group: 'Actions', label: 'New watchlist', icon: 'bookmark', keywords: 'create list', run: go('/watchlists?new=1') },
       { id: 'a-inv', group: 'Actions', label: 'Invite a teammate', icon: 'team', keywords: 'member invite', run: go('/settings/team?invite=1') },
       { id: 'a-key', group: 'Actions', label: 'Create API key', icon: 'key', keywords: 'token developer', run: go('/settings/api-keys?new=1') },
+      { id: 'a-diag', group: 'Actions', label: 'Open diagnostics & timings', icon: 'pulse', keywords: 'diagnostics telemetry latency', run: go('/settings/diagnostics') },
       { id: 'a-theme', group: 'Actions', label: `Switch to ${t.scheme === 'dark' ? 'light' : 'dark'} theme`, icon: t.scheme === 'dark' ? 'sun' : 'moon', keywords: 'theme appearance dark light', run: () => appearance.setPreference(t.scheme === 'dark' ? 'light' : 'dark') },
       { id: 'a-site', group: 'Actions', label: 'Open marketing site', icon: 'globe', keywords: 'home landing website', run: () => router.push('/' as Href) },
       { id: 'a-out', group: 'Actions', label: 'Sign out', icon: 'logout', keywords: 'logout exit', run: () => signOut('signout') },
     );
     return out;
-  }, [router, paths, appearance, t.scheme, signOut]);
+  }, [router, paths, appearance, t.scheme, signOut, state.walletAliases]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
