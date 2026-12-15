@@ -4,13 +4,15 @@ Wake is a multi-tenant SaaS for trading desks that watch other traders. It strea
 
 It started as a take-home brief: a live monitor for five wallets. That version is on `main` and still runs [in production](https://hyperliquid-wallets-black.vercel.app). This branch (`saas`) builds the whole product around it. That means a brand and design system, marketing and docs, auth and onboarding, the app, team settings and billing, plus the quality gates a team would run it with.
 
+**Try it live: https://wake-hyperliquid.vercel.app**. Pick "Continue as" on the sign-in page for a seeded workspace on real Hyperliquid data; no account needed.
+
 ![Wake dashboard: live desk equity, trading PnL chart, exposure by market](docs/screenshots/wake/dashboard-dark.png)
 
 | | |
 |---|---|
 | **Routes** | 58 across marketing, auth, onboarding, the app and settings, plus a branded 404 inside and outside the app |
 | **Design system** | 40+ components, 7 chart types, 15 type roles, 85 icons, light and dark themes, documented on [`/design-system`](apps/web/src/site/DesignSystem.tsx) |
-| **Tests** | 187 unit · 60 end-to-end journeys (desktop and phone) · 92 accessibility audits (WCAG 2.2 AA, every page, both themes) |
+| **Tests** | 194 unit · 60 end-to-end journeys (desktop and phone) · 92 accessibility audits (WCAG 2.2 AA, every page, both themes) |
 | **CI** | typecheck → lint → unit → production build with a bundle report → Playwright and axe against that exact build |
 | **Decisions** | 10 [architecture decision records](docs/adr/README.md) |
 | **Data** | Live from Hyperliquid's public API; everything a backend would own is simulated on the device and labelled as such |
@@ -64,7 +66,7 @@ Wake is built for three people. A **desk lead** needs to know the moment a watch
 |---|---|---|
 | <img src="docs/screenshots/wake/phone-landing.png" width="240" alt="Landing page on a phone" /> | <img src="docs/screenshots/wake/phone-dashboard.png" width="240" alt="Dashboard on a phone" /> | <img src="docs/screenshots/wake/phone-live.png" width="240" alt="Live tape on a phone" /> |
 
-The **native app** (iOS and Android) ships the core monitor: watchlist, wallet trade feed, alerts and account. Its screens are shared with the original web app ([screenshots](#v1-the-core-monitor)).
+The **native app** (iOS and Android) ships the core monitor: watchlist, wallet trade feed, alerts and account. Its screens are shared with the original web app ([screenshots](#v1-the-core-monitor)). It announces the new web UI once, with a card that opens Wake or is dismissed for good. The v1 web app does the same.
 
 ---
 
@@ -156,6 +158,8 @@ A shared fixture fails any test that logs a console error or throws on the page,
 - Buy and sell are always written as words as well as shown in colour.
 
 **Unit tests** ([`packages/core`](packages/core)) cover:
+
+- the one-time new-UI announcement: first show, remembered dismissal, storage failures;
 
 - the domain: exact decimal money and fill identity;
 - the rate limiter and query cache;
