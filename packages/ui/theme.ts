@@ -2,9 +2,11 @@ import { StyleSheet } from 'react-native';
 import type { Tone } from '@wallet-monitor/core/viewmodels/connectionStatus';
 
 /**
- * Wake design tokens. Cool ink neutrals, one azure brand colour, and green / red for buy / sell.
- * Colour carries meaning: in data views only buy and sell are saturated, azure marks the primary
- * action, links and focus, and amber is reserved for "needs attention".
+ * Wake design tokens, carried over from the original monitor's design system: warm near-black
+ * surfaces in dark mode, warm paper in light mode, mocha as the one brand colour, green / orange
+ * for buy / sell, and Source Serif headlines over Geist UI text. Colour carries meaning: in data
+ * views only buy and sell are saturated, mocha marks the primary action, links and focus, and
+ * gold is reserved for "needs attention".
  *
  * Both schemes have the same keys, so every screen styles itself from `useTheme()` and works in
  * either. Text colours meet WCAG AA on their surfaces; `faint` is for decoration only.
@@ -12,34 +14,38 @@ import type { Tone } from '@wallet-monitor/core/viewmodels/connectionStatus';
 export type Scheme = 'light' | 'dark';
 
 const dark = {
-  bg: '#090b0f',
-  surface: '#10131a',
-  board: '#151922',
-  raised: '#1d222d',
-  border: '#272d39',
-  line: '#e6ebf514',
-  fg: '#e9edf4',
-  fg2: '#b7bfcc',
-  muted: '#8b94a3',
-  faint: '#5d6574',
-  brand: '#3d7bff',
-  brandHover: '#5a8fff',
+  bg: '#0b0908',
+  surface: '#171310',
+  board: '#1b1512',
+  raised: '#2a241f',
+  border: '#3a342f',
+  line: '#f1f0ef14',
+  fg: '#f1f0ef',
+  fg2: '#c6c5c2',
+  // A shade lighter than v1's #8b8a87 so it clears 4.5:1 on `raised` too.
+  muted: '#95938f',
+  faint: '#6c6b68',
+  brand: '#c4552d',
+  brandHover: '#d4683f',
   onBrand: '#ffffff',
-  // Solid fills behind white text (buttons): darker than the brand hue so labels clear 4.5:1.
-  brandSolid: '#2a67ee',
-  brandSolidHover: '#2f6df5',
-  downSolid: '#d1343a',
-  downSolidHover: '#b8232b',
-  accentText: '#8fb2ff',
-  accentTint: '#3d7bff29',
-  up: '#1fb877',
-  upText: '#3ed492',
-  upTint: '#1fb87724',
-  down: '#f0505a',
-  downText: '#ff7d85',
-  downTint: '#f0505a24',
-  gold: '#e8ab3c',
-  goldTint: '#e8ab3c1f',
+  // Solid fills behind white text (buttons): a touch darker than mocha so labels clear 4.5:1.
+  brandSolid: '#c0532c',
+  brandSolidHover: '#a8431f',
+  // Destructive buttons are brick red, so they never read as the (orange) primary action or a sell.
+  downSolid: '#b42f24',
+  downSolidHover: '#9a2419',
+  accentText: '#f2a283',
+  accentTint: '#c4552d2e',
+  up: '#3d9a55',
+  // Buy / sell text a shade lighter than v1's, so a side badge on a row mid-flash (two tints
+  // stacked) still clears 4.5:1.
+  upText: '#5cb874',
+  upTint: '#3d9a5526',
+  down: '#d9603a',
+  downText: '#f08259',
+  downTint: '#d9603a26',
+  gold: '#d4a24c',
+  goldTint: '#d4a24c1f',
   violet: '#9b8cff',
   cyan: '#38c6d9',
   shadow: '#000000',
@@ -53,53 +59,57 @@ export function sideTint(palette: Palette, side: 'B' | 'A'): string {
 }
 
 const light: Palette = {
-  bg: '#f5f7fa',
+  bg: '#f7f5f1',
   surface: '#ffffff',
-  board: '#eef1f6',
-  raised: '#e2e7ef',
-  border: '#d8dee8',
-  line: '#0b12201a',
-  fg: '#0d1320',
-  fg2: '#384254',
-  muted: '#5b6576',
-  faint: '#9aa3b2',
-  brand: '#2563eb',
-  brandHover: '#1d4fd0',
+  board: '#efebe5',
+  raised: '#e5dfd7',
+  border: '#ddd5cb',
+  line: '#2a1d171a',
+  fg: '#1d1916',
+  fg2: '#4a433d',
+  muted: '#615a53',
+  faint: '#a49b92',
+  brand: '#c4552d',
+  brandHover: '#a8431f',
   onBrand: '#ffffff',
-  brandSolid: '#2563eb',
-  brandSolidHover: '#1d4fd0',
-  downSolid: '#d1343a',
-  downSolidHover: '#b01f27',
-  accentText: '#1d4fd0',
-  accentTint: '#2563eb17',
-  up: '#0f9f62',
-  upText: '#067043',
-  upTint: '#0f9f6217',
-  down: '#e5484d',
-  downText: '#b01f27',
-  downTint: '#e5484d17',
-  gold: '#c98a12',
-  goldTint: '#c98a121f',
+  brandSolid: '#c0532c',
+  brandSolidHover: '#a8431f',
+  downSolid: '#b42f24',
+  downSolidHover: '#9a2419',
+  // Text tones a step darker than v1's so they also clear 4.5:1 on `board` and `raised`.
+  accentText: '#9c3d1b',
+  accentTint: '#c4552d1a',
+  up: '#3d9a55',
+  upText: '#1f6b37',
+  upTint: '#2e804917',
+  down: '#d9603a',
+  downText: '#a33c17',
+  downTint: '#c4552d17',
+  gold: '#c48a2a',
+  goldTint: '#c48a2a1f',
   violet: '#6e5ce6',
   cyan: '#0e9db0',
-  shadow: '#0b1220',
+  shadow: '#2a1d17',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 };
 export const radius = { sm: 6, md: 10, lg: 12, xl: 20, pill: 999 };
 
 /** Font families (loaded in the root layout; see ui/fonts.ts). Weights select the face. */
-export const font = { sans: 'Geist', mono: 'GeistMono' } as const;
+export const font = { sans: 'Geist', mono: 'GeistMono', serif: 'SourceSerif4' } as const;
 
-/** Chart series colours, in order. Distinct in both schemes and for common colour-vision types. */
+/**
+ * Chart series colours, in order. Distinct in both schemes and for common colour-vision types;
+ * mocha and the orange sell colour sit at opposite ends so the first five never include both.
+ */
 export function seriesColors(p: Palette): readonly string[] {
-  return [p.brand, p.up, p.gold, p.violet, p.cyan, p.down];
+  return [p.brand, p.cyan, p.up, p.violet, p.gold, p.down];
 }
 
 function build(scheme: Scheme, p: Palette) {
   const tone: Record<Tone, { bg: string; fg: string; dot: string }> = {
     ok: { bg: p.upTint, fg: p.upText, dot: p.up },
-    warn: { bg: p.goldTint, fg: scheme === 'dark' ? p.gold : '#8a5a00', dot: p.gold },
+    warn: { bg: p.goldTint, fg: scheme === 'dark' ? p.gold : '#7d5300', dot: p.gold },
     bad: { bg: p.downTint, fg: p.downText, dot: p.down },
     idle: { bg: p.board, fg: p.fg2, dot: p.muted },
   };
@@ -107,16 +117,17 @@ function build(scheme: Scheme, p: Palette) {
     scheme,
     palette: p,
     tone,
-    /** Readable amber for text ("Saved trades from …"). */
+    /** Readable gold for text ("Saved trades from …"). */
     warnText: tone.warn.fg,
     /**
-     * Type roles. Geist for UI text and headlines (tight tracking at display sizes), Geist Mono
-     * for every number (prices, sizes, times, addresses) and small uppercase labels.
+     * Type roles. Source Serif 4 for headlines (display to h2), Geist for UI text and smaller
+     * headings, Geist Mono for every number (prices, sizes, times, addresses) and small
+     * uppercase labels. The serif ships one weight, so headline hierarchy comes from size.
      */
     type: StyleSheet.create({
-      display: { fontFamily: font.sans, fontSize: 56, lineHeight: 60, fontWeight: '700', letterSpacing: -2, color: p.fg },
-      h1: { fontFamily: font.sans, fontSize: 36, lineHeight: 42, fontWeight: '700', letterSpacing: -1.1, color: p.fg },
-      h2: { fontFamily: font.sans, fontSize: 24, lineHeight: 30, fontWeight: '600', letterSpacing: -0.5, color: p.fg },
+      display: { fontFamily: font.serif, fontSize: 56, lineHeight: 60, fontWeight: '400', letterSpacing: -1.2, color: p.fg },
+      h1: { fontFamily: font.serif, fontSize: 36, lineHeight: 42, fontWeight: '400', letterSpacing: -0.6, color: p.fg },
+      h2: { fontFamily: font.serif, fontSize: 24, lineHeight: 30, fontWeight: '400', letterSpacing: -0.2, color: p.fg },
       h3: { fontFamily: font.sans, fontSize: 18, lineHeight: 24, fontWeight: '600', letterSpacing: -0.2, color: p.fg },
       lead: { fontFamily: font.sans, fontSize: 18, lineHeight: 28, fontWeight: '400', color: p.fg2 },
       title: { fontFamily: font.sans, fontSize: 16, lineHeight: 21, fontWeight: '600', color: p.fg },
@@ -129,9 +140,9 @@ function build(scheme: Scheme, p: Palette) {
       figureMeta: { fontFamily: font.mono, fontSize: 12, lineHeight: 16, fontWeight: '400', color: p.muted, fontVariant: ['tabular-nums'] },
       section: { fontFamily: font.mono, fontSize: 11, lineHeight: 14, fontWeight: '400', color: p.muted, letterSpacing: 0.9, textTransform: 'uppercase' },
       code: { fontFamily: font.mono, fontSize: 13, lineHeight: 20, fontWeight: '400', color: p.fg },
-      heading: { fontFamily: font.sans, fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.8, color: p.fg },
-      /** Emphasis inside a headline: brand colour instead of a second typeface. */
-      headingAccent: { color: p.accentText },
+      heading: { fontFamily: font.serif, fontSize: 28, lineHeight: 34, fontWeight: '400', color: p.fg },
+      /** Emphasis inside a headline: the serif's italic, in the brand's text colour. */
+      headingAccent: { fontFamily: font.serif, fontStyle: 'italic', fontWeight: '400', color: p.accentText },
     }),
     common: StyleSheet.create({
       screen: { flex: 1, backgroundColor: p.bg },

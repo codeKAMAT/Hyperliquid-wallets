@@ -64,7 +64,7 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
-const HUES = ['#3d7bff', '#1fb877', '#e8ab3c', '#9b8cff', '#38c6d9', '#f0505a', '#ff8a3d', '#2fb3a1'];
+const HUES = ['#c4552d', '#3d9a55', '#d4a24c', '#9b8cff', '#38c6d9', '#b0644a', '#8f7a5e', '#2fb3a1'];
 
 /** Initials avatar with a stable colour per name. */
 export function Avatar({ name, size = 32 }: { name: string; size?: number }) {

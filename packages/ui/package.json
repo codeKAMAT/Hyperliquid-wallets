@@ -13,6 +13,7 @@
   "peerDependencies": {
     "@expo-google-fonts/geist": "^0.4.2",
     "@expo-google-fonts/geist-mono": "^0.4.3",
+    "@expo-google-fonts/source-serif-4": "^0.4.2",
     "expo-clipboard": "~58.0.4",
     "expo-font": "~58.0.12",
     "expo-router": "~58.0.35",
