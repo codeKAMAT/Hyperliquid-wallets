@@ -16,7 +16,7 @@ const REPO = 'https://github.com/codeKAMAT/Hyperliquid-wallets' as Href;
 export const NUMBERS = [
   { value: '58', label: 'routes across marketing, auth, onboarding, app and settings' },
   { value: '40+', label: 'design-system components, plus 7 chart types' },
-  { value: '319', label: 'automated tests: 169 unit, 58 end-to-end, 92 accessibility audits' },
+  { value: '339', label: 'automated tests: 187 unit, 60 end-to-end, 92 accessibility audits' },
   { value: '0', label: 'chart or UI libraries. Hand-built on react-native-svg' },
 ] as const;
 
