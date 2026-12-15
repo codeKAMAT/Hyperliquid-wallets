@@ -9,7 +9,8 @@
     "build": "expo export -p web && workbox generateSW workbox-config.js",
     "serve": "serve dist --single -l 4173",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@expo-google-fonts/geist": "^0.4.2",
@@ -37,6 +38,7 @@
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "serve": "^14.2.8",
     "workbox-cli": "^7.4.1"
   }

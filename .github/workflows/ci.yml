@@ -1,7 +1,8 @@
 name: CI
 
 # Every push and pull request runs the same gates a reviewer would: types, lint,
-# unit tests, then a production web build (the artifact Vercel would deploy).
+# unit tests, a production web build (the artifact Vercel would deploy), then
+# Playwright journeys against that exact build on desktop and phone viewports.
 on:
   push:
     branches: [main, saas]
@@ -43,10 +44,42 @@ jobs:
       - run: npm run build:web
       - name: Report bundle size
         run: |
-          echo "### Web bundle" >> "$GITHUB_STEP_SUMMARY"
-          du -h apps/web/dist/_expo/static/js/web/*.js | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          js=apps/web/dist/_expo/static/js/web
+          {
+            echo "### Web bundle"
+            echo "$(ls $js/*.js | wc -l | tr -d ' ') chunks, $(du -ch $js/*.js | tail -1 | cut -f1) total. Largest:"
+            echo
+            du -h $js/*.js | sort -rh | head -5 | sed 's/^/    /'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: web-dist
           path: apps/web/dist
+          retention-days: 7
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    needs: web-build
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+      - name: Install Chromium
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
           retention-days: 7
