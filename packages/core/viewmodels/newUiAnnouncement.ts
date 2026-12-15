@@ -67,7 +67,7 @@ export class AnnouncementController {
   }
 }
 
-/** One per app: the card and the alert banner read the same instance. */
+/** One per app. It writes the shared bottomInset, which the alert banner reads. */
 export const newUiAnnouncement = new AnnouncementController(asyncStorageKV, storageKeys.newUiAnnouncement, bottomInset);
 
 export function useNewUiAnnouncementViewModel(controller: AnnouncementController = newUiAnnouncement) {
