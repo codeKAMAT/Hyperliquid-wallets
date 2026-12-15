@@ -37,7 +37,7 @@ export function useAlertRuleViewModel(address: string, label: string): AlertRule
 
   const save = () => {
     setTouched(true);
-    const res = session.alerts.setRule(address, input, enabled);
+    const res = session.alerts.setRule(address, input, enabled, rule ? { kind: rule.kind, coin: rule.coin, side: rule.side } : undefined);
     if (!res.ok) return;
     if (router.canGoBack()) router.back();
     else router.replace(paths.wallet(address));

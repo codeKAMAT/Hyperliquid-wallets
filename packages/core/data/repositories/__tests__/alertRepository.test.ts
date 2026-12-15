@@ -143,4 +143,23 @@ describe('AlertRepository', () => {
     const { e } = await engine({ kv });
     expect(e.state.get()).toMatchObject({ loaded: true, rules: {}, inbox: [] });
   });
+
+  it('filters by coin and side, and supports live direction-flip rules', async () => {
+    const kv = memoryKV();
+    const first = await engine({ kv, now: 1000 });
+    expect(first.e.setRule(A, '1000', true, { coin: 'btc', side: 'B' })).toEqual({ ok: true });
+    first.e.process(A, [fill({ time: 2000, coin: 'ETH', side: 'B', px: '2000', sz: '1' })], 'live'); // wrong coin
+    first.e.process(A, [fill({ time: 2100, coin: 'BTC', side: 'A', px: '2000', sz: '1' })], 'live'); // wrong side
+    first.e.process(A, [fill({ time: 2200, coin: 'BTC', side: 'B', px: '2000', sz: '1' })], 'live'); // match
+    expect(first.alerts).toHaveLength(1);
+    expect(first.alerts[0].thresholdText).toContain('BTC');
+    await first.e.dispose();
+
+    const flip = await engine({ kv: memoryKV(), now: 1000 });
+    expect(flip.e.setRule(A, '0', true, { kind: 'flip' })).toEqual({ ok: true });
+    flip.e.process(A, [fill({ time: 2000, dir: 'Open Long', px: '100', sz: '1' })], 'live');
+    flip.e.process(A, [fill({ time: 2100, dir: 'Long > Short', px: '100', sz: '1' })], 'live');
+    expect(flip.alerts).toHaveLength(1);
+    expect(flip.alerts[0].thresholdText).toBe('Direction flip');
+  });
 });

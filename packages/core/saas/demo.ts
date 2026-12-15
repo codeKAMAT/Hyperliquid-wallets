@@ -453,9 +453,9 @@ export function seedReports(now: number): { schedules: ReportSchedule[]; exports
 }
 
 export const ALERT_KINDS = [
-  { id: 'trade-size', name: 'Large trade', description: 'A single fill at or above a notional size.', live: true },
+  { id: 'trade-size', name: 'Large trade', description: 'A single fill at or above a notional size (optional market & side filter).', live: true },
+  { id: 'flip', name: 'Direction flip', description: 'Net position flips from long to short, or short to long, on a live fill.', live: true },
   { id: 'position-open', name: 'New position', description: 'The wallet opens a position in a market it had none in.', live: false },
   { id: 'leverage', name: 'Leverage above', description: 'Effective leverage crosses a threshold.', live: false },
   { id: 'liquidation', name: 'Near liquidation', description: 'Mark price within N% of a position’s liquidation price.', live: false },
-  { id: 'flip', name: 'Direction flip', description: 'Net position flips from long to short, or back.', live: false },
 ] as const;
