@@ -1,8 +1,8 @@
-import { WALLETS } from '@wallet-monitor/core/domain/config';
-import { fmtCompact, fmtPct, fmtPrice, fmtUsd } from '@wallet-monitor/core/saas/format';
+import { WALLETS, isAddress } from '@wallet-monitor/core/domain/config';
+import { fmtCompact, fmtPct, fmtPrice, fmtUsd, shortAddr } from '@wallet-monitor/core/saas/format';
 import type { PortfolioWindow } from '@wallet-monitor/core/saas/info';
 import { LEADERBOARD, leaderName } from '@wallet-monitor/core/saas/leaderboard';
-import { LIVE_ADDRESSES, aggregateExposure, useAccountStates, useLiveTape } from '@wallet-monitor/core/saas/live';
+import { LIVE_ADDRESSES, aggregateExposure, aggregatePortfolioSeries, useAccountStates, useLiveTape, usePortfolios } from '@wallet-monitor/core/saas/live';
 import { useMarkets, usePortfolio } from '@wallet-monitor/core/saas/market';
 import { useWorkspace } from '@wallet-monitor/core/saas/workspace';
 import { useNow, useStore } from '@wallet-monitor/core/state/hooks';
@@ -10,9 +10,11 @@ import { useSession } from '@wallet-monitor/core/state/SessionProvider';
 import { formatAgo } from '@wallet-monitor/core/shared/format';
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { SideTag } from '../components';
-import { Delta } from '../ds/Badge';
+import { Icon, SideTag } from '../components';
+import { Badge, Delta } from '../ds/Badge';
 import { Button } from '../ds/Button';
+import { TextField } from '../ds/Field';
+import { Dialog } from '../ds/Overlay';
 import { PressableLink } from '../ds/PressableLink';
 import { VisuallyHidden } from '../ds/VisuallyHidden';
 import { AreaChart, Donut } from '../ds/charts';
@@ -20,10 +22,10 @@ import { EmptyState, Skeleton, SkeletonRows, Stat } from '../ds/Feedback';
 import { Card, Grid, PageHeader } from '../ds/Surface';
 import { Pills } from '../ds/Tabs';
 import { useBreakpoint } from '../responsive';
-import { seriesColors } from '../theme';
+import { radius, seriesColors } from '../theme';
 import { useTheme } from '../ThemeProvider';
 import { Page, useNav } from './Page';
-import { CoinGlyph, Money, SourceNote, WalletIdentity } from './parts';
+import { CoinGlyph, Money, SourceNote, WalletIdentity, walletName } from './parts';
 
 type PressState = { pressed: boolean; hovered?: boolean };
 
@@ -74,6 +76,9 @@ export default function Dashboard() {
   const rules = Object.values(alerts.rules).filter((r) => r.enabled).length;
   const loading = !accounts.data;
   const firstName = state.user.name.split(' ')[0];
+  const [lookupOpen, setLookupOpen] = useState(false);
+  const [lookupAddr, setLookupAddr] = useState('');
+  const lookupValid = isAddress(lookupAddr.trim().toLowerCase());
 
   return (
     <Page onRefresh={accounts.refetch} refreshing={accounts.loading && !!accounts.data}>
@@ -83,6 +88,7 @@ export default function Dashboard() {
         description={`${WALLETS.length} wallets streaming live for ${state.workspace.name}. Figures below come straight from Hyperliquid.`}
         actions={
           <>
+            <Button label="Look up address" icon="search" variant="secondary" onPress={() => setLookupOpen(true)} />
             <Button label="Live tape" icon="bolt" variant="secondary" href={nav.href('/live')} />
             <Button label="New alert rule" icon="add" href={nav.href('/alerts/new')} />
           </>
@@ -116,41 +122,132 @@ export default function Dashboard() {
 
       <Split ratio={[3, 2]}>
         <LeadersCard />
-        <Card title="Alert coverage" subtitle="Large-trade rules on the live desk" action={<Button label="Manage" size="sm" variant="ghost" href={nav.href('/alerts/rules')} />}>
-          <View style={{ gap: 10 }}>
-            {WALLETS.map((w) => {
+        <Card title="Alert coverage" subtitle="Click any wallet to configure its live alert rule" action={<Button label="Manage" size="sm" variant="ghost" href={nav.href('/alerts/rules')} />} padded={false}>
+          <View>
+            {WALLETS.map((w, idx) => {
               const r = alerts.rules[w.address];
+              const ruleLabel = r
+                ? `${r.enabled ? '' : 'Paused · '}${r.kind === 'flip' ? 'Flip' : `≥ $${fmtCompact(Number(r.threshold))}`}${r.coin ? ` · ${r.coin}` : ''}`
+                : 'Set alert';
               return (
-                <View key={w.address} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                  <WalletIdentity address={w.address} name={w.label} size={26} />
-                  <Text style={[t.type.figureMeta, { color: r?.enabled ? t.palette.accentText : t.palette.muted }]}>{r ? `${r.enabled ? '≥' : 'paused ·'} $${fmtCompact(Number(r.threshold))}` : 'No rule'}</Text>
-                </View>
+                <PressableLink
+                  key={w.address}
+                  href={nav.href(`/wallets/${w.address}/alert`)}
+                  accessibilityRole="link"
+                  style={({ hovered }: PressState) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    paddingHorizontal: 24,
+                    paddingVertical: 12,
+                    borderTopWidth: idx ? 1 : 0,
+                    borderTopColor: t.palette.line,
+                    backgroundColor: hovered ? t.palette.board : 'transparent',
+                  })}
+                >
+                  <WalletIdentity address={w.address} size={26} />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Badge label={ruleLabel} tone={r ? (r.enabled ? 'up' : 'neutral') : 'brand'} dot={!!r?.enabled} />
+                    <Icon name="chevronRight" size={15} color={t.palette.muted} />
+                  </View>
+                </PressableLink>
               );
             })}
           </View>
         </Card>
       </Split>
       <SourceNote text={`Positions refresh every 30s${accounts.updatedAt ? ` · updated ${formatAgo(accounts.updatedAt, now)}` : ''}. Trades stream over WebSocket.`} />
+      <Dialog
+        open={lookupOpen}
+        onClose={() => setLookupOpen(false)}
+        title="Look up any Hyperliquid wallet"
+        description="Paste any 0x address to inspect live positions, historical PnL, fills and activity — or pick a top trader."
+        footer={
+          <>
+            <Button label="Cancel" variant="ghost" onPress={() => setLookupOpen(false)} />
+            <Button
+              label="Open wallet"
+              disabled={!lookupValid}
+              onPress={() => {
+                const target = lookupAddr.trim().toLowerCase();
+                setLookupOpen(false);
+                setLookupAddr('');
+                nav.go(`/wallets/${target}`);
+              }}
+            />
+          </>
+        }
+      >
+        <TextField
+          label="Wallet address"
+          value={lookupAddr}
+          onChangeText={setLookupAddr}
+          mono
+          placeholder="0x…"
+          autoCapitalize="none"
+          error={lookupAddr && !lookupValid ? 'Addresses are 0x followed by 40 hex characters.' : null}
+          autoFocus
+        />
+        <Text style={t.type.section}>Quick picks · top 30d PnL</Text>
+        <View style={{ gap: 8 }}>
+          {LEADERBOARD.rows.slice(0, 4).map((r) => (
+            <Pressable
+              key={r.address}
+              onPress={() => {
+                setLookupOpen(false);
+                nav.go(`/wallets/${r.address}`);
+              }}
+              accessibilityRole="button"
+              style={({ hovered }: PressState) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: 10,
+                borderRadius: radius.md,
+                borderWidth: 1,
+                borderColor: t.palette.border,
+                backgroundColor: hovered ? t.palette.board : t.palette.surface,
+              })}
+            >
+              <WalletIdentity address={r.address} name={leaderName(r)} size={28} sub={`#${r.rank} · ${shortAddr(r.address)}`} />
+              <Money value={r.pnl.month} compact strong />
+            </Pressable>
+          ))}
+        </View>
+      </Dialog>
     </Page>
   );
 }
 
 /**
- * Performance per wallet. PnL is the default because account value moves with deposits and
- * withdrawals: a transfer out reads as a crash on an equity chart, but not on a PnL chart.
+ * Performance per wallet (or combined across the whole live desk). PnL is the default because
+ * account value moves with deposits and withdrawals.
  */
 function EquityCard() {
   const t = useTheme();
-  const [who, setWho] = useState(WALLETS[0]?.address ?? '');
+  const nav = useNav();
+  const { state } = useWorkspace();
+  const [who, setWho] = useState<'all' | string>('all');
   const [range, setRange] = useState<PortfolioWindow>('week');
   const [metric, setMetric] = useState<'pnl' | 'equity'>('pnl');
-  const pf = usePortfolio(who);
-  const series = pf.data?.[range];
-  const points = series?.[metric];
+  const singlePf = usePortfolio(who !== 'all' ? who : undefined);
+  const deskPf = usePortfolios(who === 'all' ? LIVE_ADDRESSES : []);
+  const points = useMemo(() => {
+    if (who === 'all') return aggregatePortfolioSeries(deskPf.data ?? {}, LIVE_ADDRESSES, range, metric);
+    return singlePf.data?.[range]?.[metric];
+  }, [who, deskPf.data, singlePf.data, range, metric]);
+  const ready = who === 'all' ? !!deskPf.data && (points?.length ?? 0) > 1 : !!singlePf.data?.[range];
+  const err = who === 'all' ? deskPf.error : singlePf.error;
+  const retry = who === 'all' ? deskPf.refetch : singlePf.refetch;
   const first = points?.[0]?.v ?? 0;
   const last = points?.[points.length - 1]?.v ?? 0;
   const pnl = metric === 'pnl';
   const windowLabel = RANGES.find((r) => r.value === range)?.label ?? '';
+  const walletOptions = [
+    { value: 'all', label: 'All desk' },
+    ...WALLETS.map((w) => ({ value: w.address, label: walletName(w.address, state.walletAliases) })),
+  ];
   return (
     <Card
       title="Performance"
@@ -160,15 +257,20 @@ function EquityCard() {
     >
       <View style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between' }}>
-          <Pills size="sm" scrollable options={WALLETS.map((w) => ({ value: w.address, label: w.label }))} value={who} onChange={setWho} accessibilityLabel="Wallet" />
+          <Pills size="sm" scrollable options={walletOptions} value={who} onChange={setWho} accessibilityLabel="Wallet" />
           <Pills size="sm" options={METRICS} value={metric} onChange={setMetric} accessibilityLabel="Metric" />
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-          {series ? <TextFigure value={fmtUsd(last, { compact: true, sign: pnl })} color={pnl ? (last > 0 ? t.palette.upText : last < 0 ? t.palette.downText : undefined) : undefined} /> : <Skeleton w={140} h={28} />}
-          {series ? pnl ? <Text style={t.type.meta}>over {windowLabel}</Text> : <Delta value={first ? last / first - 1 : 0} /> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+          {ready ? <TextFigure value={fmtUsd(last, { compact: true, sign: pnl })} color={pnl ? (last > 0 ? t.palette.upText : last < 0 ? t.palette.downText : undefined) : undefined} /> : <Skeleton w={140} h={28} />}
+          {ready ? pnl ? <Text style={t.type.meta}>over {windowLabel}{who === 'all' ? ' · combined' : ''}</Text> : <Delta value={first ? last / first - 1 : 0} /> : null}
+          {who !== 'all' ? (
+            <View style={{ marginLeft: 'auto' }}>
+              <Button label="Open wallet" size="sm" variant="ghost" iconRight="arrowRight" href={nav.href(`/wallets/${who}`)} />
+            </View>
+          ) : null}
         </View>
-        {pf.error && !series ? (
-          <EmptyState compact icon="warning" title="Couldn’t load history" body={pf.error} action={{ label: 'Retry', onPress: pf.refetch }} />
+        {err && !ready ? (
+          <EmptyState compact icon="warning" title="Couldn’t load history" body={err} action={{ label: 'Retry', onPress: retry }} />
         ) : points && points.length > 1 ? (
           <AreaChart data={points} signed={pnl} label={pnl ? 'Trading PnL' : 'Account value'} timeFormat={range === 'day' ? 'hour' : 'day'} />
         ) : (
@@ -202,14 +304,23 @@ function ExposureCard({ accounts, loading }: { accounts: Parameters<typeof aggre
       ) : (
         <View style={{ gap: 16 }}>
           <Donut slices={slices} center={`$${fmtCompact(gross)}`} centerLabel="gross" size={150} />
-          <View style={{ gap: 8 }}>
-            {top.slice(0, 3).map((e) => (
-              <Pressable key={e.coin} onPress={() => nav.go(`/markets/${encodeURIComponent(e.coin)}`)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <CoinGlyph coin={e.coin} size={22} />
-                <Text style={[t.type.label, { flex: 1 }]}>{e.coin}</Text>
-                <Text style={[t.type.figureMeta, { color: e.net >= 0 ? t.palette.upText : t.palette.downText }]}>net {e.net >= 0 ? 'long' : 'short'} ${fmtCompact(Math.abs(e.net))}</Text>
-              </Pressable>
-            ))}
+          <View style={{ gap: 10 }}>
+            {top.slice(0, 4).map((e) => {
+              const longPct = e.gross > 0 ? (e.long / e.gross) * 100 : 0;
+              return (
+                <PressableLink key={e.coin} href={nav.href(`/markets/${encodeURIComponent(e.coin)}`)} accessibilityRole="link" style={({ hovered }: PressState) => ({ gap: 5, padding: 6, borderRadius: 8, backgroundColor: hovered ? t.palette.board : 'transparent' })}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <CoinGlyph coin={e.coin} size={22} />
+                    <Text style={[t.type.label, { flex: 1, color: t.palette.fg }]}>{e.coin}</Text>
+                    <Text style={[t.type.figureMeta, { color: e.net >= 0 ? t.palette.upText : t.palette.downText }]}>net {e.net >= 0 ? 'long' : 'short'} ${fmtCompact(Math.abs(e.net))}</Text>
+                  </View>
+                  <View style={{ height: 4, borderRadius: 2, backgroundColor: t.palette.downTint, flexDirection: 'row', overflow: 'hidden' }}>
+                    <View style={{ width: `${longPct}%`, backgroundColor: t.palette.up }} />
+                    <View style={{ width: `${100 - longPct}%`, backgroundColor: t.palette.down }} />
+                  </View>
+                </PressableLink>
+              );
+            })}
           </View>
         </View>
       )}
@@ -221,6 +332,7 @@ function ActivityCard() {
   const t = useTheme();
   const nav = useNav();
   const now = useNow();
+  const { state } = useWorkspace();
   const { fills } = useLiveTape(60);
   return (
     <Card title="Latest trades" subtitle="Every fill from the live desk, newest first" action={<Button label="Open tape" size="sm" variant="ghost" iconRight="arrowRight" href={nav.href('/live')} />} padded={false} style={{ flex: 1 }}>
@@ -229,32 +341,35 @@ function ActivityCard() {
           <SkeletonRows rows={6} height={36} />
         </View>
       ) : (
-        fills.slice(0, 8).map((f) => (
-          <PressableLink
-            key={`${f.address}${f.key}`}
-            href={nav.href(`/wallets/${f.address}`)}
-            style={({ hovered }: PressState) => ({ paddingHorizontal: 24, paddingVertical: 10, backgroundColor: hovered ? t.palette.board : 'transparent' })}
-          >
-            {/* One spoken sentence instead of a run of cells; the visual row is hidden from AT. */}
-            <VisuallyHidden>{`${f.label} ${f.side === 'B' ? 'bought' : 'sold'} ${f.coin} ${f.notionalText}, ${formatAgo(f.time, now)}`}</VisuallyHidden>
-            <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <SideTag side={f.side} />
-              <CoinGlyph coin={f.coin} size={24} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={1}>
-                  {f.coin} <Text style={t.type.meta}>· {f.label}</Text>
-                </Text>
-                <Text style={t.type.figureMeta} numberOfLines={1}>
-                  {f.sz} @ {fmtPrice(Number(f.px))}
-                </Text>
+        fills.slice(0, 8).map((f) => {
+          const who = walletName(f.address, state.walletAliases);
+          return (
+            <PressableLink
+              key={`${f.address}${f.key}`}
+              href={nav.href(`/wallets/${f.address}`)}
+              style={({ hovered }: PressState) => ({ paddingHorizontal: 24, paddingVertical: 10, backgroundColor: hovered ? t.palette.board : 'transparent' })}
+            >
+              {/* One spoken sentence instead of a run of cells; the visual row is hidden from AT. */}
+              <VisuallyHidden>{`${who} ${f.side === 'B' ? 'bought' : 'sold'} ${f.coin} ${f.notionalText}, ${formatAgo(f.time, now)}`}</VisuallyHidden>
+              <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <SideTag side={f.side} />
+                <CoinGlyph coin={f.coin} size={24} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={1}>
+                    {f.coin} <Text style={t.type.meta}>· {who}</Text>
+                  </Text>
+                  <Text style={t.type.figureMeta} numberOfLines={1}>
+                    {f.sz} @ {fmtPrice(Number(f.px))}
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={t.type.figure}>{f.notionalText}</Text>
+                  <Text style={t.type.figureMeta}>{formatAgo(f.time, now)}</Text>
+                </View>
               </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={t.type.figure}>{f.notionalText}</Text>
-                <Text style={t.type.figureMeta}>{formatAgo(f.time, now)}</Text>
-              </View>
-            </View>
-          </PressableLink>
-        ))
+            </PressableLink>
+          );
+        })
       )}
     </Card>
   );
