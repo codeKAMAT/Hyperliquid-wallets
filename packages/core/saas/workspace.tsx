@@ -84,7 +84,8 @@ export interface WorkspaceState {
   readonly connectedIntegrations: readonly string[];
 }
 
-const STORAGE_KEY = 'wake:v1:workspace';
+export const WORKSPACE_STORAGE_KEY = 'wake:v1:workspace';
+const STORAGE_KEY = WORKSPACE_STORAGE_KEY;
 
 export function seedWorkspace(now = Date.now()): WorkspaceState {
   const email = 'alex@northwind.capital';
@@ -440,7 +441,8 @@ export class WorkspaceStore {
   }
 }
 
-function restore(raw: string | null): WorkspaceState | null {
+/** Parse a persisted workspace; null when absent, corrupt or from another schema version. */
+export function restoreWorkspace(raw: string | null): WorkspaceState | null {
   const parsed = safeJsonParse(raw) as Partial<WorkspaceState> | undefined;
   if (!parsed || parsed.version !== 1 || typeof parsed.user !== 'object') return null;
   // Merge onto a fresh seed so fields added in later builds get defaults.
@@ -454,7 +456,7 @@ export function WorkspaceProvider({ children, kv = asyncStorageKV }: { children:
   useEffect(() => {
     let alive = true;
     kv.getMany([STORAGE_KEY])
-      .then((r) => restore(r[STORAGE_KEY]))
+      .then((r) => restoreWorkspace(r[STORAGE_KEY]))
       .catch(() => null)
       .then((saved) => {
         if (alive) setStore(new WorkspaceStore(saved ?? seedWorkspace(), kv));
