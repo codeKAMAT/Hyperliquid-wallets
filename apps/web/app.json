@@ -15,8 +15,8 @@
       "name": "Wake",
       "shortName": "Wake",
       "description": "Follow the smart money on Hyperliquid.",
-      "themeColor": "#090b0f",
-      "backgroundColor": "#090b0f"
+      "themeColor": "#0b0908",
+      "backgroundColor": "#0b0908"
     },
     "plugins": [
       [
