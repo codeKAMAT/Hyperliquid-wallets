@@ -1,7 +1,8 @@
 import React, { useCallback, useId, useMemo, useState } from 'react';
 import { type LayoutChangeEvent, Platform, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { fmtCompact, fmtDay, fmtHour } from '@wallet-monitor/core/saas/format';
+import { fmtCompact, fmtDay, fmtHour, fmtUsd } from '@wallet-monitor/core/saas/format';
+import { niceTicks } from '@wallet-monitor/core/saas/scale';
 import { useTheme } from '../ThemeProvider';
 import { font, space } from '../theme';
 
@@ -105,7 +106,7 @@ export function AreaChart({
   height = 220,
   signed,
   color,
-  format = (v) => `$${fmtCompact(v)}`,
+  format = (v) => fmtUsd(v, { compact: true }),
   timeFormat = 'day',
   label,
 }: {
@@ -144,7 +145,7 @@ export function AreaChart({
     const y = (v: number) => padT + (1 - (v - lo) / (hi - lo)) * plotH;
     const xs = data.map((d) => x(d.t));
     const ys = data.map((d) => y(d.v));
-    const ticks = [0, 1, 2, 3].map((i) => lo + ((hi - lo) * i) / 3);
+    const ticks = niceTicks(lo, hi, 4);
     return { xs, ys, y, ticks, zeroY: y(0), d: linePath(xs, ys) };
   }, [data, plotW, plotH, signed]);
 
@@ -183,7 +184,7 @@ export function AreaChart({
             ) : null}
           </Svg>
           {geo.ticks.map((v, i) => (
-            <Text key={i} style={{ position: 'absolute', right: 0, top: geo.y(v) - 8, width: axisW - 6, textAlign: 'right', fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }}>
+            <Text key={i} style={{ position: 'absolute', right: 0, top: geo.y(v) - 8, width: axisW - 6, textAlign: 'right', fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }} numberOfLines={1}>
               {format(v)}
             </Text>
           ))}
@@ -227,7 +228,7 @@ export function AreaChart({
 }
 
 /** Signed bars (daily PnL, net flow) around a zero line. */
-export function BarChart({ data, height = 160, format = (v) => `$${fmtCompact(v)}`, label }: { data: readonly Point[]; height?: number; format?: (v: number) => string; label: string }) {
+export function BarChart({ data, height = 160, format = (v) => fmtUsd(v, { compact: true }), label }: { data: readonly Point[]; height?: number; format?: (v: number) => string; label: string }) {
   const t = useTheme();
   const [width, onLayout] = useLayoutWidth();
   const { idx, handlers } = useScrub(width, data.length);
@@ -353,7 +354,7 @@ export function CandleChart({ candles, height = 340, format = (v) => fmtCompact(
   const vmax = Math.max(...candles.map((k) => k.v)) || 1;
   const slot = plotW / candles.length;
   const bw = Math.max(1.5, Math.min(12, slot * 0.68));
-  const ticks = [0, 1, 2, 3, 4].map((i) => lo - pad + ((hi - lo + 2 * pad) * i) / 4);
+  const ticks = niceTicks(lo - pad, hi + pad, 5);
   const hover = idx !== null ? candles[idx] : candles[candles.length - 1];
   const first = candles[0];
   const last = candles[candles.length - 1];
@@ -400,7 +401,7 @@ export function CandleChart({ candles, height = 340, format = (v) => fmtCompact(
             <Line x1={0} x2={plotW} y1={y(last.c)} y2={y(last.c)} stroke={last.c >= first.o ? t.palette.up : t.palette.down} strokeDasharray="2 3" strokeWidth={1} />
           </Svg>
           {ticks.map((v, i) => (
-            <Text key={i} style={{ position: 'absolute', right: 0, top: 20 + y(v) - 8, width: axisW - 6, textAlign: 'right', fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }}>
+            <Text key={i} style={{ position: 'absolute', right: 0, top: 20 + y(v) - 8, width: axisW - 6, textAlign: 'right', fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }} numberOfLines={1}>
               {format(v)}
             </Text>
           ))}
@@ -485,7 +486,7 @@ export function LinesChart({ series, height = 260, format = (v) => `${v >= 0 ? '
   const t1 = usable ? Math.max(...all.map((p) => p.t)) : 1;
   const x = (tt: number) => ((tt - t0) / Math.max(1, t1 - t0)) * plotW;
   const y = (v: number) => padT + (1 - (v - lo) / (hi - lo || 1)) * plotH;
-  const ticks = [0, 1, 2, 3].map((i) => lo + ((hi - lo) * i) / 3);
+  const ticks = niceTicks(lo, hi, 4);
   const summary = `${label}: ${series.map((s) => `${s.label} ${s.data.length ? format(s.data[s.data.length - 1].v) : 'no data'}`).join(', ')}.`;
   return (
     <View style={{ gap: space.md }}>
@@ -504,7 +505,7 @@ export function LinesChart({ series, height = 260, format = (v) => `${v >= 0 ? '
               )}
             </Svg>
             {ticks.map((v, i) => (
-              <Text key={i} style={{ position: 'absolute', right: 0, top: y(v) - 8, width: axisW - 6, textAlign: 'right', fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }}>
+              <Text key={i} style={{ position: 'absolute', right: 0, top: y(v) - 8, width: axisW - 6, textAlign: 'right', fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }} numberOfLines={1}>
                 {format(v)}
               </Text>
             ))}
