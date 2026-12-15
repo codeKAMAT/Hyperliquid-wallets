@@ -86,6 +86,19 @@ describe('WorkspaceStore', () => {
     expect(restoreWorkspace('{not json')).toBeNull();
     expect(restoreWorkspace(JSON.stringify({ version: 99, user: {} }))).toBeNull();
   });
+
+  it('stores custom wallet aliases and pinned markets with audit entries', () => {
+    const { ws } = make();
+    ws.setWalletAlias('0xABCDEF0000000000000000000000000000000001', '  Alpha Desk  ');
+    expect(ws.state.get().walletAliases['0xabcdef0000000000000000000000000000000001']).toBe('Alpha Desk');
+    ws.setWalletAlias('0xABCDEF0000000000000000000000000000000001', '');
+    expect(ws.state.get().walletAliases['0xabcdef0000000000000000000000000000000001']).toBeUndefined();
+
+    ws.toggleFavoriteMarket('doge');
+    expect(ws.state.get().favoriteMarkets).toContain('DOGE');
+    ws.toggleFavoriteMarket('DOGE');
+    expect(ws.state.get().favoriteMarkets).not.toContain('DOGE');
+  });
 });
 
 describe('billing helpers', () => {

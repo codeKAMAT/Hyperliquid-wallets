@@ -75,6 +75,8 @@ export interface WorkspaceState {
   readonly webhooks: readonly Webhook[];
   readonly sessions: readonly DeviceSession[];
   readonly watchlists: readonly Watchlist[];
+  readonly walletAliases: Readonly<Record<string, string>>;
+  readonly favoriteMarkets: readonly string[];
   readonly notes: Readonly<Record<string, { readonly text: string; readonly updatedAt: number; readonly author: string }>>;
   readonly notifications: readonly AppNotification[];
   readonly readNotifications: readonly string[];
@@ -126,6 +128,8 @@ export function seedWorkspace(now = Date.now()): WorkspaceState {
     webhooks: seedWebhooks(now),
     sessions: seedSessions(now),
     watchlists: seedWatchlists(now),
+    walletAliases: {},
+    favoriteMarkets: ['BTC', 'ETH', 'HYPE', 'SOL'],
     notes: {},
     notifications: seedNotifications(now),
     readNotifications: [],
@@ -406,6 +410,33 @@ export class WorkspaceStore {
     });
   }
 
+  setWalletAlias(address: string, alias: string) {
+    const a = address.toLowerCase();
+    const clean = alias.trim().slice(0, 40);
+    this.commit(
+      (s) => {
+        const walletAliases = { ...s.walletAliases };
+        if (clean) walletAliases[a] = clean;
+        else delete walletAliases[a];
+        return { ...s, walletAliases };
+      },
+      { action: clean ? 'renamed wallet' : 'cleared wallet alias', target: clean || a.slice(0, 10), category: 'watchlists' },
+    );
+  }
+
+  toggleFavoriteMarket(coin: string) {
+    const c = coin.trim().toUpperCase();
+    if (!c) return;
+    const had = this.state.get().favoriteMarkets.includes(c);
+    this.commit(
+      (s) => ({
+        ...s,
+        favoriteMarkets: had ? s.favoriteMarkets.filter((x) => x !== c) : [c, ...s.favoriteMarkets],
+      }),
+      { action: had ? 'unpinned market' : 'pinned market', target: c, category: 'settings' },
+    );
+  }
+
   // ---------------------------------------------------------------- notifications & reports
 
   markNotificationRead(id: string) {
@@ -446,7 +477,13 @@ export function restoreWorkspace(raw: string | null): WorkspaceState | null {
   const parsed = safeJsonParse(raw) as Partial<WorkspaceState> | undefined;
   if (!parsed || parsed.version !== 1 || typeof parsed.user !== 'object') return null;
   // Merge onto a fresh seed so fields added in later builds get defaults.
-  return { ...seedWorkspace(), ...parsed } as WorkspaceState;
+  const seed = seedWorkspace();
+  return {
+    ...seed,
+    ...parsed,
+    walletAliases: typeof parsed.walletAliases === 'object' && parsed.walletAliases !== null ? parsed.walletAliases : seed.walletAliases,
+    favoriteMarkets: Array.isArray(parsed.favoriteMarkets) ? parsed.favoriteMarkets : seed.favoriteMarkets,
+  } as WorkspaceState;
 }
 
 const WorkspaceContext = createContext<WorkspaceStore | null>(null);
