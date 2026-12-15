@@ -164,7 +164,7 @@ export function Stat({ label, value, delta, deltaFormat = 'pct', caption, loadin
       </View>
       {loading ? <Skeleton w={120} h={28} /> : <Text style={[t.type.figureLarge, { color: valueColor }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>}
       {deltaText || caption ? (
-        <Text style={[t.type.figureMeta]} numberOfLines={1}>
+        <Text style={[t.type.figureMeta]} numberOfLines={2}>
           {deltaText ? <Text style={{ color: deltaColor }}>{deltaText}</Text> : null}
           {deltaText && caption ? '  ' : ''}
           {caption}

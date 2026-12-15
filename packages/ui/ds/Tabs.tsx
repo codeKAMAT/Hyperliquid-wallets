@@ -45,11 +45,29 @@ export function Tabs<T extends string>({ tabs, value, onChange, accessibilityLab
   );
 }
 
-/** Compact pill switcher for ranges and small option sets (1D / 1W / 1M). */
-export function Pills<T extends string>({ options, value, onChange, accessibilityLabel, size = 'md' }: { options: readonly { value: T; label: string }[]; value: T; onChange: (v: T) => void; accessibilityLabel?: string; size?: 'sm' | 'md' }) {
+/**
+ * Compact pill switcher for ranges and small option sets (1D / 1W / 1M). `scrollable` puts a
+ * longer set (five wallets) on a horizontal rail, so it scrolls on a phone instead of overflowing
+ * its card; every option stays visible rather than folding into a menu.
+ */
+export function Pills<T extends string>({
+  options,
+  value,
+  onChange,
+  accessibilityLabel,
+  size = 'md',
+  scrollable = false,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  accessibilityLabel?: string;
+  size?: 'sm' | 'md';
+  scrollable?: boolean;
+}) {
   const t = useTheme();
   const styles = useStyles();
-  return (
+  const board = (
     <View style={styles.pills} accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
       {options.map((o) => {
         const selected = o.value === value;
@@ -74,6 +92,13 @@ export function Pills<T extends string>({ options, value, onChange, accessibilit
       })}
     </View>
   );
+  return scrollable ? (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillsRail}>
+      {board}
+    </ScrollView>
+  ) : (
+    board
+  );
 }
 
 const useStyles = makeStyles((t) => {
@@ -88,6 +113,7 @@ const useStyles = makeStyles((t) => {
     countText: { fontFamily: font.mono, fontSize: 11, color: p.muted },
     focus: { outlineColor: p.brand, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: 2 },
     pills: { flexDirection: 'row', backgroundColor: p.board, borderRadius: radius.md, padding: 3, alignSelf: 'flex-start' },
+    pillsRail: { flexGrow: 0, flexShrink: 1, maxWidth: '100%' },
     pill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 7 },
     pillSelected: {
       backgroundColor: t.scheme === 'dark' ? p.raised : p.surface,

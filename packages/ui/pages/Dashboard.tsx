@@ -160,7 +160,7 @@ function EquityCard() {
     >
       <View style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between' }}>
-          <Pills size="sm" options={WALLETS.map((w) => ({ value: w.address, label: w.label }))} value={who} onChange={setWho} accessibilityLabel="Wallet" />
+          <Pills size="sm" scrollable options={WALLETS.map((w) => ({ value: w.address, label: w.label }))} value={who} onChange={setWho} accessibilityLabel="Wallet" />
           <Pills size="sm" options={METRICS} value={metric} onChange={setMetric} accessibilityLabel="Metric" />
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
