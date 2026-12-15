@@ -26,9 +26,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (auth.status === 'signedOut') {
     const suppressed = !auth.carryLink;
     const inApp = paths.strip(pathname);
-    const next = suppressed || inApp === '/' ? null : sanitizeNextParam(inApp);
-    // Any other link (bad wallet address, unsupported path) is dropped, and sign-in says so.
-    const ignored = !suppressed && !next && inApp !== '/';
+    const next = suppressed || inApp === null || inApp === '/' ? null : sanitizeNextParam(inApp);
+    // Any other in-app link (bad wallet address, unsupported path) is dropped, and sign-in says
+    // so. Guarded pages outside the app (web's /onboarding) just go to sign-in.
+    const ignored = !suppressed && inApp !== null && !next && inApp !== '/';
     const params: Record<string, string> = next ? { next } : ignored ? { ignored: '1' } : {};
     return <Redirect href={{ pathname: paths.signIn, params }} />;
   }

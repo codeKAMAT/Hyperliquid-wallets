@@ -95,7 +95,7 @@ export function ProfileSettings() {
   );
 }
 
-function passwordStrength(pw: string): { score: 0 | 1 | 2 | 3 | 4; label: string } {
+export function passwordStrength(pw: string): { score: 0 | 1 | 2 | 3 | 4; label: string } {
   let s = 0;
   if (pw.length >= 10) s++;
   if (pw.length >= 14) s++;
