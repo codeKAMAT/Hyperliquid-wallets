@@ -13,7 +13,7 @@ It started as a take-home brief: a live monitor for five wallets. That version i
 | **Routes** | 58 across marketing, auth, onboarding, the app and settings, plus a branded 404 inside and outside the app |
 | **Design system** | 40+ components, 7 chart types, 17 type roles, 85 icons, warm light and dark themes carried over from v1 (mocha, Source Serif headlines), documented on [`/design-system`](apps/web/src/site/DesignSystem.tsx) |
 | **Tests** | 194 unit · 60 end-to-end journeys (desktop and phone) · 92 accessibility audits (WCAG 2.2 AA, every page, both themes) |
-| **CI** | typecheck → lint → unit → production build with a bundle report → Playwright and axe against that exact build |
+| **CI** | typecheck → lint → unit → production build with a first-visit JavaScript budget → Playwright and axe against that exact build |
 | **Decisions** | 10 [architecture decision records](docs/adr/README.md) |
 | **Data** | Live from Hyperliquid's public API; everything a backend would own is simulated on the device and labelled as such |
 
@@ -134,7 +134,7 @@ flowchart LR
 **CI** ([`ci.yml`](.github/workflows/ci.yml)) runs on every push and pull request:
 
 1. **Check:** typecheck, lint and unit tests across all four workspaces.
-2. **Build:** the production web build that would be deployed, with a bundle report in the job summary (chunk count, total size, the five largest chunks).
+2. **Build:** the production web build that would be deployed. A budget check fails the job if the JavaScript a first visit downloads grows past 1,860 KB raw or 530 KB gzip, and writes the per-file sizes to the job summary.
 3. **End-to-end:** Playwright and axe against that same build, on a desktop and a Pixel 7 viewport. The HTML report is uploaded as an artifact on every run.
 
 **End-to-end journeys** ([`apps/web/e2e`](apps/web/e2e)) cover:
@@ -254,7 +254,7 @@ There is no server, so nothing leaves the browser except read-only calls to Hype
 
 ## Known gaps
 
-- **Bundle size:** route splitting moved the shared code into a 640 KB common chunk, but the entry is still 1.1 MB. Most route chunks are tiny re-exports. The next step is dynamic imports for the heavy page modules and the chart kit ([ADR 0009](docs/adr/0009-route-level-code-splitting.md)).
+- **First paint waits for JavaScript.** A first visit downloads 503 KB gzip, and over half of it is the framework (`expo-router`, `react-native-web`, `react-dom`), so further splitting saves under 8%. Static rendering is the real fix. A trial export works, but three render gates (fonts, saved theme, async routes) still leave the pre-rendered HTML empty. CI holds first-visit JavaScript to a budget in the meantime ([ADR 0009](docs/adr/0009-route-level-code-splitting.md)).
 - **Alerts are in-app only.** Rules evaluate in the browser while it is open. Push, email and Slack delivery need a server.
 - **The native app** ships the core monitor, not the full SaaS. The SaaS pages are React Native components, but only the web app has the shell that hosts them so far, and they haven't been run on a device.
 - **iOS** is verified on the Simulator only. An installable build needs a signing identity, for example through EAS Build.
