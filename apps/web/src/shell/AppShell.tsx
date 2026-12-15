@@ -16,6 +16,7 @@ import { useBreakpoint } from '@wallet-monitor/ui/responsive';
 import { makeStyles, useAppearance, useTheme } from '@wallet-monitor/ui/ThemeProvider';
 import { font, radius, space } from '@wallet-monitor/ui/theme';
 import { PressableLink } from '@wallet-monitor/ui/ds/PressableLink';
+import { PageErrorBoundary } from '@wallet-monitor/ui/pages/ErrorViews';
 import { type Href, usePathname, useRouter } from 'expo-router';
 import React, { memo, useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -37,6 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const wide = atLeast('lg');
   const [paletteOpen, setPaletteOpen] = useState(false);
   const pathname = usePathname();
+  const paths = usePaths();
   // The drawer belongs to the page it was opened on, so navigating closes it without an effect.
   const [drawerAt, setDrawerAt] = useState<string | null>(null);
   const drawer = drawerAt === pathname;
@@ -61,7 +63,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <View style={styles.main}>
         <TopBar onSearch={() => setPaletteOpen(true)} onMenu={wide ? undefined : () => setDrawer(true)} />
         <ConnectionBanner banner={connection.banner} onRetry={connection.retryNow} />
-        <View style={{ flex: 1 }}>{children}</View>
+        <View style={{ flex: 1 }}>
+          <PageErrorBoundary resetKey={pathname} homeHref={paths.home}>
+            {children}
+          </PageErrorBoundary>
+        </View>
       </View>
       {!wide ? (
         <Modal visible={drawer} transparent animationType="fade" onRequestClose={() => setDrawer(false)}>

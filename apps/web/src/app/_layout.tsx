@@ -6,6 +6,8 @@ import { Slot, useGlobalSearchParams, usePathname } from 'expo-router';
 import React from 'react';
 import { useServiceWorker } from '../pwa/useServiceWorker';
 
+export { RootErrorBoundary as ErrorBoundary } from '@wallet-monitor/ui/pages/ErrorViews';
+
 /** Dynamic segments, so analytics groups /app/markets/BTC and /app/markets/ETH as one route. */
 const ROUTE_PARAMS = ['address', 'coin', 'id', 'slug', 'doc', 'token'] as const;
 
