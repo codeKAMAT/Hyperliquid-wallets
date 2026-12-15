@@ -3,6 +3,7 @@ import { fmtCompact, fmtPct, fmtUsd } from '@wallet-monitor/core/saas/format';
 import type { PortfolioWindow } from '@wallet-monitor/core/saas/info';
 import { LEADERBOARD, leaderName } from '@wallet-monitor/core/saas/leaderboard';
 import { maxDrawdown, returnSeries, useAccountStates, usePortfolios } from '@wallet-monitor/core/saas/live';
+import { useWorkspace } from '@wallet-monitor/core/saas/workspace';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -12,13 +13,13 @@ import { Button } from '../ds/Button';
 import { LinesChart } from '../ds/charts';
 import { EmptyState, Skeleton } from '../ds/Feedback';
 import { TextField } from '../ds/Field';
-import { Dialog, Menu } from '../ds/Overlay';
+import { Dialog } from '../ds/Overlay';
 import { Card, PageHeader } from '../ds/Surface';
 import { Pills } from '../ds/Tabs';
 import { useTheme } from '../ThemeProvider';
 import { radius, seriesColors } from '../theme';
 import { Page, useNav } from './Page';
-import { walletName } from './parts';
+import { WalletIdentity, walletName } from './parts';
 
 const MAX = 4;
 const RANGES: readonly { value: PortfolioWindow; label: string }[] = [
@@ -31,6 +32,7 @@ const RANGES: readonly { value: PortfolioWindow; label: string }[] = [
 export default function Compare() {
   const t = useTheme();
   const nav = useNav();
+  const { state } = useWorkspace();
   const params = useLocalSearchParams<{ w?: string }>();
   const initial = useMemo(() => {
     const fromLink = (typeof params.w === 'string' ? params.w.split(',') : []).map((a) => a.toLowerCase()).filter(isAddress);
@@ -39,20 +41,27 @@ export default function Compare() {
   }, [params.w]);
   const [picked, setPicked] = useState<string[]>(initial);
   const [range, setRange] = useState<PortfolioWindow>('month');
-  const [pasteOpen, setPasteOpen] = useState(false);
-  const [paste, setPaste] = useState('');
+  const [addOpen, setAddOpen] = useState(false);
+  const [search, setSearch] = useState('');
   const pf = usePortfolios(picked);
   const acct = useAccountStates(picked, 60_000);
   const colors = seriesColors(t.palette);
 
   const series = picked.map((a, i) => {
     const p = pf.data?.[a]?.[range];
-    return { label: walletName(a), color: colors[i % colors.length], data: p ? returnSeries(p.equity, p.pnl) : [] };
+    return { label: walletName(a, state.walletAliases), color: colors[i % colors.length], data: p ? returnSeries(p.equity, p.pnl) : [] };
   });
 
   const add = (a: string) => setPicked((cur) => (cur.includes(a) || cur.length >= MAX ? cur : [...cur, a]));
   const remove = (a: string) => setPicked((cur) => cur.filter((x) => x !== a));
-  const candidates = [...WALLETS.map((w) => ({ address: w.address, name: w.label, hint: 'Live' })), ...LEADERBOARD.rows.slice(0, 12).map((r) => ({ address: r.address, name: leaderName(r), hint: `#${r.rank}` }))].filter((c) => !picked.includes(c.address));
+  const q = search.trim().toLowerCase();
+  const validAddr = isAddress(q);
+  const candidates = [
+    ...WALLETS.map((w) => ({ address: w.address, name: walletName(w.address, state.walletAliases), hint: 'Live desk' })),
+    ...LEADERBOARD.rows.map((r) => ({ address: r.address, name: state.walletAliases[r.address] ?? leaderName(r), hint: `#${r.rank} · $${fmtCompact(r.accountValue)}` })),
+  ]
+    .filter((c) => !picked.includes(c.address) && (!q || c.name.toLowerCase().includes(q) || c.address.includes(q)))
+    .slice(0, 10);
 
   const metrics: { label: string; value: (a: string) => string; tone?: (a: string) => number }[] = [
     { label: 'Account value', value: (a) => (acct.data?.[a] ? fmtUsd(acct.data[a]!.accountValue, { compact: true }) : '—') },
@@ -84,24 +93,15 @@ export default function Compare() {
           <View key={a} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: 4, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors[i % colors.length], backgroundColor: t.palette.surface }}>
             <AddressAvatar address={a} size={22} />
             <Pressable onPress={() => nav.go(`/wallets/${a}`)} accessibilityRole="link">
-              <Text style={[t.type.label, { color: t.palette.fg }]}>{walletName(a)}</Text>
+              <Text style={[t.type.label, { color: t.palette.fg }]}>{walletName(a, state.walletAliases)}</Text>
             </Pressable>
-            <Pressable onPress={() => remove(a)} accessibilityRole="button" accessibilityLabel={`Remove ${walletName(a)}`} hitSlop={6} style={{ padding: 4 }}>
+            <Pressable onPress={() => remove(a)} accessibilityRole="button" accessibilityLabel={`Remove ${walletName(a, state.walletAliases)}`} hitSlop={6} style={{ padding: 4 }}>
               <Icon name="close" size={14} color={t.palette.muted} />
             </Pressable>
           </View>
         ))}
         {picked.length < MAX ? (
-          <Menu
-            width={280}
-            align="left"
-            trigger={(open) => <Button label="Add wallet" icon="add" size="sm" variant="secondary" onPress={open} />}
-            items={[
-              ...candidates.slice(0, 14).map((c) => ({ label: c.name, hint: c.hint, icon: 'wallet' as const, onPress: () => add(c.address) })),
-              'divider' as const,
-              { label: 'Paste an address…', icon: 'link' as const, onPress: () => setPasteOpen(true) },
-            ]}
-          />
+          <Button label="Add wallet" icon="add" size="sm" variant="secondary" onPress={() => setAddOpen(true)} />
         ) : (
           <Text style={t.type.small}>Up to {MAX} wallets</Text>
         )}
@@ -122,7 +122,7 @@ export default function Compare() {
                   <View key={a} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
                     <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors[i % colors.length] }} />
                     <Text style={[t.type.section, { color: t.palette.fg }]} numberOfLines={1}>
-                      {walletName(a)}
+                      {walletName(a, state.walletAliases)}
                     </Text>
                   </View>
                 ))}
@@ -153,7 +153,7 @@ export default function Compare() {
                     <View key={coin} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                       <Text style={[t.type.label, { width: 80, color: t.palette.fg }]}>{coin}</Text>
                       <Text style={[t.type.meta, { flex: 1 }]} numberOfLines={1}>
-                        {holders.map((h) => `${walletName(h.address)} ${h.side === 'long' ? '▲' : '▼'}`).join(' · ')}
+                        {holders.map((h) => `${walletName(h.address, state.walletAliases)} ${h.side === 'long' ? '▲' : '▼'}`).join(' · ')}
                       </Text>
                       <Text style={[t.type.figureMeta, { color: longs === holders.length ? t.palette.upText : longs === 0 ? t.palette.downText : t.palette.gold }]}>{longs === holders.length ? 'All long' : longs === 0 ? 'All short' : 'Split'}</Text>
                     </View>
@@ -166,26 +166,45 @@ export default function Compare() {
       )}
 
       <Dialog
-        open={pasteOpen}
-        onClose={() => setPasteOpen(false)}
-        title="Compare any address"
-        description="Paste a Hyperliquid account address (0x + 40 hex characters)."
+        open={addOpen}
+        onClose={() => (setAddOpen(false), setSearch(''))}
+        title="Add wallet to compare"
+        description="Search the live desk or 240 ranked traders, or paste any 0x address."
         footer={
           <>
-            <Button label="Cancel" variant="ghost" onPress={() => setPasteOpen(false)} />
-            <Button
-              label="Add"
-              disabled={!isAddress(paste.trim().toLowerCase())}
-              onPress={() => {
-                add(paste.trim().toLowerCase());
-                setPaste('');
-                setPasteOpen(false);
-              }}
-            />
+            <Button label="Close" variant="ghost" onPress={() => (setAddOpen(false), setSearch(''))} />
+            {validAddr ? (
+              <Button
+                label="Add address"
+                onPress={() => {
+                  add(q);
+                  setSearch('');
+                  setAddOpen(false);
+                }}
+              />
+            ) : null}
           </>
         }
       >
-        <TextField label="Address" value={paste} onChangeText={setPaste} mono autoCapitalize="none" placeholder="0x…" error={paste && !isAddress(paste.trim().toLowerCase()) ? 'That doesn’t look like a full address yet.' : null} autoFocus />
+        <TextField label="Search or paste address" value={search} onChangeText={setSearch} icon="search" autoCapitalize="none" placeholder="Trader name or 0x…" autoFocus />
+        <View style={{ gap: 8 }}>
+          {candidates.map((c) => (
+            <View key={c.address} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <WalletIdentity address={c.address} name={c.name} size={28} sub={c.hint} />
+              <Button
+                label="Add"
+                size="sm"
+                variant="secondary"
+                icon="add"
+                onPress={() => {
+                  add(c.address);
+                  setSearch('');
+                  setAddOpen(false);
+                }}
+              />
+            </View>
+          ))}
+        </View>
       </Dialog>
     </Page>
   );
