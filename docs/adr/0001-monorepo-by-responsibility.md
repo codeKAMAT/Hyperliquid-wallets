@@ -21,6 +21,6 @@ Route files are one-line re-exports of shared screens wherever the platforms agr
 ## Consequences
 
 - A screen fixed once is fixed on every platform. The web-only shell and marketing site are the only forks, and they are deliberate.
-- `core` runs under plain Jest with no renderer, which is why its unit tests (187 of them) finish in about two seconds.
+- `core` runs under plain Jest with no renderer, which is why its unit tests (194 of them) finish in about two seconds.
 - Turborepo caches `typecheck`, `lint` and `test` per package, so CI and local `npm run check` only redo what changed.
 - The cost is indirection: finding a screen means following a route file into `packages/ui/pages`. [`AGENTS.md`](../../AGENTS.md) documents where code goes.
