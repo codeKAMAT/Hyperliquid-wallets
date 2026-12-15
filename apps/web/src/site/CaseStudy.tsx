@@ -14,9 +14,9 @@ const REPO = 'https://github.com/codeKAMAT/Hyperliquid-wallets' as Href;
 
 /** Counted from the route tree and source, December 2026. */
 export const NUMBERS = [
-  { value: '66', label: 'screens across marketing, auth, onboarding and app' },
-  { value: '30+', label: 'design-system components, plus 7 chart types' },
-  { value: '3', label: 'platforms from one codebase: web, iOS, Android' },
+  { value: '58', label: 'routes across marketing, auth, onboarding, app and settings' },
+  { value: '40+', label: 'design-system components, plus 7 chart types' },
+  { value: '319', label: 'automated tests: 169 unit, 58 end-to-end, 92 accessibility audits' },
   { value: '0', label: 'chart or UI libraries. Hand-built on react-native-svg' },
 ] as const;
 
@@ -34,7 +34,7 @@ const PERSONAS: readonly { icon: IconName; title: string; job: string }[] = [
 ];
 
 const IA: readonly { title: string; tone: 'brand' | 'violet' | 'up' | 'warn'; pages: readonly string[] }[] = [
-  { title: 'Marketing', tone: 'violet', pages: ['Landing', 'Product', 'Pricing', 'Docs ×10', 'Blog ×5', 'Changelog', 'About', 'Careers', 'Contact', 'Security', 'Status', 'Legal ×4', 'Design system', 'Case study'] },
+  { title: 'Marketing', tone: 'violet', pages: ['Landing', 'Product', 'Pricing', 'Docs ×9', 'Blog ×4', 'Changelog', 'About', 'Careers', 'Contact', 'Security', 'Status', 'Legal ×4', 'Design system', 'Case study'] },
   { title: 'Auth and setup', tone: 'warn', pages: ['Sign in', 'Sign up', 'Check email', 'Verify email', 'Forgot password', 'Reset password', 'Two-factor', 'Accept invite', 'Onboarding (4 steps)'] },
   { title: 'Product', tone: 'brand', pages: ['Dashboard', 'Live tape', 'Watchlists', 'Watchlist', 'Discover', 'Markets', 'Market', 'Wallet profile (5 tabs)', 'Compare', 'Alert inbox', 'Rules', 'Rule builder', 'Notifications', 'Reports'] },
   { title: 'Settings', tone: 'up', pages: ['Profile', 'Security', 'Notifications', 'Appearance', 'Workspace', 'Team', 'Billing', 'Plans', 'Invoice', 'Integrations', 'Audit log', 'API keys', 'Webhooks', 'Diagnostics', 'Danger zone'] },
@@ -66,6 +66,12 @@ const DECISIONS: readonly { title: string; problem: string; decision: string; la
     law: 'Recognition over recall · Fitts’s law',
   },
   {
+    title: 'Accessible by construction',
+    problem: 'Dense rows were announced cell by cell, some buttons sat inside clickable rows, and tinted badges dipped under 4.5:1 in dark mode.',
+    decision: 'Design-system primitives fix it once: VisuallyHidden and Spoken for one-sentence names, table columns that keep controls outside the row target, AA-checked colour tokens. axe audits every page in both themes in CI.',
+    law: 'WCAG 2.2 AA · Label in Name',
+  },
+  {
     title: 'Tables that shrink, not scroll',
     problem: 'Eight-column tables became unusable on phones.',
     decision: 'Each column declares the breakpoint it hides below. Phones keep the two or three that matter.',
@@ -76,7 +82,10 @@ const DECISIONS: readonly { title: string; problem: string; decision: string; la
 const PRACTICES = [
   'Monorepo by responsibility: core (domain, data, view models), ui (design system and screens), apps (routes only).',
   'Strict TypeScript and the React Compiler lint rules: no ref reads during render, no mutation after render.',
-  'Domain logic unit-tested with fixtures recorded from the real API: parsing, merge and dedupe, thresholds, links.',
+  'Domain logic unit-tested against API-shaped fixtures (the exact userFills and WsFill payloads): parsing, merge and dedupe, thresholds, links.',
+  'Playwright journeys (sign-up to dashboard, ⌘K, alert builder, deep links, redirect safety) on desktop and phone, against the production build.',
+  'An axe-core WCAG 2.2 AA audit of all 46 pages in light and dark mode. CI fails the pull request on any violation.',
+  'CI on every push: typecheck, lint, unit tests, a production build with a bundle report, then end-to-end and accessibility.',
   'Small, technical, conventional commits in phases, so history reads as a changelog.',
   'An AGENTS.md contributor guide: where code goes, which docs to trust, what to run before calling something done.',
 ];
@@ -101,7 +110,7 @@ export default function CaseStudyPage() {
           From a five-wallet take-home to a complete trading SaaS
         </Text>
         <Text style={[t.type.lead, { maxWidth: 720, fontSize: atLeast('md') ? 20 : 17, lineHeight: atLeast('md') ? 31 : 27 }]}>
-          How I took a brief to monitor five Hyperliquid wallets and designed, systematised and shipped the whole product around it: brand, design system, 66 screens and three platforms.
+          How I took a brief to monitor five Hyperliquid wallets and designed, systematised and shipped the whole product around it: brand, design system, 58 routes and three platforms.
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
           <Button label="Open the live demo" size="lg" href="/sign-in" iconRight="arrowRight" />
@@ -135,7 +144,7 @@ export default function CaseStudyPage() {
         <Columns cols={3}>
           {[
             { t: 'Public API only', b: 'No backend. Everything from Hyperliquid’s info API and WebSocket, in the browser.' },
-            { t: 'A shared rate limit', b: 'Every request is weighted. Forty screens have to share one budget without starving each other.' },
+            { t: 'A shared rate limit', b: 'Every request is weighted. Every screen shares one budget, so none can starve the others.' },
             { t: 'Hostile data source', b: 'The leaderboard is a 40 MB file with no CORS. It can’t be fetched from a browser at all.' },
           ].map((c) => (
             <View key={c.t} style={{ gap: 8, padding: space.xl, borderRadius: radius.lg, backgroundColor: t.palette.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: t.palette.border }}>
@@ -161,7 +170,7 @@ export default function CaseStudyPage() {
         </Columns>
       </Section>
 
-      <Section eyebrow="03 · Information architecture" title="66 screens in four zones" lede="The product is grouped by job: watch, research, react, run the workspace. Marketing, auth and settings follow conventions people already know (Jakob’s law).">
+      <Section eyebrow="03 · Information architecture" title="58 routes in four zones" lede="The product is grouped by job: watch, research, react, run the workspace. Marketing, auth and settings follow conventions people already know (Jakob’s law).">
         <Columns cols={4} gap={16}>
           {IA.map((z) => (
             <View key={z.title} style={{ gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: t.palette.border, backgroundColor: t.palette.surface, flexGrow: 1 }}>
@@ -205,9 +214,9 @@ export default function CaseStudyPage() {
         </View>
       </Section>
 
-      <Section eyebrow="05 · Design system" title="Tokens first, then components" lede="A rebrand from the v1 green to Wake blue changed one file. 17 type roles, a 4-point space scale, about 90 icons mapped to SF Symbols and Material Symbols, and components that render natively on phones and as real HTML on the web.">
+      <Section eyebrow="05 · Design system" title="Tokens first, then components" lede="A rebrand from the v1 green to Wake blue changed one file. 15 type roles, a 4-point space scale, 85 icons mapped to SF Symbols and Material Symbols, and components that render natively on phones and as real HTML on the web.">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-          {['Tokens', '17 type roles', 'Buttons', 'Fields', 'Select', 'RadioCards', 'Tabs', 'Pills', 'DataTable', 'Dialog / sheet', 'Menu', 'Toast', 'Callout', 'Stepper', 'Meter', 'Stat', 'EmptyState', 'Skeleton', 'Badges', 'Avatars', 'AreaChart', 'CandleChart', 'BarChart', 'Donut', 'Heatmap', 'LinesChart', 'Sparkline'].map((c) => (
+          {['Tokens', '15 type roles', 'Buttons', 'Fields', 'Select', 'RadioCards', 'Tabs', 'Pills', 'DataTable', 'Dialog / sheet', 'Menu', 'Toast', 'Callout', 'Stepper', 'Meter', 'Stat', 'EmptyState', 'Skeleton', 'Badges', 'Avatars', 'VisuallyHidden', 'AreaChart', 'CandleChart', 'BarChart', 'Donut', 'Heatmap', 'LinesChart', 'Sparkline'].map((c) => (
             <Badge key={c} label={c} />
           ))}
         </View>
@@ -304,7 +313,7 @@ function Architecture() {
       <View style={{ flexDirection: atLeast('lg') ? 'row' : 'column', alignItems: 'stretch', gap: space.md }}>
         <Box title="apps/web · apps/mobile" tone={t.palette.violet} items={['Expo Router route files only', '/app mounted under a base path on web', 'Marketing site and shell (web only)']} />
         <Arrow label="imports" />
-        <Box title="packages/ui" tone={t.palette.brand} items={['Design system (ds/)', '~40 shared screens (pages/)', 'Theme, fonts, icons, motion']} />
+        <Box title="packages/ui" tone={t.palette.brand} items={['Design system (ds/)', '55 shared page components (pages/)', 'Theme, fonts, icons, motion']} />
         <Arrow label="imports" />
         <Box title="packages/core" tone={t.palette.up} items={['Domain: decimals, fills, thresholds', 'Data: socket, repositories, query cache', 'View models (MVVM), workspace store']} />
       </View>
