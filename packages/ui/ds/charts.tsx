@@ -464,6 +464,44 @@ export interface LineSeries {
   readonly data: readonly Point[];
 }
 
+/** Hover (web) and touch-drag (native) normalized position [0..1] along the x axis. */
+function useScrubFraction(width: number) {
+  const [frac, setFrac] = useState<number | null>(null);
+  const toFrac = useCallback(
+    (x: number) => (width <= 0 ? null : Math.max(0, Math.min(1, x / width))),
+    [width],
+  );
+  const xOf = (e: PointerLike) => e.nativeEvent.offsetX ?? e.nativeEvent.locationX ?? 0;
+  const handlers =
+    Platform.OS === 'web'
+      ? {
+          onPointerMove: (e: PointerLike) => setFrac(toFrac(xOf(e))),
+          onPointerLeave: () => setFrac(null),
+        }
+      : {
+          onStartShouldSetResponder: () => true,
+          onMoveShouldSetResponder: () => true,
+          onResponderGrant: (e: PointerLike) => setFrac(toFrac(xOf(e))),
+          onResponderMove: (e: PointerLike) => setFrac(toFrac(xOf(e))),
+          onResponderRelease: () => setFrac(null),
+          onResponderTerminate: () => setFrac(null),
+        };
+  return { frac, handlers };
+}
+
+function nearestAt(pts: readonly Point[], targetT: number): Point | null {
+  if (pts.length === 0) return null;
+  let lo = 0;
+  let hi = pts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (pts[mid].t < targetT) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo > 0 && Math.abs(pts[lo - 1].t - targetT) <= Math.abs(pts[lo].t - targetT)) return pts[lo - 1];
+  return pts[lo];
+}
+
 /**
  * Several series on one time axis (compare wallets). Values are drawn as given, so callers
  * normalise first (e.g. % change from the window start) when units differ.
@@ -476,6 +514,7 @@ export function LinesChart({ series, height = 260, format = (v) => `${v >= 0 ? '
   const padT = 10;
   const padB = 24;
   const plotH = height - padT - padB;
+  const { frac, handlers } = useScrubFraction(plotW);
   const all = series.flatMap((s) => s.data);
   const usable = all.length > 1 && plotW > 0;
   const [lo0, hi0] = extent(all.map((p) => p.v));
@@ -488,6 +527,9 @@ export function LinesChart({ series, height = 260, format = (v) => `${v >= 0 ? '
   const y = (v: number) => padT + (1 - (v - lo) / (hi - lo || 1)) * plotH;
   const ticks = niceTicks(lo, hi, 4);
   const summary = `${label}: ${series.map((s) => `${s.label} ${s.data.length ? format(s.data[s.data.length - 1].v) : 'no data'}`).join(', ')}.`;
+  const hoverT = frac !== null && usable ? t0 + frac * (t1 - t0) : null;
+  const hoverX = hoverT !== null ? x(hoverT) : null;
+  const hoverPoints = hoverT !== null ? series.map((s) => ({ s, pt: nearestAt(s.data, hoverT) })) : null;
   return (
     <View style={{ gap: space.md }}>
       <View onLayout={onLayout} style={{ height }} accessible accessibilityRole="image" accessibilityLabel={summary}>
@@ -503,6 +545,10 @@ export function LinesChart({ series, height = 260, format = (v) => `${v >= 0 ? '
                   <Path key={s.label} d={linePath(s.data.map((p) => x(p.t)), s.data.map((p) => y(p.v)))} stroke={s.color} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
                 ) : null,
               )}
+              {hoverX !== null ? <Line x1={hoverX} x2={hoverX} y1={padT} y2={padT + plotH} stroke={t.palette.faint} strokeWidth={1} /> : null}
+              {hoverPoints?.map(({ s, pt }) =>
+                pt ? <Circle key={s.label} cx={x(pt.t)} cy={y(pt.v)} r={4} fill={t.palette.surface} stroke={s.color} strokeWidth={2} /> : null,
+              )}
             </Svg>
             {ticks.map((v, i) => (
               <Text key={i} style={{ position: 'absolute', right: 0, top: y(v) - 8, width: axisW - 6, textAlign: 'right', fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }} numberOfLines={1}>
@@ -516,17 +562,54 @@ export function LinesChart({ series, height = 260, format = (v) => `${v >= 0 ? '
                 </Text>
               ))}
             </View>
+            <View style={{ position: 'absolute', left: 0, top: 0, width: plotW, height: padT + plotH }} {...(handlers as object)} />
+            {hoverX !== null && hoverT !== null && hoverPoints ? (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: 4,
+                  left: Math.min(Math.max(0, hoverX + 10), Math.max(0, plotW - 176)),
+                  width: 170,
+                  paddingHorizontal: 10,
+                  paddingVertical: 8,
+                  borderRadius: 8,
+                  backgroundColor: t.palette.raised,
+                  borderWidth: 1,
+                  borderColor: t.palette.border,
+                  gap: 4,
+                }}
+              >
+                <Text style={{ fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }}>
+                  {fmtDay(hoverT)} {fmtHour(hoverT)}
+                </Text>
+                {hoverPoints.map(({ s, pt }) => (
+                  <View key={s.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: s.color }} />
+                    <Text style={{ fontFamily: font.sans, fontSize: 11.5, color: t.palette.fg2, flex: 1 }} numberOfLines={1}>
+                      {s.label}
+                    </Text>
+                    <Text style={{ fontFamily: font.mono, fontSize: 11.5, color: t.palette.fg, fontWeight: '500' }}>
+                      {pt ? format(pt.v) : '—'}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
           </>
         ) : null}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.lg }}>
-        {series.map((s) => (
-          <View key={s.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 14, height: 3, borderRadius: 2, backgroundColor: s.color }} />
-            <Text style={t.type.label}>{s.label}</Text>
-            <Text style={[t.type.figureMeta, { color: t.palette.fg }]}>{s.data.length ? format(s.data[s.data.length - 1].v) : '—'}</Text>
-          </View>
-        ))}
+        {series.map((s) => {
+          const shown = hoverT !== null ? nearestAt(s.data, hoverT) : s.data[s.data.length - 1];
+          return (
+            <View key={s.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 14, height: 3, borderRadius: 2, backgroundColor: s.color }} />
+              <Text style={t.type.label}>{s.label}</Text>
+              <Text style={[t.type.figureMeta, { color: t.palette.fg }]}>{shown ? format(shown.v) : '—'}</Text>
+            </View>
+          );
+        })}
       </View>
     </View>
   );
