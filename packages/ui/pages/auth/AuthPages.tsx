@@ -84,34 +84,15 @@ export function SignInPage() {
 
   return (
     <>
-      <AuthHeader title="Welcome back" description="Sign in to your Wake workspace." />
+      <AuthHeader title="Welcome back" description="Jump straight into a live workspace, or sign in with credentials." />
       {vm.notice ? <Callout tone="idle" title={vm.notice} /> : null}
       {vm.ignoredLink ? <Callout tone="warn" title="That link isn’t one we recognise" body="It was ignored. You’ll land on your dashboard instead." /> : null}
       {vm.pendingLink ? (
         <Callout tone="idle" icon="link" title="You’ll continue to your link after signing in" body={vm.pendingLink.text} action={{ label: 'Discard link', onPress: vm.cancelLink, variant: 'ghost', size: 'sm' }} />
       ) : null}
-      <SsoButtons
-        busy={vm.busy}
-        onChoose={(provider) => {
-          toast.show({ title: `Signed in with ${provider}`, body: 'Demo: single sign-on is simulated.' });
-          vm.choose(DEMO_PROFILE);
-        }}
-      />
-      <OrDivider label="or with email" />
-      <TextField label="Work email" {...email.bind} autoComplete="email" keyboardType="email-address" autoCapitalize="none" icon="mail" returnKeyType="next" />
-      <View style={{ gap: 6 }}>
-        <TextField label="Password" {...password.bind} secure autoComplete="current-password" onSubmitEditing={submit} returnKeyType="go" hint="Demo: any 8+ characters work." />
-        <View style={{ alignSelf: 'flex-end' }}>
-          <TextLink label="Forgot password?" href="/forgot-password" size={13} />
-        </View>
-      </View>
-      <Button label="Sign in" size="lg" full loading={vm.busy} onPress={submit} />
-      <Text style={[t.type.body, { textAlign: 'center', color: t.palette.muted }]}>
-        New to Wake? <TextLink label="Create an account" href="/sign-up" />
-      </Text>
-      <OrDivider label="or explore a demo profile" />
       <View style={{ gap: space.sm }}>
-        {vm.profiles.map((p) => (
+        <Text style={[t.type.section, { color: t.palette.accentText }]}>Instant demo access · real Hyperliquid data</Text>
+        {vm.profiles.map((p, idx) => (
           <Pressable
             key={p.id}
             onPress={() => vm.choose(p.id)}
@@ -123,21 +104,42 @@ export function SignInPage() {
               gap: space.md,
               padding: space.md,
               borderRadius: radius.md,
-              borderWidth: 1,
-              borderColor: hovered ? t.palette.brand : t.palette.border,
-              backgroundColor: t.palette.surface,
+              borderWidth: idx === 0 ? 1.5 : 1,
+              borderColor: hovered || idx === 0 ? t.palette.brand : t.palette.border,
+              backgroundColor: idx === 0 ? t.palette.accentTint : t.palette.surface,
               opacity: vm.busy ? 0.6 : 1,
             })}
           >
-            <Avatar name={p.name} size={34} />
-            <View style={{ flex: 1 }}>
-              <Text style={t.type.label}>{p.title}</Text>
-              <Text style={t.type.small}>Own watchlist, alert rules and inbox on this device</Text>
+            <Avatar name={p.name} size={36} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[t.type.label, { color: t.palette.fg, fontWeight: '600' }]}>{p.title}</Text>
+              <Text style={t.type.small}>
+                {idx === 0 ? 'Northwind Capital · Team plan · watchlists, alerts & live tape' : 'Isolated personal workspace stored on this device'}
+              </Text>
             </View>
-            <Icon name="chevronRight" size={18} color={t.palette.muted} />
+            <Icon name="arrowRight" size={18} color={idx === 0 ? t.palette.accentText : t.palette.muted} />
           </Pressable>
         ))}
       </View>
+      <OrDivider label="or sign in with email / SSO" />
+      <TextField label="Work email" {...email.bind} autoComplete="email" keyboardType="email-address" autoCapitalize="none" icon="mail" returnKeyType="next" />
+      <View style={{ gap: 6 }}>
+        <TextField label="Password" {...password.bind} secure autoComplete="current-password" onSubmitEditing={submit} returnKeyType="go" hint="Demo: any 8+ characters work." />
+        <View style={{ alignSelf: 'flex-end' }}>
+          <TextLink label="Forgot password?" href="/forgot-password" size={13} />
+        </View>
+      </View>
+      <Button label="Sign in" size="lg" full loading={vm.busy} onPress={submit} />
+      <SsoButtons
+        busy={vm.busy}
+        onChoose={(provider) => {
+          toast.show({ title: `Signed in with ${provider}`, body: 'Demo: single sign-on is simulated.' });
+          vm.choose(DEMO_PROFILE);
+        }}
+      />
+      <Text style={[t.type.body, { textAlign: 'center', color: t.palette.muted }]}>
+        New to Wake? <TextLink label="Create an account" href="/sign-up" />
+      </Text>
     </>
   );
 }
@@ -201,7 +203,12 @@ export function CheckEmailPage() {
   const params = useLocalSearchParams<{ email?: string; mode?: string }>();
   const reset = params.mode === 'reset';
   const [sentAt, setSentAt] = useState(() => Date.now());
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState(false);
   const wait = Math.max(0, 30 - Math.floor((now - sentAt) / 1000));
+  const demoCode = '482910';
+  const proceed = () => router.replace({ pathname: reset ? '/reset-password' : '/verify-email', params: { token: 'demo' } });
+
   return (
     <>
       <AuthHeader
@@ -209,17 +216,28 @@ export function CheckEmailPage() {
         title="Check your email"
         description={
           <>
-            We sent a {reset ? 'password reset' : 'verification'} link to <Text style={{ color: t.palette.fg, fontWeight: '600' }}>{params.email || 'your inbox'}</Text>. It expires in 30 minutes.
+            We sent a {reset ? 'password reset' : 'verification'} code and link to{' '}
+            <Text style={{ color: t.palette.fg, fontWeight: '600' }}>{params.email || 'your inbox'}</Text>. It expires in 30 minutes.
           </>
         }
       />
-      <Button
-        label={reset ? 'Open reset link (demo)' : 'Open verification link (demo)'}
-        icon="external"
-        size="lg"
-        full
-        onPress={() => router.replace({ pathname: reset ? '/reset-password' : '/verify-email', params: { token: 'demo' } })}
-      />
+      <Callout tone="idle" title={`Demo verification code: ${demoCode}`} body="Type it below or open the link directly — nothing is sent over the network." />
+      <View style={{ gap: space.sm }}>
+        <CodeInput
+          value={code}
+          error={codeError}
+          onChange={(v) => {
+            setCode(v);
+            setCodeError(false);
+            if (v.length === 6) {
+              if (v === demoCode) proceed();
+              else setCodeError(true);
+            }
+          }}
+        />
+        {codeError ? <Text style={[t.type.small, { color: t.palette.downText }]}>Enter the demo code shown above ({demoCode}).</Text> : null}
+      </View>
+      <Button label={reset ? 'Open reset link (demo)' : 'Open verification link (demo)'} icon="external" size="lg" full onPress={proceed} />
       <Button
         label={wait > 0 ? `Resend in ${wait}s` : 'Resend email'}
         variant="secondary"
