@@ -106,7 +106,7 @@ export default function CaseStudyPage() {
     <>
       <Container style={{ paddingTop: atLeast('md') ? 96 : 56, paddingBottom: 56, gap: space.xl }}>
         <Text style={[t.type.section, { color: t.palette.accentText }]}>Case study</Text>
-        <Text style={[t.type.display, { maxWidth: 940 }, !atLeast('md') && { fontSize: 38, lineHeight: 42, letterSpacing: -1.2 }]} accessibilityRole="header">
+        <Text style={[t.type.display, { maxWidth: 940 }, !atLeast('md') && { fontSize: 38, lineHeight: 42, letterSpacing: -0.8 }]} accessibilityRole="header">
           From a five-wallet take-home to a complete trading SaaS
         </Text>
         <Text style={[t.type.lead, { maxWidth: 720, fontSize: atLeast('md') ? 20 : 17, lineHeight: atLeast('md') ? 31 : 27 }]}>

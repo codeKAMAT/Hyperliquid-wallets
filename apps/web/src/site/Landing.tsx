@@ -70,8 +70,8 @@ function Hero() {
             <View style={[styles.pillDot, { backgroundColor: t.palette.up }]} />
             <Text style={[t.type.small, { color: t.palette.fg2 }]}>Live on Hyperliquid perps</Text>
           </View>
-          <Text style={[t.type.display, wide ? { fontSize: 68, lineHeight: 70, letterSpacing: -2.6 } : !atLeast('sm') && { fontSize: 42, lineHeight: 46, letterSpacing: -1.4 }]} accessibilityRole="header">
-            Follow the smart money <Text style={{ color: t.palette.accentText }}>as it moves.</Text>
+          <Text style={[t.type.display, wide ? { fontSize: 68, lineHeight: 72, letterSpacing: -1.4 } : !atLeast('sm') && { fontSize: 42, lineHeight: 46, letterSpacing: -0.8 }]} accessibilityRole="header">
+            Follow the smart money <Text style={t.type.headingAccent}>as it moves.</Text>
           </Text>
           <Text style={[t.type.lead, { fontSize: atLeast('md') ? 20 : 17, lineHeight: atLeast('md') ? 31 : 27 }]}>
             Wake streams every trade from the Hyperliquid wallets you follow, finds the traders worth following, and alerts your desk the moment size moves.

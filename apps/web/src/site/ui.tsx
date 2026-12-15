@@ -66,7 +66,7 @@ export function Section({
           <View style={{ gap: space.md, maxWidth: 720, alignSelf: center ? 'center' : 'flex-start' }}>
             {eyebrow ? <Text style={[t.type.section, { color: t.palette.accentText, textAlign: center ? 'center' : 'left' }]}>{eyebrow}</Text> : null}
             {title ? (
-              <Text style={[t.type.h1, atLeast('md') && { fontSize: 44, lineHeight: 50, letterSpacing: -1.6 }, { textAlign: center ? 'center' : 'left' }]} accessibilityRole="header">
+              <Text style={[t.type.h1, atLeast('md') && { fontSize: 44, lineHeight: 50, letterSpacing: -0.9 }, { textAlign: center ? 'center' : 'left' }]} accessibilityRole="header">
                 {title}
               </Text>
             ) : null}
@@ -87,7 +87,7 @@ export function PageHero({ eyebrow, title, lede, actions, children }: { eyebrow?
     <View style={{ paddingTop: atLeast('md') ? 96 : 56, paddingBottom: atLeast('md') ? 56 : 32 }}>
       <Container style={{ gap: space.lg }}>
         {eyebrow ? <Text style={[t.type.section, { color: t.palette.accentText }]}>{eyebrow}</Text> : null}
-        <Text style={[t.type.display, !atLeast('md') && { fontSize: 38, lineHeight: 42, letterSpacing: -1.2 }, { maxWidth: 880 }]} accessibilityRole="header">
+        <Text style={[t.type.display, !atLeast('md') && { fontSize: 38, lineHeight: 42, letterSpacing: -0.8 }, { maxWidth: 880 }]} accessibilityRole="header">
           {title}
         </Text>
         {lede ? <Text style={[t.type.lead, { maxWidth: 680, fontSize: atLeast('md') ? 20 : 17, lineHeight: atLeast('md') ? 30 : 26 }]}>{lede}</Text> : null}

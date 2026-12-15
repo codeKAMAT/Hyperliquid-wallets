@@ -270,7 +270,7 @@ export function BlogPostPage() {
             {fmtDate(post.date)} · {post.minutes} min read
           </Text>
         </View>
-        <Text style={[t.type.display, { fontSize: 44, lineHeight: 50, letterSpacing: -1.4 }]} accessibilityRole="header">
+        <Text style={[t.type.display, { fontSize: 44, lineHeight: 50, letterSpacing: -0.9 }]} accessibilityRole="header">
           {post.title}
         </Text>
         <Text style={[t.type.lead, { fontSize: 20, lineHeight: 30 }]}>{post.excerpt}</Text>
