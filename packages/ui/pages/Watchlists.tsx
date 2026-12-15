@@ -19,7 +19,7 @@ import { Spoken } from '../ds/VisuallyHidden';
 import { useTheme } from '../ThemeProvider';
 import { confirmDestructive } from '../confirm';
 import { Page, useNav } from './Page';
-import { Money, WalletIdentity, walletName } from './parts';
+import { Money, WalletIdentity, downloadCsv, walletName } from './parts';
 
 type PressState = { pressed: boolean; hovered?: boolean };
 
@@ -132,6 +132,7 @@ export function WatchlistDetail() {
   const accts = useAccountStates(list?.addresses ?? []);
   const [adding, setAdding] = useState(false);
   const [addr, setAddr] = useState('');
+  const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(list?.name ?? '');
 
@@ -141,7 +142,26 @@ export function WatchlistDetail() {
   const total = rows.reduce((s, r) => s + (r.acct?.accountValue ?? 0), 0);
   const upnl = rows.reduce((s, r) => s + (r.acct?.positions.reduce((x, p) => x + p.unrealizedPnl, 0) ?? 0), 0);
   const addValid = isAddress(addr.trim().toLowerCase());
-  const suggestions = LEADERBOARD.rows.filter((r) => !list.addresses.includes(r.address)).slice(0, 6);
+  const searchTerm = search.trim().toLowerCase();
+  const suggestions = LEADERBOARD.rows
+    .filter((r) => !list.addresses.includes(r.address) && (!searchTerm || r.address.includes(searchTerm) || leaderName(r).toLowerCase().includes(searchTerm)))
+    .slice(0, 8);
+
+  const exportCsv = () => {
+    const ok = downloadCsv(
+      `wake-watchlist-${list.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`,
+      ['wallet', 'address', 'equity_usd', 'unrealized_pnl_usd', 'open_positions', 'roi_30d'],
+      rows.map((r) => [
+        walletName(r.address, state.walletAliases),
+        r.address,
+        r.acct ? r.acct.accountValue.toFixed(2) : '',
+        r.acct ? r.acct.positions.reduce((s, p) => s + p.unrealizedPnl, 0).toFixed(2) : '',
+        r.acct ? r.acct.positions.length : '',
+        r.leader ? (r.leader.roi.month * 100).toFixed(2) + '%' : '',
+      ]),
+    );
+    toast.show({ title: ok ? `Exported ${rows.length} wallets` : 'Export is available on web' });
+  };
 
   return (
     <Page>
@@ -151,9 +171,13 @@ export function WatchlistDetail() {
         description={list.description || undefined}
         actions={
           list.live ? (
-            <Badge label="Mirrors the live desk (edit wallets.json)" tone="up" dot />
+            <>
+              <Button label="Export CSV" icon="download" variant="secondary" disabled={!rows.length} onPress={exportCsv} />
+              <Badge label="Live desk · WS" tone="up" dot />
+            </>
           ) : (
             <>
+              <Button label="Export CSV" icon="download" variant="secondary" disabled={!rows.length} onPress={exportCsv} />
               <Button label="Add wallet" icon="add" onPress={() => setAdding(true)} />
               <Menu
                 trigger={(open) => <Button label="More" icon="more" variant="secondary" iconOnly onPress={open} />}
@@ -208,7 +232,7 @@ export function WatchlistDetail() {
             onRowPress={(r) => nav.go(`/wallets/${r.address}`)}
             empty={<EmptyState compact icon="bookmark" title="No wallets yet" body="Add wallets from Discover, a wallet page, or by pasting an address." action={{ label: 'Add wallet', onPress: () => setAdding(true) }} />}
             columns={[
-              { key: 'w', header: 'Wallet', flex: 1.8, render: (r) => <WalletIdentity address={r.address} name={walletName(r.address)} size={28} /> },
+              { key: 'w', header: 'Wallet', flex: 1.8, render: (r) => <WalletIdentity address={r.address} size={28} /> },
               { key: 'v', header: 'Equity', align: 'right', render: (r) => <Cell mono strong>{r.acct ? `$${fmtCompact(r.acct.accountValue)}` : '—'}</Cell> },
               { key: 'u', header: 'uPnL', align: 'right', render: (r) => (r.acct ? <Money value={r.acct.positions.reduce((s, p) => s + p.unrealizedPnl, 0)} compact /> : <Cell muted>—</Cell>) },
               { key: 'p', header: 'Positions', align: 'right', hideBelow: 'md', render: (r) => <Cell mono>{r.acct ? r.acct.positions.length : '—'}</Cell> },
@@ -221,8 +245,9 @@ export function WatchlistDetail() {
                       header: '',
                       width: 44,
                       align: 'right' as const,
+                      interactive: true,
                       render: (r: (typeof rows)[number]) => (
-                        <Pressable onPress={() => (ws.toggleInWatchlist(list.id, r.address), toast.show({ title: 'Removed from list', body: walletName(r.address), action: { label: 'Undo', onPress: () => ws.toggleInWatchlist(list.id, r.address) } }))} accessibilityRole="button" accessibilityLabel={`Remove ${walletName(r.address)}`} hitSlop={8}>
+                        <Pressable onPress={() => (ws.toggleInWatchlist(list.id, r.address), toast.show({ title: 'Removed from list', body: walletName(r.address, state.walletAliases), action: { label: 'Undo', onPress: () => ws.toggleInWatchlist(list.id, r.address) } }))} accessibilityRole="button" accessibilityLabel={`Remove ${walletName(r.address, state.walletAliases)}`} hitSlop={8}>
                           <Icon name="close" size={16} color={t.palette.muted} />
                         </Pressable>
                       ),
@@ -253,13 +278,18 @@ export function WatchlistDetail() {
         }
       >
         <TextField label="Paste an address" value={addr} onChangeText={setAddr} mono placeholder="0x…" autoCapitalize="none" error={addr && !addValid ? 'Addresses are 0x followed by 40 hex characters.' : null} hint="Any Hyperliquid account works, not just leaderboard traders." />
-        <Text style={t.type.section}>Or pick from the leaderboard</Text>
-        {suggestions.map((r) => (
-          <View key={r.address} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <WalletIdentity address={r.address} name={leaderName(r)} size={28} sub={`#${r.rank} · 30d ${fmtPct(r.roi.month, { sign: true })}`} />
-            <Button label="Add" size="sm" variant="secondary" icon="add" onPress={() => (ws.toggleInWatchlist(list.id, r.address), toast.show({ title: 'Wallet added', body: leaderName(r) }))} />
-          </View>
-        ))}
+        <Text style={t.type.section}>Or search the 240 leaderboard traders</Text>
+        <TextField value={search} onChangeText={setSearch} placeholder="Search trader name or 0x prefix…" icon="search" autoCapitalize="none" />
+        {suggestions.length === 0 ? (
+          <Text style={t.type.small}>No matching traders outside this watchlist.</Text>
+        ) : (
+          suggestions.map((r) => (
+            <View key={r.address} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <WalletIdentity address={r.address} name={leaderName(r)} size={28} sub={`#${r.rank} · 30d ${fmtPct(r.roi.month, { sign: true })}`} />
+              <Button label="Add" size="sm" variant="secondary" icon="add" onPress={() => (ws.toggleInWatchlist(list.id, r.address), toast.show({ title: 'Wallet added', body: leaderName(r) }))} />
+            </View>
+          ))
+        )}
       </Dialog>
       <Dialog
         open={editing}

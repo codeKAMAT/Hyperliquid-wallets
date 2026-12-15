@@ -1,14 +1,17 @@
-import { fmtCompact, fmtPrice } from '@wallet-monitor/core/saas/format';
+import { fmtCompact, fmtPrice, shortAddr } from '@wallet-monitor/core/saas/format';
 import { type TapeFill, useLiveTape } from '@wallet-monitor/core/saas/live';
+import { useWorkspace } from '@wallet-monitor/core/saas/workspace';
 import { useNow } from '@wallet-monitor/core/state/hooks';
-import { formatAgo, formatTime } from '@wallet-monitor/core/shared/format';
+import { formatAgo, formatDateTime, formatTime } from '@wallet-monitor/core/shared/format';
 import React, { memo, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SideTag } from '../components';
 import { Badge } from '../ds/Badge';
 import { Button } from '../ds/Button';
 import { EmptyState } from '../ds/Feedback';
-import { PageHeader } from '../ds/Surface';
+import { TextField } from '../ds/Field';
+import { Dialog, useToast } from '../ds/Overlay';
+import { KeyValue, PageHeader } from '../ds/Surface';
 import { Pills } from '../ds/Tabs';
 import { Spoken } from '../ds/VisuallyHidden';
 import { EntranceFlash } from '../motion';
@@ -16,7 +19,7 @@ import { useBreakpoint } from '../responsive';
 import { makeStyles, useTheme } from '../ThemeProvider';
 import { radius, sideTint, space } from '../theme';
 import { FixedPage, useNav } from './Page';
-import { CoinGlyph } from './parts';
+import { CoinGlyph, CopyButton, Money, downloadCsv, walletName } from './parts';
 
 type PressState = { pressed: boolean; hovered?: boolean };
 type MinSize = '0' | '10000' | '100000' | '1000000';
@@ -29,34 +32,81 @@ export default function LiveTape() {
   const t = useTheme();
   const styles = useStyles();
   const nav = useNav();
+  const toast = useToast();
   const now = useNow();
+  const { state } = useWorkspace();
   const { fills, wallets } = useLiveTape(500);
   const [who, setWho] = useState<string>('all');
   const [side, setSide] = useState<'all' | 'B' | 'A'>('all');
   const [min, setMin] = useState<MinSize>('0');
+  const [coin, setCoin] = useState('');
   const [frozen, setFrozen] = useState<readonly TapeFill[] | null>(null);
+  const [inspect, setInspect] = useState<TapeFill | null>(null);
   const { atLeast } = useBreakpoint();
+  const compact = state.prefs.density === 'compact';
+
+  const topCoins = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const f of fills) counts.set(f.coin, (counts.get(f.coin) ?? 0) + 1);
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([c]) => c);
+  }, [fills]);
 
   const { shown, pending } = useMemo(() => {
-    const keep = (f: TapeFill) => (who === 'all' || f.address === who) && (side === 'all' || f.side === side) && f.usd >= Number(min);
+    const q = coin.trim().toUpperCase();
+    const keep = (f: TapeFill) =>
+      (who === 'all' || f.address === who) &&
+      (side === 'all' || f.side === side) &&
+      f.usd >= Number(min) &&
+      (!q || f.coin.toUpperCase().includes(q));
     const since = frozen?.[0]?.time ?? 0;
     return {
       shown: (frozen ?? fills).filter(keep),
       pending: frozen ? fills.filter((f) => f.time > since && keep(f)).length : 0,
     };
-  }, [frozen, fills, who, side, min]);
+  }, [frozen, fills, who, side, min, coin]);
   const buyUsd = shown.reduce((s, f) => s + (f.side === 'B' ? f.usd : 0), 0);
   const sellUsd = shown.reduce((s, f) => s + (f.side === 'A' ? f.usd : 0), 0);
+
+  const exportCsv = () => {
+    const ok = downloadCsv(
+      `wake-live-tape-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['time_utc', 'wallet', 'address', 'coin', 'side', 'size', 'price', 'notional_usd', 'direction', 'closed_pnl', 'fee', 'hash'],
+      shown.map((f) => [
+        new Date(f.time).toISOString(),
+        walletName(f.address, state.walletAliases),
+        f.address,
+        f.coin,
+        f.side === 'B' ? 'buy' : 'sell',
+        f.sz,
+        f.px,
+        f.usd.toFixed(2),
+        f.dir,
+        f.closedPnl,
+        f.fee,
+        f.hash,
+      ]),
+    );
+    toast.show({ title: ok ? `Exported ${shown.length} fills` : 'Export is available on web' });
+  };
 
   return (
     <FixedPage>
       <PageHeader
         title="Live tape"
-        description="Fills from the live desk as Hyperliquid reports them. Filter by wallet, side or size; pause to read without rows moving."
-        actions={<Button label={frozen ? `Resume${pending ? ` · ${pending} new` : ''}` : 'Pause'} icon={frozen ? 'play' : 'pause'} variant={frozen ? 'primary' : 'secondary'} onPress={() => setFrozen(frozen ? null : fills)} />}
+        description="Fills from the live desk as Hyperliquid reports them. Filter by wallet, market, side or size; click any row to inspect."
+        actions={
+          <>
+            <Button label="Export CSV" icon="download" variant="secondary" disabled={shown.length === 0} onPress={exportCsv} />
+            <Button label={frozen ? `Resume${pending ? ` · ${pending} new` : ''}` : 'Pause'} icon={frozen ? 'play' : 'pause'} variant={frozen ? 'primary' : 'secondary'} onPress={() => setFrozen(frozen ? null : fills)} />
+          </>
+        }
       />
       <View style={styles.filters}>
-        <Pills size="sm" options={[{ value: 'all', label: 'All wallets' }, ...wallets.map((w) => ({ value: w.address, label: w.label }))]} value={who} onChange={setWho} accessibilityLabel="Wallet" />
+        <TextField value={coin} onChangeText={setCoin} placeholder="Filter coin (e.g. BTC)" icon="search" autoCapitalize="characters" style={{ width: atLeast('sm') ? 190 : '100%' }} />
+        <Pills size="sm" scrollable options={[{ value: 'all', label: 'All wallets' }, ...wallets.map((w) => ({ value: w.address, label: walletName(w.address, state.walletAliases) }))]} value={who} onChange={setWho} accessibilityLabel="Wallet" />
         <Pills
           size="sm"
           options={[
@@ -81,6 +131,16 @@ export default function LiveTape() {
           accessibilityLabel="Minimum size"
         />
       </View>
+      {topCoins.length > 0 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: space.sm }}>
+          <Text style={t.type.small}>Active coins:</Text>
+          {topCoins.map((c) => {
+            const on = coin.trim().toUpperCase() === c;
+            return <Button key={c} label={c} size="sm" variant={on ? 'primary' : 'subtle'} onPress={() => setCoin(on ? '' : c)} />;
+          })}
+          {coin ? <Button label="Clear" size="sm" variant="ghost" onPress={() => setCoin('')} /> : null}
+        </View>
+      ) : null}
       <View style={styles.summary}>
         <Badge label={frozen ? 'Paused' : 'Streaming'} tone={frozen ? 'warn' : 'up'} dot />
         <Text style={t.type.meta}>
@@ -101,28 +161,96 @@ export default function LiveTape() {
         <FlatList
           data={shown}
           keyExtractor={(f) => `${f.address}${f.key}`}
-          renderItem={({ item }) => <TapeRow f={item} now={now} wide={atLeast('md')} onPress={() => nav.go(`/wallets/${item.address}`)} />}
+          renderItem={({ item }) => (
+            <TapeRow
+              f={item}
+              displayName={walletName(item.address, state.walletAliases)}
+              now={now}
+              wide={atLeast('md')}
+              compact={compact}
+              onPress={() => setInspect(item)}
+            />
+          )}
           initialNumToRender={30}
           windowSize={9}
           ListEmptyComponent={<EmptyState icon="bolt" title={fills.length ? 'No fills match these filters' : 'Waiting for the first fills…'} body={fills.length ? 'Loosen a filter to see more of the tape.' : 'The live desk loads recent history, then streams new trades as they happen.'} />}
         />
       </View>
+      <Dialog
+        open={!!inspect}
+        onClose={() => setInspect(null)}
+        title={inspect ? `${inspect.coin} ${inspect.side === 'B' ? 'Buy' : 'Sell'} · ${inspect.notionalText}` : ''}
+        description={inspect ? `${walletName(inspect.address, state.walletAliases)} · ${formatDateTime(inspect.time, now)}` : undefined}
+        footer={
+          inspect ? (
+            <>
+              <Button label="Close" variant="ghost" onPress={() => setInspect(null)} />
+              <Button
+                label={`${inspect.coin} market`}
+                variant="secondary"
+                icon="markets"
+                onPress={() => {
+                  const targetCoin = inspect.coin;
+                  setInspect(null);
+                  nav.go(`/markets/${encodeURIComponent(targetCoin)}`);
+                }}
+              />
+              <Button
+                label="Open wallet"
+                icon="wallet"
+                onPress={() => {
+                  const addr = inspect.address;
+                  setInspect(null);
+                  nav.go(`/wallets/${addr}`);
+                }}
+              />
+            </>
+          ) : null
+        }
+      >
+        {inspect ? (
+          <View style={{ gap: 4 }}>
+            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+              <SideTag side={inspect.side} />
+              {inspect.dir ? <Badge label={inspect.dir} /> : null}
+              {inspect.liquidation ? <Badge label="Liquidation" tone="down" /> : null}
+              {inspect.crossed ? <Badge label="Taker" tone="brand" /> : <Badge label="Maker" />}
+            </View>
+            <KeyValue label="Wallet" value={`${walletName(inspect.address, state.walletAliases)} (${shortAddr(inspect.address)})`} />
+            <KeyValue label="Size" value={`${inspect.sz} ${inspect.coin}`} mono />
+            <KeyValue label="Execution price" value={fmtPrice(Number(inspect.px))} mono />
+            <KeyValue label="Notional (size × price)" value={inspect.notionalText} mono />
+            {Number(inspect.closedPnl) !== 0 ? (
+              <KeyValue label="Closed PnL">
+                <Money value={Number(inspect.closedPnl)} size={13} strong />
+              </KeyValue>
+            ) : null}
+            {inspect.fee ? <KeyValue label="Fee" value={`${inspect.fee} ${inspect.feeToken || 'USDC'}`} mono /> : null}
+            <KeyValue label="Tx hash">
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Text style={t.type.figureMeta}>{shortAddr(inspect.hash, 8, 6)}</Text>
+                <CopyButton value={inspect.hash} what="Tx hash" label="" />
+              </View>
+            </KeyValue>
+          </View>
+        ) : null}
+      </Dialog>
     </FixedPage>
   );
 }
 
-const TapeRow = memo(function TapeRow({ f, now, wide, onPress }: { f: TapeFill; now: number; wide: boolean; onPress: () => void }) {
+const TapeRow = memo(function TapeRow({ f, displayName, now, wide, compact, onPress }: { f: TapeFill; displayName: string; now: number; wide: boolean; compact: boolean; onPress: () => void }) {
   const t = useTheme();
   const styles = useStyles();
   const fresh = now - f.time < 20_000;
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="link"
-      style={({ hovered }: PressState) => [styles.row, hovered && { backgroundColor: t.palette.board }]}
+      accessibilityRole="button"
+      style={({ hovered }: PressState) => [styles.row, compact && { height: 40 }, hovered && { backgroundColor: t.palette.board }]}
     >
       {fresh ? <EntranceFlash color={sideTint(t.palette, f.side)} /> : null}
-      <Spoken text={`${f.label} ${f.side === 'B' ? 'bought' : 'sold'} ${f.sz} ${f.coin} for ${f.notionalText} at ${formatTime(f.time)}`} style={styles.rowBody}>
+      <Spoken text={`${displayName} ${f.side === 'B' ? 'bought' : 'sold'} ${f.sz} ${f.coin} for ${f.notionalText} at ${formatTime(f.time)}`} style={styles.rowBody}>
         {wide ? (
           <>
             <Text style={[t.type.figureMeta, { width: 76 }]}>{formatTime(f.time)}</Text>
@@ -137,7 +265,7 @@ const TapeRow = memo(function TapeRow({ f, now, wide, onPress }: { f: TapeFill; 
               {f.liquidation ? <Badge label="Liq" tone="down" /> : null}
             </View>
             <Text style={[t.type.label, { flex: 1.2 }]} numberOfLines={1}>
-              {f.label}
+              {displayName}
             </Text>
             <Text style={[t.type.figureMeta, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>
               {f.sz} @ {fmtPrice(Number(f.px))}
@@ -149,7 +277,7 @@ const TapeRow = memo(function TapeRow({ f, now, wide, onPress }: { f: TapeFill; 
             <SideTag side={f.side} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={1}>
-                {f.coin} · {f.label}
+                {f.coin} · {displayName}
               </Text>
               <Text style={t.type.figureMeta}>
                 {f.sz} @ {fmtPrice(Number(f.px))}

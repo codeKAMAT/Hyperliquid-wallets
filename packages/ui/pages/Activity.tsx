@@ -5,7 +5,7 @@ import { useWorkspace } from '@wallet-monitor/core/saas/workspace';
 import { useNow } from '@wallet-monitor/core/state/hooks';
 import { formatAgo } from '@wallet-monitor/core/shared/format';
 import React, { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '../components';
 import { Badge } from '../ds/Badge';
 import { Button } from '../ds/Button';
@@ -18,6 +18,7 @@ import { Tabs } from '../ds/Tabs';
 import { VisuallyHidden } from '../ds/VisuallyHidden';
 import { useTheme } from '../ThemeProvider';
 import { Page, useNav } from './Page';
+import { downloadCsv, walletName } from './parts';
 
 type PressState = { pressed: boolean; hovered?: boolean };
 
@@ -95,17 +96,6 @@ export function Notifications() {
   );
 }
 
-function downloadText(name: string, text: string, mime = 'text/csv') {
-  if (Platform.OS !== 'web' || typeof document === 'undefined') return false;
-  const url = URL.createObjectURL(new Blob([text], { type: mime }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return true;
-}
-
 /** Scheduled reports and exports. "Export now" builds a real CSV from the live desk's fills. */
 export function Reports() {
   const t = useTheme();
@@ -121,11 +111,25 @@ export function Reports() {
   const [recipients, setRecipients] = useState(state.user.email);
 
   const exportNow = () => {
-    const head = 'time_utc,wallet,address,coin,side,size,price,notional_usd,direction,closed_pnl,fee,hash\n';
-    const body = fills.map((f) => [new Date(f.time).toISOString(), f.label, f.address, f.coin, f.side === 'B' ? 'buy' : 'sell', f.sz, f.px, f.usd.toFixed(2), f.dir, f.closedPnl, f.fee, f.hash].join(',')).join('\n');
+    const headers = ['time_utc', 'wallet', 'address', 'coin', 'side', 'size', 'price', 'notional_usd', 'direction', 'closed_pnl', 'fee', 'hash'];
+    const rows = fills.map((f) => [
+      new Date(f.time).toISOString(),
+      walletName(f.address, state.walletAliases),
+      f.address,
+      f.coin,
+      f.side === 'B' ? 'buy' : 'sell',
+      f.sz,
+      f.px,
+      f.usd.toFixed(2),
+      f.dir,
+      f.closedPnl,
+      f.fee,
+      f.hash,
+    ]);
     const file = `wake-live-desk-fills-${new Date().toISOString().slice(0, 10)}.csv`;
-    const ok = downloadText(file, head + body);
-    ws.recordExport({ name: 'Live desk — fills (loaded)', rows: fills.length, sizeKb: Math.max(1, Math.round((head.length + body.length) / 1024)), status: 'ready', format: 'csv' });
+    const ok = downloadCsv(file, headers, rows);
+    const estBytes = rows.reduce((s, r) => s + r.join(',').length + 1, 96);
+    ws.recordExport({ name: 'Live desk — fills (loaded)', rows: fills.length, sizeKb: Math.max(1, Math.round(estBytes / 1024)), status: 'ready', format: 'csv' });
     toast.show({ title: ok ? `Exported ${fills.length.toLocaleString()} fills` : 'Export recorded', body: ok ? file : 'Downloads are available in the web app.' });
   };
 
