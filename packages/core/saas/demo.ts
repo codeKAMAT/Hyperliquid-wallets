@@ -236,11 +236,14 @@ export interface Webhook {
 
 export function seedDeliveries(seed: number, now: number, count = 14): Delivery[] {
   const r = rng(seed);
+  // Gaps accumulate so the log reads newest first, like a real delivery history.
+  let at = now;
   return Array.from({ length: count }, (_, i) => {
     const fail = r() < 0.08;
+    if (i > 0) at -= Math.round(HOUR * (0.5 + r() * 3));
     return {
       id: `d${seed}-${i}`,
-      at: now - i * (HOUR * (0.5 + r() * 3)),
+      at,
       event: WEBHOOK_EVENTS[Math.floor(r() * 2)],
       status: fail ? (r() < 0.5 ? 500 : 408) : 200,
       ms: Math.round(60 + r() * 340),

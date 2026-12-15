@@ -147,7 +147,7 @@ export function WebhooksSettings() {
       {hook ? (
         <Card title="Recent deliveries" subtitle={hook.url} padded={false} action={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text style={t.type.small}>Secret</Text><Text style={t.type.figureMeta}>{hook.secretPrefix}••••</Text></View>}>
           <DataTable
-            rows={hook.deliveries}
+            rows={[...hook.deliveries].sort((a, b) => b.at - a.at)}
             keyOf={(d) => d.id}
             dense
             empty={<EmptyState compact icon="send" title="No deliveries yet" body="Send a test event to see one." />}
