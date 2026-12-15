@@ -102,7 +102,7 @@ export function AddressAvatar({ address, size = 32 }: { address: string; size?: 
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor={a} />
-          <Stop offset="1" stopColor={b === a ? '#10131a' : b} />
+          <Stop offset="1" stopColor={b === a ? '#1b1512' : b} />
         </LinearGradient>
       </Defs>
       <Rect x={0} y={0} width={32} height={32} rx={16} fill={`url(#${id})`} />

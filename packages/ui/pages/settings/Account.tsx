@@ -139,7 +139,7 @@ function FakeQr({ size = 148 }: { size?: number }) {
         const ly = y < 7 ? y : y - (n - 7);
         on = lx === 0 || ly === 0 || lx === 6 || ly === 6 || (lx >= 2 && lx <= 4 && ly >= 2 && ly <= 4);
       }
-      if (on) cells.push(<Rect key={`${x}-${y}`} x={x * cell} y={y * cell} width={cell} height={cell} fill="#0d1320" />);
+      if (on) cells.push(<Rect key={`${x}-${y}`} x={x * cell} y={y * cell} width={cell} height={cell} fill="#1d1916" />);
     }
   return (
     <View style={{ padding: 10, backgroundColor: '#ffffff', borderRadius: radius.md, alignSelf: 'flex-start', borderWidth: 1, borderColor: t.palette.border }} accessibilityLabel="QR code for your authenticator app">
