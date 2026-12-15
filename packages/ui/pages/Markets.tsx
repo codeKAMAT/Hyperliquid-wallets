@@ -1,14 +1,17 @@
 import { fmtCompact, fmtPct, fmtPrice } from '@wallet-monitor/core/saas/format';
 import type { Market } from '@wallet-monitor/core/saas/info';
 import { useMarkets } from '@wallet-monitor/core/saas/market';
+import { useWorkspace } from '@wallet-monitor/core/saas/workspace';
 import { useNow } from '@wallet-monitor/core/state/hooks';
 import { formatAgo } from '@wallet-monitor/core/shared/format';
 import React, { useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Icon } from '../components';
 import { Badge, Delta } from '../ds/Badge';
 import { Button } from '../ds/Button';
 import { EmptyState, SkeletonRows, Stat } from '../ds/Feedback';
 import { TextField } from '../ds/Field';
+import { useToast } from '../ds/Overlay';
 import { Card, Grid, PageHeader } from '../ds/Surface';
 import { Cell, DataTable, type SortState } from '../ds/Table';
 import { Pills } from '../ds/Tabs';
@@ -16,15 +19,17 @@ import { useTheme } from '../ThemeProvider';
 import { Page, useNav } from './Page';
 import { CoinGlyph, SourceNote } from './parts';
 
-type View_ = 'all' | 'gainers' | 'losers' | 'funding';
+type View_ = 'all' | 'pinned' | 'gainers' | 'losers' | 'funding';
 const PAGE = 40;
 
 /** Every listed perp with live price, 24h change, volume, open interest and funding. */
 export default function Markets() {
   const t = useTheme();
   const nav = useNav();
+  const toast = useToast();
   const now = useNow();
   const q = useMarkets();
+  const { state, ws } = useWorkspace();
   const [query, setQuery] = useState('');
   const [view, setView] = useState<View_>('all');
   const [sort, setSort] = useState<SortState>({ key: 'volume', dir: 'desc' });
@@ -33,6 +38,7 @@ export default function Markets() {
   const rows = useMemo(() => {
     const s = query.trim().toUpperCase();
     let list = (q.data ?? []).filter((m) => !s || m.coin.toUpperCase().includes(s));
+    if (view === 'pinned') list = list.filter((m) => state.favoriteMarkets.includes(m.coin));
     if (view === 'gainers') list = list.filter((m) => m.change24h > 0 && m.volume24h > 500_000);
     if (view === 'losers') list = list.filter((m) => m.change24h < 0 && m.volume24h > 500_000);
     const key: Record<string, (m: Market) => number> = {
@@ -44,8 +50,8 @@ export default function Markets() {
     };
     const k = view === 'gainers' || view === 'losers' ? 'change' : view === 'funding' ? 'funding' : sort.key;
     const f = key[k] ?? key.volume;
-    return list.sort((a, b) => (sort.dir === 'desc' || view !== 'all' ? f(b) - f(a) : f(a) - f(b)));
-  }, [q.data, query, view, sort]);
+    return list.sort((a, b) => (sort.dir === 'desc' || (view !== 'all' && view !== 'pinned') ? f(b) - f(a) : f(a) - f(b)));
+  }, [q.data, query, view, sort, state.favoriteMarkets]);
 
   const all = q.data ?? [];
   const vol = all.reduce((s, m) => s + m.volume24h, 0);
@@ -76,6 +82,7 @@ export default function Markets() {
           <Pills
             options={[
               { value: 'all', label: 'All' },
+              { value: 'pinned', label: `Pinned (${state.favoriteMarkets.length})` },
               { value: 'gainers', label: 'Gainers' },
               { value: 'losers', label: 'Losers' },
               { value: 'funding', label: 'Extreme funding' },
@@ -100,9 +107,9 @@ export default function Markets() {
             keyOf={(m) => m.coin}
             onRowPress={(m) => nav.go(`/markets/${encodeURIComponent(m.coin)}`)}
             rowLabel={(m) => `${m.coin}, ${fmtPrice(m.markPx)}, ${fmtPct(m.change24h, { sign: true })} in 24 hours`}
-            sort={view === 'all' ? sort : undefined}
+            sort={view === 'all' || view === 'pinned' ? sort : undefined}
             onSort={(key) => setSort((s) => ({ key, dir: s.key === key && s.dir === 'desc' ? 'asc' : 'desc' }))}
-            empty={<EmptyState compact icon="search" title="No markets match" body="Try a different ticker." />}
+            empty={<EmptyState compact icon="search" title="No markets match" body={view === 'pinned' ? 'Star any market to pin it here.' : 'Try a different ticker.'} />}
             columns={[
               {
                 key: 'coin',
@@ -136,6 +143,30 @@ export default function Markets() {
                     <Text style={t.type.figureMeta}>{fmtPct(m.funding * 24 * 365, { dp: 1, sign: true })}</Text>
                   </View>
                 ),
+              },
+              {
+                key: 'pin',
+                header: '',
+                width: 44,
+                align: 'right',
+                interactive: true,
+                render: (m) => {
+                  const pinned = state.favoriteMarkets.includes(m.coin);
+                  return (
+                    <Pressable
+                      onPress={() => {
+                        ws.toggleFavoriteMarket(m.coin);
+                        toast.show({ title: pinned ? `Unpinned ${m.coin}` : `Pinned ${m.coin}` });
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={pinned ? `Unpin ${m.coin}` : `Pin ${m.coin}`}
+                      hitSlop={8}
+                      style={{ padding: 4 }}
+                    >
+                      <Icon name={pinned ? 'starFill' : 'star'} size={16} color={pinned ? t.palette.gold : t.palette.faint} />
+                    </Pressable>
+                  );
+                },
               },
             ]}
           />

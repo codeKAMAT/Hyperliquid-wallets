@@ -1,4 +1,5 @@
 import { WALLETS } from '@wallet-monitor/core/domain/config';
+import type { Side } from '@wallet-monitor/core/domain/fills';
 import { parseThreshold } from '@wallet-monitor/core/domain/threshold';
 import { ALERT_KINDS } from '@wallet-monitor/core/saas/demo';
 import { fmtCompact, shortAddr } from '@wallet-monitor/core/saas/format';
@@ -7,6 +8,7 @@ import { useStore } from '@wallet-monitor/core/state/hooks';
 import { useSession } from '@wallet-monitor/core/state/SessionProvider';
 import { THRESHOLD_PRESETS, thresholdPreview } from '@wallet-monitor/core/viewmodels/presenters';
 import { useAlertsInboxViewModel } from '@wallet-monitor/core/viewmodels/useAlertsViewModel';
+import { useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SideTag } from '../components';
@@ -23,7 +25,7 @@ import { useTheme } from '../ThemeProvider';
 import { radius } from '../theme';
 import { Split } from './Dashboard';
 import { Page, useNav } from './Page';
-import { WalletIdentity } from './parts';
+import { WalletIdentity, walletName } from './parts';
 
 type PressState = { pressed: boolean; hovered?: boolean };
 
@@ -112,29 +114,43 @@ export function AlertRules() {
   const toast = useToast();
   const session = useSession();
   const alerts = useStore(session.alerts.state);
+  const { state } = useWorkspace();
   const active = WALLETS.filter((w) => alerts.rules[w.address]?.enabled).length;
   return (
     <Page>
-      <PageHeader title="Alert rules" description="Rules run on the live stream: any single fill at or above the threshold raises an alert. Changes apply immediately." actions={<Button label="New rule" icon="add" href={nav.href('/alerts/new')} />} />
-      <Card title={`Large-trade rules · ${active} of ${WALLETS.length} active`} padded={false}>
+      <PageHeader title="Alert rules" description="Rules run on the live stream: any matching fill raises an alert. Changes apply immediately." actions={<Button label="New rule" icon="add" href={nav.href('/alerts/new')} />} />
+      <Card title={`Live-desk rules · ${active} of ${WALLETS.length} active`} padded={false}>
         <DataTable
           rows={WALLETS.map((w) => ({ w, r: alerts.rules[w.address] }))}
           keyOf={(x) => x.w.address}
           columns={[
-            { key: 'w', header: 'Wallet', flex: 1.6, render: (x) => <WalletIdentity address={x.w.address} name={x.w.label} size={28} /> },
-            { key: 't', header: 'Trigger', flex: 1.4, render: (x) => <Cell mono strong={!!x.r}>{x.r ? `Fill ≥ $${Number(x.r.threshold).toLocaleString('en-US')}` : 'No rule'}</Cell> },
+            { key: 'w', header: 'Wallet', flex: 1.6, render: (x) => <WalletIdentity address={x.w.address} size={28} /> },
+            {
+              key: 't',
+              header: 'Trigger',
+              flex: 1.6,
+              render: (x) => {
+                const r = x.r;
+                if (!r) return <Cell>No rule</Cell>;
+                const base = r.kind === 'flip' ? (r.threshold !== '0' ? `Flip ≥ $${Number(r.threshold).toLocaleString('en-US')}` : 'Direction flip') : `Fill ≥ $${Number(r.threshold).toLocaleString('en-US')}`;
+                const qualifiers = [r.coin, r.side === 'B' ? 'Buys' : r.side === 'A' ? 'Sells' : null].filter(Boolean).join(' · ');
+                return <Cell mono strong>{qualifiers ? `${base} (${qualifiers})` : base}</Cell>;
+              },
+            },
             { key: 's', header: 'Status', hideBelow: 'sm', render: (x) => (x.r ? <Badge label={x.r.enabled ? 'Active' : 'Paused'} tone={x.r.enabled ? 'up' : 'neutral'} dot /> : <Badge label="Off" />) },
             {
               key: 'on',
               header: 'On',
               width: 60,
+              interactive: true,
               render: (x) =>
                 x.r ? (
                   <Switch
                     value={x.r.enabled}
+                    accessibilityLabel={`Toggle alert for ${walletName(x.w.address, state.walletAliases)}`}
                     onChange={(v) => {
-                      session.alerts.setRule(x.w.address, x.r!.threshold, v);
-                      toast.show({ title: v ? `Resumed ${x.w.label}` : `Paused ${x.w.label}` });
+                      session.alerts.setRule(x.w.address, x.r!.threshold, v, { kind: x.r!.kind, coin: x.r!.coin, side: x.r!.side });
+                      toast.show({ title: v ? `Resumed ${walletName(x.w.address, state.walletAliases)}` : `Paused ${walletName(x.w.address, state.walletAliases)}` });
                     }}
                   />
                 ) : null,
@@ -172,29 +188,48 @@ export function AlertBuilder() {
   const toast = useToast();
   const session = useSession();
   const { state } = useWorkspace();
+  const params = useLocalSearchParams<{ coin?: string; wallet?: string }>();
+  const initialCoin = typeof params.coin === 'string' ? decodeURIComponent(params.coin).toUpperCase().slice(0, 20) : '';
+  const initialWallet = typeof params.wallet === 'string' && WALLETS.some((w) => w.address === params.wallet?.toLowerCase()) ? [params.wallet.toLowerCase()] : WALLETS.slice(0, 2).map((w) => w.address);
+
   const [step, setStep] = useState(0);
-  const [kind, setKind] = useState<string>('trade-size');
-  const [wallets, setWallets] = useState<string[]>(WALLETS.slice(0, 2).map((w) => w.address));
+  const [kind, setKind] = useState<'trade-size' | 'flip'>('trade-size');
+  const [wallets, setWallets] = useState<string[]>(initialWallet);
   const [amount, setAmount] = useState('100,000');
+  const [coin, setCoin] = useState(initialCoin);
+  const [side, setSide] = useState<'all' | Side>('all');
   const [touched, setTouched] = useState(false);
   const [channels, setChannels] = useState<string[]>(['inapp', ...Object.values(state.channels).filter((c) => c.connected && c.id !== 'inapp').slice(0, 2).map((c) => c.id)]);
   const parsed = parseThreshold(amount);
+  const isFlip = kind === 'flip';
+  const flipAnySize = isFlip && (amount.trim() === '' || amount.trim() === '0');
+  const thresholdOk = flipAnySize || parsed.ok;
   const preview = thresholdPreview(parsed);
   const allChannels = state.channels;
   const connected = Object.values(allChannels).filter((c) => c.connected);
 
   const summary = useMemo(() => {
-    const names = WALLETS.filter((w) => wallets.includes(w.address)).map((w) => w.label);
+    const names = WALLETS.filter((w) => wallets.includes(w.address)).map((w) => walletName(w.address, state.walletAliases));
     const who = names.length === 0 ? 'no wallets yet' : names.length <= 2 ? names.join(' and ') : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
     const via = channels.map((c) => allChannels[c as keyof typeof allChannels]?.name ?? c).join(', ');
-    return `When ${who} make${names.length === 1 ? 's' : ''} a single trade worth ${parsed.ok ? `$${fmtCompact(Number(parsed.value))}` : '…'} or more, notify ${via || 'nobody'}.`;
-  }, [wallets, channels, parsed, allChannels]);
+    const coinText = coin.trim() ? ` ${coin.trim().toUpperCase()}` : '';
+    const sideText = side === 'B' ? ' buy' : side === 'A' ? ' sell' : '';
+    const action = isFlip
+      ? `flip position direction${coinText ? ` in${coinText}` : ''}${parsed.ok ? ` (≥ $${fmtCompact(Number(parsed.value))})` : ''}`
+      : `make${names.length === 1 ? 's' : ''} a single${coinText}${sideText} trade worth ${parsed.ok ? `$${fmtCompact(Number(parsed.value))}` : '…'} or more`;
+    return `When ${who} ${action}, notify ${via || 'nobody'}.`;
+  }, [wallets, channels, parsed, allChannels, coin, side, isFlip, state.walletAliases]);
 
-  const canNext = step === 1 ? wallets.length > 0 : step === 2 ? parsed.ok : step === 3 ? channels.length > 0 : true;
+  const canNext = step === 1 ? wallets.length > 0 : step === 2 ? thresholdOk : step === 3 ? channels.length > 0 : true;
   const save = () => {
-    if (!parsed.ok) return setStep(2);
+    if (!thresholdOk) return setStep(2);
     let ok = 0;
-    for (const a of wallets) if (session.alerts.setRule(a, amount, true).ok) ok++;
+    const filter = {
+      kind,
+      coin: coin.trim() || undefined,
+      side: side === 'all' ? undefined : side,
+    };
+    for (const a of wallets) if (session.alerts.setRule(a, flipAnySize ? '0' : amount, true, filter).ok) ok++;
     toast.show({ title: `Rule saved for ${ok} wallet${ok === 1 ? '' : 's'}`, body: summary });
     nav.replace('/alerts/rules');
   };
@@ -207,11 +242,11 @@ export function AlertBuilder() {
         <Card>
           <View style={{ gap: 16 }}>
             {step === 0 ? (
-              <RadioCards
+              <RadioCards<'trade-size' | 'flip'>
                 accessibilityLabel="Trigger"
                 value={kind}
                 onChange={setKind}
-                options={ALERT_KINDS.map((k) => ({ value: k.id, label: k.name, description: k.description, disabled: !k.live, badge: k.live ? 'Live' : 'Soon' }))}
+                options={ALERT_KINDS.map((k) => ({ value: k.id as 'trade-size' | 'flip', label: k.name, description: k.description, disabled: !k.live, badge: k.live ? 'Live' : 'Soon' }))}
               />
             ) : null}
             {step === 1 ? (
@@ -220,7 +255,7 @@ export function AlertBuilder() {
                 {WALLETS.map((w) => (
                   <Checkbox
                     key={w.address}
-                    label={w.label}
+                    label={walletName(w.address, state.walletAliases)}
                     description={`${shortAddr(w.address)}${session.alerts.state.get().rules[w.address] ? ' · replaces its current rule' : ''}`}
                     checked={wallets.includes(w.address)}
                     onChange={(v) => setWallets((cur) => (v ? [...cur, w.address] : cur.filter((x) => x !== w.address)))}
@@ -233,7 +268,33 @@ export function AlertBuilder() {
               </View>
             ) : null}
             {step === 2 ? (
-              <View style={{ gap: 12 }}>
+              <View style={{ gap: 14 }}>
+                <View style={{ gap: 8 }}>
+                  <Text style={t.type.label}>Market scope</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    <Button label="All markets" size="sm" variant={!coin.trim() ? 'primary' : 'secondary'} onPress={() => setCoin('')} />
+                    {['BTC', 'ETH', 'SOL', 'HYPE'].map((c) => (
+                      <Button key={c} label={c} size="sm" variant={coin.trim().toUpperCase() === c ? 'primary' : 'secondary'} onPress={() => setCoin(c)} />
+                    ))}
+                  </View>
+                  <TextField label="Or specific market ticker" value={coin} onChangeText={setCoin} placeholder="Leave blank for all markets (e.g. BTC)" autoCapitalize="characters" maxLength={20} />
+                </View>
+                {!isFlip ? (
+                  <View style={{ gap: 8 }}>
+                    <Text style={t.type.label}>Side</Text>
+                    <Pills
+                      size="sm"
+                      value={side}
+                      onChange={setSide}
+                      options={[
+                        { value: 'all', label: 'Any side' },
+                        { value: 'B', label: 'Buys only' },
+                        { value: 'A', label: 'Sells only' },
+                      ]}
+                      accessibilityLabel="Side filter"
+                    />
+                  </View>
+                ) : null}
                 <TextField
                   label="Minimum trade size (USD)"
                   value={amount}
@@ -242,16 +303,17 @@ export function AlertBuilder() {
                   keyboardType="decimal-pad"
                   mono
                   icon="target"
-                  error={touched && !parsed.ok ? parsed.error : null}
-                  hint="Notional = size × price of one fill."
+                  error={touched && !thresholdOk && !parsed.ok ? parsed.error : null}
+                  hint={isFlip ? 'Optional for direction flips — set 0 to alert on any flip.' : 'Notional = size × price of one fill.'}
                   autoFocus
                 />
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  {isFlip ? <Button label="Any size ($0)" size="sm" variant={amount === '0' ? 'primary' : 'secondary'} onPress={() => setAmount('0')} /> : null}
                   {THRESHOLD_PRESETS.map((p) => (
                     <Button key={p} label={`$${p}`} size="sm" variant={amount === p ? 'primary' : 'secondary'} onPress={() => setAmount(p)} />
                   ))}
                 </View>
-                {preview ? <Callout tone="ok" title="Looks good" body={preview} /> : null}
+                {preview ? <Callout tone="ok" title="Looks good" body={preview} /> : flipAnySize ? <Callout tone="ok" title="Looks good" body="Fires whenever a live fill reverses a net position (Long > Short or Short > Long)." /> : null}
               </View>
             ) : null}
             {step === 3 ? (
