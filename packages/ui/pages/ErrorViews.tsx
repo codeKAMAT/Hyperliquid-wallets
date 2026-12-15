@@ -75,8 +75,11 @@ export function RootErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return <ErrorPanel error={error} onRetry={() => void retry()} homeHref={paths.home} />;
 }
 
-/** 404 for any unmatched URL, offering both the marketing home and the app. */
-export function NotFoundPage() {
+/**
+ * 404 for any unmatched URL. Outside the app it offers the app and the marketing home; inside the
+ * app shell (`inApp`) the sidebar stays, so it offers the dashboard and the most common next stop.
+ */
+export function NotFoundPage({ inApp = false }: { inApp?: boolean }) {
   const t = useTheme();
   const paths = usePaths();
   return (
@@ -90,8 +93,17 @@ export function NotFoundPage() {
           The link may be old, or the address mistyped. Wallet links look like /app/wallets/0x… with a 40-character address.
         </Text>
         <View style={[styles.actions, { justifyContent: 'center' }]}>
-          <Button label="Open the app" iconRight="arrowRight" href={paths.home as never} />
-          <Button label="Home page" variant="secondary" href="/" />
+          {inApp ? (
+            <>
+              <Button label="Go to dashboard" iconRight="arrowRight" href={paths.home as never} />
+              <Button label="Browse markets" variant="secondary" href={paths.to('/markets') as never} />
+            </>
+          ) : (
+            <>
+              <Button label="Open the app" iconRight="arrowRight" href={paths.home as never} />
+              <Button label="Home page" variant="secondary" href="/" />
+            </>
+          )}
         </View>
       </View>
     </ScrollView>
