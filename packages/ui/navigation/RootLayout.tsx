@@ -51,7 +51,8 @@ export default function RootLayout() {
   );
 }
 
-function RootStack() {
+/** The phone apps' header-less stack (see PhoneRootLayout). */
+export function RootStack() {
   const t = useTheme();
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.palette.bg } }}>
