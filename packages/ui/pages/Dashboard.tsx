@@ -27,6 +27,11 @@ import { CoinGlyph, Money, SourceNote, WalletIdentity } from './parts';
 
 type PressState = { pressed: boolean; hovered?: boolean };
 
+const METRICS: readonly { value: 'pnl' | 'equity'; label: string }[] = [
+  { value: 'pnl', label: 'PnL' },
+  { value: 'equity', label: 'Equity' },
+];
+
 const RANGES: readonly { value: PortfolioWindow; label: string }[] = [
   { value: 'day', label: '24h' },
   { value: 'week', label: '7d' },
@@ -130,36 +135,53 @@ export default function Dashboard() {
   );
 }
 
+/**
+ * Performance per wallet. PnL is the default because account value moves with deposits and
+ * withdrawals: a transfer out reads as a crash on an equity chart, but not on a PnL chart.
+ */
 function EquityCard() {
+  const t = useTheme();
   const [who, setWho] = useState(WALLETS[0]?.address ?? '');
   const [range, setRange] = useState<PortfolioWindow>('week');
+  const [metric, setMetric] = useState<'pnl' | 'equity'>('pnl');
   const pf = usePortfolio(who);
   const series = pf.data?.[range];
-  const first = series?.equity[0]?.v ?? 0;
-  const last = series?.equity[series.equity.length - 1]?.v ?? 0;
-  const change = first ? last / first - 1 : 0;
+  const points = series?.[metric];
+  const first = points?.[0]?.v ?? 0;
+  const last = points?.[points.length - 1]?.v ?? 0;
+  const pnl = metric === 'pnl';
+  const windowLabel = RANGES.find((r) => r.value === range)?.label ?? '';
   return (
     <Card
-      title="Equity"
-      subtitle="Account value over time, per wallet"
+      title="Performance"
+      subtitle={pnl ? 'Trading PnL over the window, unaffected by deposits and withdrawals' : 'Account value, including deposits and withdrawals'}
       action={<Pills size="sm" options={RANGES} value={range} onChange={setRange} accessibilityLabel="Range" />}
       style={{ flex: 1 }}
     >
       <View style={{ gap: 14 }}>
-        <Pills size="sm" options={WALLETS.map((w) => ({ value: w.address, label: w.label }))} value={who} onChange={setWho} accessibilityLabel="Wallet" />
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-          {series ? <TextFigure value={fmtUsd(last, { compact: true })} /> : <Skeleton w={140} h={28} />}
-          {series ? <Delta value={change} /> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between' }}>
+          <Pills size="sm" options={WALLETS.map((w) => ({ value: w.address, label: w.label }))} value={who} onChange={setWho} accessibilityLabel="Wallet" />
+          <Pills size="sm" options={METRICS} value={metric} onChange={setMetric} accessibilityLabel="Metric" />
         </View>
-        {pf.error && !series ? <EmptyState compact icon="warning" title="Couldn’t load history" body={pf.error} action={{ label: 'Retry', onPress: pf.refetch }} /> : series && series.equity.length > 1 ? <AreaChart data={series.equity} label="Account value" timeFormat={range === 'day' ? 'hour' : 'day'} /> : <Skeleton h={220} r={12} />}
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+          {series ? <TextFigure value={fmtUsd(last, { compact: true, sign: pnl })} color={pnl ? (last > 0 ? t.palette.upText : last < 0 ? t.palette.downText : undefined) : undefined} /> : <Skeleton w={140} h={28} />}
+          {series ? pnl ? <Text style={t.type.meta}>over {windowLabel}</Text> : <Delta value={first ? last / first - 1 : 0} /> : null}
+        </View>
+        {pf.error && !series ? (
+          <EmptyState compact icon="warning" title="Couldn’t load history" body={pf.error} action={{ label: 'Retry', onPress: pf.refetch }} />
+        ) : points && points.length > 1 ? (
+          <AreaChart data={points} signed={pnl} label={pnl ? 'Trading PnL' : 'Account value'} timeFormat={range === 'day' ? 'hour' : 'day'} />
+        ) : (
+          <Skeleton h={220} r={12} />
+        )}
       </View>
     </Card>
   );
 }
 
-function TextFigure({ value }: { value: string }) {
+function TextFigure({ value, color }: { value: string; color?: string }) {
   const t = useTheme();
-  return <Text style={t.type.figureLarge}>{value}</Text>;
+  return <Text style={[t.type.figureLarge, color ? { color } : null]}>{value}</Text>;
 }
 
 function ExposureCard({ accounts, loading }: { accounts: Parameters<typeof aggregateExposure>[0]; loading: boolean }) {
