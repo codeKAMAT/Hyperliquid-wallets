@@ -1,3 +1,4 @@
+import { usePaths } from '@wallet-monitor/core/navigation/paths';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,9 +9,10 @@ import { useTheme } from '../ThemeProvider';
 export default function NotFound() {
   const t = useTheme();
   const router = useRouter();
+  const paths = usePaths();
   return (
     <SafeAreaView style={t.common.screen}>
-      <UnsupportedLink onBack={() => router.replace('/')} />
+      <UnsupportedLink onBack={() => router.replace(paths.home)} />
     </SafeAreaView>
   );
 }

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "HL Wallet Monitor",
+    "name": "Wake",
     "slug": "hl-wallet-monitor-web",
     "scheme": "walletdemo",
     "version": "1.0.0",
@@ -12,9 +12,9 @@
       "output": "single",
       "bundler": "metro",
       "favicon": "./public/icons/icon-192.png",
-      "name": "HL Wallet Monitor",
-      "shortName": "Wallets",
-      "description": "Live trades from the Hyperliquid wallets you follow, with large-trade alerts.",
+      "name": "Wake",
+      "shortName": "Wake",
+      "description": "Follow the smart money on Hyperliquid.",
       "themeColor": "#0b0908",
       "backgroundColor": "#0b0908"
     },
@@ -23,7 +23,8 @@
         "expo-router",
         {
           "asyncRoutes": {
-            "web": false
+            "web": true,
+            "default": false
           }
         }
       ],

@@ -47,3 +47,7 @@ apps/mobile/android
 .vercel
 
 .env*
+
+# Playwright
+playwright-report/
+test-results/

@@ -1,0 +1,616 @@
+import React, { useCallback, useId, useMemo, useState } from 'react';
+import { type LayoutChangeEvent, Platform, Text, View } from 'react-native';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { fmtCompact, fmtDay, fmtHour, fmtUsd } from '@wallet-monitor/core/saas/format';
+import { niceTicks } from '@wallet-monitor/core/saas/scale';
+import { useTheme } from '../ThemeProvider';
+import { font, space } from '../theme';
+
+/**
+ * Charts drawn with react-native-svg, so they render the same on web, iOS and Android. Each
+ * chart sizes itself to its container, uses the theme's buy/sell and series colours, offers a
+ * hover/drag readout, and carries a text summary for screen readers.
+ */
+
+export interface Point {
+  readonly t: number;
+  readonly v: number;
+}
+
+export function useLayoutWidth(initial = 0): [number, (e: LayoutChangeEvent) => void] {
+  const [w, setW] = useState(initial);
+  const onLayout = useCallback((e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width)), []);
+  return [w, onLayout];
+}
+
+function extent(values: readonly number[]): [number, number] {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const v of values) {
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  if (!Number.isFinite(lo)) return [0, 1];
+  if (lo === hi) return [lo - 1, hi + 1];
+  return [lo, hi];
+}
+
+function linePath(xs: readonly number[], ys: readonly number[]): string {
+  return xs.map((x, i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${ys[i].toFixed(1)}`).join(' ');
+}
+
+/** Tiny trend line for tables and KPI tiles. Colour follows the net direction. */
+export function Sparkline({ values, width = 96, height = 28, color, fill = true }: { values: readonly number[]; width?: number; height?: number; color?: string; fill?: boolean }) {
+  const t = useTheme();
+  const id = useId().replace(/:/g, '');
+  if (values.length < 2) return <View style={{ width, height }} />;
+  const [lo, hi] = extent(values);
+  const xs = values.map((_, i) => (i / (values.length - 1)) * width);
+  const ys = values.map((v) => height - 2 - ((v - lo) / (hi - lo)) * (height - 4));
+  const c = color ?? (values[values.length - 1] >= values[0] ? t.palette.up : t.palette.down);
+  const d = linePath(xs, ys);
+  return (
+    <Svg width={width} height={height} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {fill ? (
+        <>
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={c} stopOpacity={0.25} />
+              <Stop offset="1" stopColor={c} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Path d={`${d} L${width} ${height} L0 ${height} Z`} fill={`url(#${id})`} />
+        </>
+      ) : null}
+      <Path d={d} stroke={c} strokeWidth={1.6} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+type PointerLike = { nativeEvent: { locationX?: number; offsetX?: number } };
+
+/** Hover (web) and touch-drag (native) position along the x axis. */
+function useScrub(width: number, count: number) {
+  const [idx, setIdx] = useState<number | null>(null);
+  const toIdx = useCallback(
+    (x: number) => {
+      if (count < 1 || width <= 0) return null;
+      return Math.max(0, Math.min(count - 1, Math.round((x / width) * (count - 1))));
+    },
+    [count, width],
+  );
+  const xOf = (e: PointerLike) => e.nativeEvent.offsetX ?? e.nativeEvent.locationX ?? 0;
+  const handlers =
+    Platform.OS === 'web'
+      ? {
+          onPointerMove: (e: PointerLike) => setIdx(toIdx(xOf(e))),
+          onPointerLeave: () => setIdx(null),
+        }
+      : {
+          onStartShouldSetResponder: () => true,
+          onMoveShouldSetResponder: () => true,
+          onResponderGrant: (e: PointerLike) => setIdx(toIdx(xOf(e))),
+          onResponderMove: (e: PointerLike) => setIdx(toIdx(xOf(e))),
+          onResponderRelease: () => setIdx(null),
+          onResponderTerminate: () => setIdx(null),
+        };
+  return { idx, handlers };
+}
+
+/**
+ * Area/line chart for equity and cumulative PnL. Signed mode colours the area above zero green
+ * and below red, with a zero baseline. Y labels sit on the right, out of the data's way.
+ */
+export function AreaChart({
+  data,
+  height = 220,
+  signed,
+  color,
+  format = (v) => fmtUsd(v, { compact: true }),
+  timeFormat = 'day',
+  label,
+}: {
+  data: readonly Point[];
+  height?: number;
+  signed?: boolean;
+  color?: string;
+  format?: (v: number) => string;
+  timeFormat?: 'day' | 'hour';
+  label: string;
+}) {
+  const t = useTheme();
+  const id = useId().replace(/:/g, '');
+  const [width, onLayout] = useLayoutWidth();
+  const axisW = 56;
+  const plotW = Math.max(0, width - axisW);
+  const padT = 10;
+  const padB = 24;
+  const plotH = height - padT - padB;
+  const { idx, handlers } = useScrub(plotW, data.length);
+
+  const geo = useMemo(() => {
+    if (data.length < 2 || plotW <= 0) return null;
+    const vals = data.map((d) => d.v);
+    let [lo, hi] = extent(vals);
+    if (signed) {
+      lo = Math.min(lo, 0);
+      hi = Math.max(hi, 0);
+    }
+    const pad = (hi - lo) * 0.08;
+    lo -= pad;
+    hi += pad;
+    const t0 = data[0].t;
+    const t1 = data[data.length - 1].t;
+    const x = (tt: number) => ((tt - t0) / Math.max(1, t1 - t0)) * plotW;
+    const y = (v: number) => padT + (1 - (v - lo) / (hi - lo)) * plotH;
+    const xs = data.map((d) => x(d.t));
+    const ys = data.map((d) => y(d.v));
+    const ticks = niceTicks(lo, hi, 4);
+    return { xs, ys, y, ticks, zeroY: y(0), d: linePath(xs, ys) };
+  }, [data, plotW, plotH, signed]);
+
+  const last = data[data.length - 1];
+  const first = data[0];
+  const up = last && first ? last.v >= (signed ? 0 : first.v) : true;
+  const stroke = color ?? (signed ? (up ? t.palette.up : t.palette.down) : t.palette.brand);
+  const fmtT = (ms: number) => (timeFormat === 'hour' ? fmtHour(ms) : fmtDay(ms));
+  const summary = last && first ? `${label}: from ${format(first.v)} to ${format(last.v)} between ${fmtDay(first.t)} and ${fmtDay(last.t)}.` : `${label}: no data.`;
+  const hover = idx !== null && geo ? { x: geo.xs[idx], y: geo.ys[idx], p: data[idx] } : null;
+
+  return (
+    <View onLayout={onLayout} style={{ height }} accessible accessibilityRole="image" accessibilityLabel={summary}>
+      {geo ? (
+        <>
+          <Svg width={width} height={height}>
+            <Defs>
+              <LinearGradient id={`${id}a`} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={stroke} stopOpacity={0.28} />
+                <Stop offset="1" stopColor={stroke} stopOpacity={0.01} />
+              </LinearGradient>
+            </Defs>
+            {geo.ticks.map((v, i) => (
+              <G key={i}>
+                <Line x1={0} x2={plotW} y1={geo.y(v)} y2={geo.y(v)} stroke={t.palette.line} strokeWidth={1} />
+              </G>
+            ))}
+            {signed ? <Line x1={0} x2={plotW} y1={geo.zeroY} y2={geo.zeroY} stroke={t.palette.faint} strokeWidth={1} strokeDasharray="3 4" /> : null}
+            <Path d={`${geo.d} L${geo.xs[geo.xs.length - 1]} ${signed ? geo.zeroY : padT + plotH} L0 ${signed ? geo.zeroY : padT + plotH} Z`} fill={`url(#${id}a)`} />
+            <Path d={geo.d} stroke={stroke} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+            {hover ? (
+              <G>
+                <Line x1={hover.x} x2={hover.x} y1={padT} y2={padT + plotH} stroke={t.palette.faint} strokeWidth={1} />
+                <Circle cx={hover.x} cy={hover.y} r={4.5} fill={t.palette.surface} stroke={stroke} strokeWidth={2} />
+              </G>
+            ) : null}
+          </Svg>
+          {geo.ticks.map((v, i) => (
+            <Text key={i} style={{ position: 'absolute', right: 0, top: geo.y(v) - 8, width: axisW - 6, textAlign: 'right', fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }} numberOfLines={1}>
+              {format(v)}
+            </Text>
+          ))}
+          <View style={{ position: 'absolute', left: 0, right: axisW, bottom: 2, flexDirection: 'row', justifyContent: 'space-between' }} pointerEvents="none">
+            {[0, 0.5, 1].map((f) => {
+              const tt = data[0].t + (data[data.length - 1].t - data[0].t) * f;
+              return (
+                <Text key={f} style={{ fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }}>
+                  {fmtT(tt)}
+                </Text>
+              );
+            })}
+          </View>
+          <View style={{ position: 'absolute', left: 0, top: 0, width: plotW, height: padT + plotH }} {...(handlers as object)} />
+          {hover ? (
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 4,
+                left: Math.min(Math.max(0, hover.x - 70), plotW - 140),
+                width: 140,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 8,
+                backgroundColor: t.palette.raised,
+                borderWidth: 1,
+                borderColor: t.palette.border,
+              }}
+            >
+              <Text style={{ fontFamily: font.mono, fontSize: 13, color: t.palette.fg, fontWeight: '500' }}>{format(hover.p.v)}</Text>
+              <Text style={{ fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }}>
+                {fmtDay(hover.p.t)} {fmtHour(hover.p.t)}
+              </Text>
+            </View>
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+/** Signed bars (daily PnL, net flow) around a zero line. */
+export function BarChart({ data, height = 160, format = (v) => fmtUsd(v, { compact: true }), label }: { data: readonly Point[]; height?: number; format?: (v: number) => string; label: string }) {
+  const t = useTheme();
+  const [width, onLayout] = useLayoutWidth();
+  const { idx, handlers } = useScrub(width, data.length);
+  const padT = 8;
+  const padB = 20;
+  const plotH = height - padT - padB;
+  const vals = data.map((d) => d.v);
+  const lo = Math.min(0, ...vals);
+  const hi = Math.max(0, ...vals);
+  const span = hi - lo || 1;
+  const y = (v: number) => padT + (1 - (v - lo) / span) * plotH;
+  const slot = data.length ? width / data.length : 0;
+  const bw = Math.max(2, Math.min(24, slot * 0.7));
+  const total = vals.reduce((s, v) => s + v, 0);
+  const hover = idx !== null ? data[idx] : null;
+  return (
+    <View onLayout={onLayout} style={{ height }} accessible accessibilityRole="image" accessibilityLabel={`${label}: ${data.length} bars, total ${format(total)}.`}>
+      {width > 0 && data.length > 0 ? (
+        <>
+          <Svg width={width} height={height}>
+            <Line x1={0} x2={width} y1={y(0)} y2={y(0)} stroke={t.palette.border} strokeWidth={1} />
+            {data.map((d, i) => {
+              const top = Math.min(y(d.v), y(0));
+              const h = Math.max(1, Math.abs(y(d.v) - y(0)));
+              return <Rect key={d.t} x={i * slot + (slot - bw) / 2} y={top} width={bw} height={h} rx={Math.min(3, bw / 3)} fill={d.v >= 0 ? t.palette.up : t.palette.down} opacity={idx === null || idx === i ? 1 : 0.45} />;
+            })}
+          </Svg>
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', justifyContent: 'space-between' }} pointerEvents="none">
+            <Text style={{ fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }}>{fmtDay(data[0].t)}</Text>
+            <Text style={{ fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }}>{fmtDay(data[data.length - 1].t)}</Text>
+          </View>
+          <View style={{ position: 'absolute', left: 0, top: 0, right: 0, height: padT + plotH }} {...(handlers as object)} />
+          {hover ? (
+            <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: t.palette.raised }}>
+              <Text style={{ fontFamily: font.mono, fontSize: 12, color: hover.v >= 0 ? t.palette.upText : t.palette.downText }}>
+                {fmtDay(hover.t)} · {format(hover.v)}
+              </Text>
+            </View>
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+export interface Slice {
+  readonly label: string;
+  readonly value: number;
+  readonly color: string;
+}
+
+/** Composition ring (exposure by market) with the total in the middle and a legend beside it. */
+export function Donut({ slices, size = 160, thickness = 18, center, centerLabel, legend = true }: { slices: readonly Slice[]; size?: number; thickness?: number; center?: string; centerLabel?: string; legend?: boolean }) {
+  const t = useTheme();
+  const total = slices.reduce((s, x) => s + Math.max(0, x.value), 0) || 1;
+  const r = (size - thickness) / 2;
+  const c = 2 * Math.PI * r;
+  const arcs = slices.reduce<{ s: Slice; len: number; off: number }[]>((acc, s) => {
+    const prev = acc[acc.length - 1];
+    acc.push({ s, len: (Math.max(0, s.value) / total) * c, off: prev ? prev.off + prev.len : 0 });
+    return acc;
+  }, []);
+  const summary = slices.map((s) => `${s.label} ${Math.round((s.value / total) * 100)}%`).join(', ');
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xl, flexWrap: 'wrap' }} accessible accessibilityRole="image" accessibilityLabel={summary}>
+      <View style={{ width: size, height: size }}>
+        <Svg width={size} height={size}>
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.palette.board} strokeWidth={thickness} fill="none" />
+          <G rotation={-90} origin={`${size / 2}, ${size / 2}`}>
+            {arcs.map(({ s, len, off }) => (
+              <Circle key={s.label} cx={size / 2} cy={size / 2} r={r} stroke={s.color} strokeWidth={thickness} fill="none" strokeDasharray={`${Math.max(0, len - 2)} ${c}`} strokeDashoffset={-off} />
+            ))}
+          </G>
+        </Svg>
+        {center ? (
+          <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }} pointerEvents="none">
+            <Text style={{ fontFamily: font.mono, fontSize: 17, color: t.palette.fg, fontWeight: '500' }}>{center}</Text>
+            {centerLabel ? <Text style={t.type.small}>{centerLabel}</Text> : null}
+          </View>
+        ) : null}
+      </View>
+      {legend ? (
+        <View style={{ gap: 8, flex: 1, minWidth: 140 }}>
+          {slices.map((s) => (
+            <View key={s.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: s.color }} />
+              <Text style={[t.type.label, { flex: 1 }]} numberOfLines={1}>
+                {s.label}
+              </Text>
+              <Text style={t.type.figureMeta}>{Math.round((s.value / total) * 100)}%</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+export interface CandleDatum {
+  readonly t: number;
+  readonly o: number;
+  readonly h: number;
+  readonly l: number;
+  readonly c: number;
+  readonly v: number;
+}
+
+/** OHLC candles with a volume strip and a crosshair readout. */
+export function CandleChart({ candles, height = 340, format = (v) => fmtCompact(v), label }: { candles: readonly CandleDatum[]; height?: number; format?: (v: number) => string; label: string }) {
+  const t = useTheme();
+  const [width, onLayout] = useLayoutWidth();
+  const axisW = 64;
+  const plotW = Math.max(0, width - axisW);
+  const volH = 56;
+  const padT = 8;
+  const priceH = height - volH - 28 - padT;
+  const { idx, handlers } = useScrub(plotW, candles.length);
+  if (candles.length === 0) return <View onLayout={onLayout} style={{ height }} />;
+  const lo = Math.min(...candles.map((k) => k.l));
+  const hi = Math.max(...candles.map((k) => k.h));
+  const pad = (hi - lo) * 0.06 || 1;
+  const y = (v: number) => padT + (1 - (v - (lo - pad)) / (hi - lo + 2 * pad)) * priceH;
+  const vmax = Math.max(...candles.map((k) => k.v)) || 1;
+  const slot = plotW / candles.length;
+  const bw = Math.max(1.5, Math.min(12, slot * 0.68));
+  const ticks = niceTicks(lo - pad, hi + pad, 5);
+  const hover = idx !== null ? candles[idx] : candles[candles.length - 1];
+  const first = candles[0];
+  const last = candles[candles.length - 1];
+  return (
+    <View
+      onLayout={onLayout}
+      style={{ height }}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={`${label}: ${candles.length} candles. Opened at ${format(first.o)}, now ${format(last.c)}, high ${format(hi)}, low ${format(lo)}.`}
+    >
+      {width > 0 ? (
+        <>
+          <View style={{ flexDirection: 'row', gap: space.md, marginBottom: 4, flexWrap: 'wrap' }} pointerEvents="none">
+            {(['o', 'h', 'l', 'c'] as const).map((k) => (
+              <Text key={k} style={{ fontFamily: font.mono, fontSize: 11, color: t.palette.muted }}>
+                {k.toUpperCase()} <Text style={{ color: hover.c >= hover.o ? t.palette.upText : t.palette.downText }}>{format(hover[k])}</Text>
+              </Text>
+            ))}
+            <Text style={{ fontFamily: font.mono, fontSize: 11, color: t.palette.muted }}>
+              {fmtDay(hover.t)} {fmtHour(hover.t)}
+            </Text>
+          </View>
+          <Svg width={width} height={height - 20}>
+            {ticks.map((v, i) => (
+              <Line key={i} x1={0} x2={plotW} y1={y(v)} y2={y(v)} stroke={t.palette.line} strokeWidth={1} />
+            ))}
+            {candles.map((k, i) => {
+              const cx = i * slot + slot / 2;
+              const upC = k.c >= k.o;
+              const col = upC ? t.palette.up : t.palette.down;
+              const top = y(Math.max(k.o, k.c));
+              const bh = Math.max(1, Math.abs(y(k.o) - y(k.c)));
+              const vh = (k.v / vmax) * (volH - 6);
+              return (
+                <G key={k.t} opacity={idx === null || idx === i ? 1 : 0.55}>
+                  <Line x1={cx} x2={cx} y1={y(k.h)} y2={y(k.l)} stroke={col} strokeWidth={1} />
+                  <Rect x={cx - bw / 2} y={top} width={bw} height={bh} fill={col} rx={1} />
+                  <Rect x={cx - bw / 2} y={padT + priceH + 8 + (volH - 6 - vh)} width={bw} height={vh} fill={col} opacity={0.35} />
+                </G>
+              );
+            })}
+            {idx !== null ? <Line x1={idx * slot + slot / 2} x2={idx * slot + slot / 2} y1={padT} y2={padT + priceH + volH} stroke={t.palette.faint} strokeDasharray="3 3" /> : null}
+            <Line x1={0} x2={plotW} y1={y(last.c)} y2={y(last.c)} stroke={last.c >= first.o ? t.palette.up : t.palette.down} strokeDasharray="2 3" strokeWidth={1} />
+          </Svg>
+          {ticks.map((v, i) => (
+            <Text key={i} style={{ position: 'absolute', right: 0, top: 20 + y(v) - 8, width: axisW - 6, textAlign: 'right', fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }} numberOfLines={1}>
+              {format(v)}
+            </Text>
+          ))}
+          <View style={{ position: 'absolute', left: 0, top: 20, width: plotW, height: padT + priceH + volH }} {...(handlers as object)} />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Day-of-week × hour-of-day intensity grid (when a wallet trades). Cells use the brand colour
+ * at varying opacity; the busiest slot is spelled out for screen readers.
+ */
+export function Heatmap({ grid, label }: { grid: readonly (readonly number[])[]; label: string }) {
+  const t = useTheme();
+  const [width, onLayout] = useLayoutWidth();
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const labelW = 34;
+  const gap = 3;
+  const cell = width > 0 ? Math.max(6, (width - labelW - gap * 23) / 24) : 0;
+  let max = 0;
+  let best = { d: 0, h: 0 };
+  grid.forEach((row, d) =>
+    row.forEach((v, h) => {
+      if (v > max) {
+        max = v;
+        best = { d, h };
+      }
+    }),
+  );
+  return (
+    <View onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={`${label}. Busiest: ${days[best.d]} around ${String(best.h).padStart(2, '0')}:00.`}>
+      {cell > 0
+        ? grid.map((row, d) => (
+            <View key={d} style={{ flexDirection: 'row', alignItems: 'center', gap, marginBottom: gap }}>
+              <Text style={{ width: labelW - gap, fontFamily: font.mono, fontSize: 10, color: t.palette.muted }}>{days[d]}</Text>
+              {row.map((v, h) => (
+                <View key={h} style={{ width: cell, height: Math.min(cell, 18), borderRadius: 3, backgroundColor: v > 0 ? t.palette.brand : t.palette.board, opacity: v > 0 ? 0.18 + 0.82 * (v / (max || 1)) : 1 }} />
+              ))}
+            </View>
+          ))
+        : null}
+      {cell > 0 ? (
+        <View style={{ flexDirection: 'row', marginLeft: labelW, justifyContent: 'space-between' }}>
+          {['00', '06', '12', '18', '23'].map((h) => (
+            <Text key={h} style={{ fontFamily: font.mono, fontSize: 10, color: t.palette.muted }}>
+              {h}h
+            </Text>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+export interface LineSeries {
+  readonly label: string;
+  readonly color: string;
+  readonly data: readonly Point[];
+}
+
+/** Hover (web) and touch-drag (native) normalized position [0..1] along the x axis. */
+function useScrubFraction(width: number) {
+  const [frac, setFrac] = useState<number | null>(null);
+  const toFrac = useCallback(
+    (x: number) => (width <= 0 ? null : Math.max(0, Math.min(1, x / width))),
+    [width],
+  );
+  const xOf = (e: PointerLike) => e.nativeEvent.offsetX ?? e.nativeEvent.locationX ?? 0;
+  const handlers =
+    Platform.OS === 'web'
+      ? {
+          onPointerMove: (e: PointerLike) => setFrac(toFrac(xOf(e))),
+          onPointerLeave: () => setFrac(null),
+        }
+      : {
+          onStartShouldSetResponder: () => true,
+          onMoveShouldSetResponder: () => true,
+          onResponderGrant: (e: PointerLike) => setFrac(toFrac(xOf(e))),
+          onResponderMove: (e: PointerLike) => setFrac(toFrac(xOf(e))),
+          onResponderRelease: () => setFrac(null),
+          onResponderTerminate: () => setFrac(null),
+        };
+  return { frac, handlers };
+}
+
+function nearestAt(pts: readonly Point[], targetT: number): Point | null {
+  if (pts.length === 0) return null;
+  let lo = 0;
+  let hi = pts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (pts[mid].t < targetT) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo > 0 && Math.abs(pts[lo - 1].t - targetT) <= Math.abs(pts[lo].t - targetT)) return pts[lo - 1];
+  return pts[lo];
+}
+
+/**
+ * Several series on one time axis (compare wallets). Values are drawn as given, so callers
+ * normalise first (e.g. % change from the window start) when units differ.
+ */
+export function LinesChart({ series, height = 260, format = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`, label }: { series: readonly LineSeries[]; height?: number; format?: (v: number) => string; label: string }) {
+  const t = useTheme();
+  const [width, onLayout] = useLayoutWidth();
+  const axisW = 56;
+  const plotW = Math.max(0, width - axisW);
+  const padT = 10;
+  const padB = 24;
+  const plotH = height - padT - padB;
+  const { frac, handlers } = useScrubFraction(plotW);
+  const all = series.flatMap((s) => s.data);
+  const usable = all.length > 1 && plotW > 0;
+  const [lo0, hi0] = extent(all.map((p) => p.v));
+  const pad = (hi0 - lo0) * 0.08;
+  const lo = lo0 - pad;
+  const hi = hi0 + pad;
+  const t0 = usable ? Math.min(...all.map((p) => p.t)) : 0;
+  const t1 = usable ? Math.max(...all.map((p) => p.t)) : 1;
+  const x = (tt: number) => ((tt - t0) / Math.max(1, t1 - t0)) * plotW;
+  const y = (v: number) => padT + (1 - (v - lo) / (hi - lo || 1)) * plotH;
+  const ticks = niceTicks(lo, hi, 4);
+  const summary = `${label}: ${series.map((s) => `${s.label} ${s.data.length ? format(s.data[s.data.length - 1].v) : 'no data'}`).join(', ')}.`;
+  const hoverT = frac !== null && usable ? t0 + frac * (t1 - t0) : null;
+  const hoverX = hoverT !== null ? x(hoverT) : null;
+  const hoverPoints = hoverT !== null ? series.map((s) => ({ s, pt: nearestAt(s.data, hoverT) })) : null;
+  return (
+    <View style={{ gap: space.md }}>
+      <View onLayout={onLayout} style={{ height }} accessible accessibilityRole="image" accessibilityLabel={summary}>
+        {usable ? (
+          <>
+            <Svg width={width} height={height}>
+              {ticks.map((v, i) => (
+                <Line key={i} x1={0} x2={plotW} y1={y(v)} y2={y(v)} stroke={t.palette.line} strokeWidth={1} />
+              ))}
+              {lo < 0 && hi > 0 ? <Line x1={0} x2={plotW} y1={y(0)} y2={y(0)} stroke={t.palette.faint} strokeDasharray="3 4" /> : null}
+              {series.map((s) =>
+                s.data.length > 1 ? (
+                  <Path key={s.label} d={linePath(s.data.map((p) => x(p.t)), s.data.map((p) => y(p.v)))} stroke={s.color} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+                ) : null,
+              )}
+              {hoverX !== null ? <Line x1={hoverX} x2={hoverX} y1={padT} y2={padT + plotH} stroke={t.palette.faint} strokeWidth={1} /> : null}
+              {hoverPoints?.map(({ s, pt }) =>
+                pt ? <Circle key={s.label} cx={x(pt.t)} cy={y(pt.v)} r={4} fill={t.palette.surface} stroke={s.color} strokeWidth={2} /> : null,
+              )}
+            </Svg>
+            {ticks.map((v, i) => (
+              <Text key={i} style={{ position: 'absolute', right: 0, top: y(v) - 8, width: axisW - 6, textAlign: 'right', fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }} numberOfLines={1}>
+                {format(v)}
+              </Text>
+            ))}
+            <View style={{ position: 'absolute', left: 0, right: axisW, bottom: 2, flexDirection: 'row', justifyContent: 'space-between' }} pointerEvents="none">
+              {[0, 0.5, 1].map((f) => (
+                <Text key={f} style={{ fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }}>
+                  {fmtDay(t0 + (t1 - t0) * f)}
+                </Text>
+              ))}
+            </View>
+            <View style={{ position: 'absolute', left: 0, top: 0, width: plotW, height: padT + plotH }} {...(handlers as object)} />
+            {hoverX !== null && hoverT !== null && hoverPoints ? (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: 4,
+                  left: Math.min(Math.max(0, hoverX + 10), Math.max(0, plotW - 176)),
+                  width: 170,
+                  paddingHorizontal: 10,
+                  paddingVertical: 8,
+                  borderRadius: 8,
+                  backgroundColor: t.palette.raised,
+                  borderWidth: 1,
+                  borderColor: t.palette.border,
+                  gap: 4,
+                }}
+              >
+                <Text style={{ fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }}>
+                  {fmtDay(hoverT)} {fmtHour(hoverT)}
+                </Text>
+                {hoverPoints.map(({ s, pt }) => (
+                  <View key={s.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: s.color }} />
+                    <Text style={{ fontFamily: font.sans, fontSize: 11.5, color: t.palette.fg2, flex: 1 }} numberOfLines={1}>
+                      {s.label}
+                    </Text>
+                    <Text style={{ fontFamily: font.mono, fontSize: 11.5, color: t.palette.fg, fontWeight: '500' }}>
+                      {pt ? format(pt.v) : '—'}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </>
+        ) : null}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.lg }}>
+        {series.map((s) => {
+          const shown = hoverT !== null ? nearestAt(s.data, hoverT) : s.data[s.data.length - 1];
+          return (
+            <View key={s.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 14, height: 3, borderRadius: 2, backgroundColor: s.color }} />
+              <Text style={t.type.label}>{s.label}</Text>
+              <Text style={[t.type.figureMeta, { color: t.palette.fg }]}>{shown ? format(shown.v) : '—'}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}

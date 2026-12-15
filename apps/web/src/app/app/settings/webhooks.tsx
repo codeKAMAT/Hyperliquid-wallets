@@ -1,0 +1,1 @@
+export { WebhooksSettings as default } from '@wallet-monitor/ui/pages/settings/Developers';

@@ -7,13 +7,24 @@ import { parseThreshold } from '../../domain/threshold';
 import { DebouncedWriter, KV, safeJsonParse, storageKeys } from '../local/storage';
 import type { FillSource } from './walletRepository';
 
+export type AlertRuleKind = 'trade-size' | 'flip';
+
+export interface AlertRuleFilter {
+  readonly kind?: AlertRuleKind;
+  readonly coin?: string;
+  readonly side?: Side;
+}
+
 export interface AlertRule {
-  /** Canonical decimal string, validated by parseThreshold. */
+  /** Canonical decimal string, validated by parseThreshold ('0' allowed when kind === 'flip'). */
   readonly threshold: string;
   readonly enabled: boolean;
   /** Wall-clock ms when the rule was last switched on. Fills older than this never alert. */
   readonly enabledAt: number | null;
   readonly updatedAt: number;
+  readonly kind?: AlertRuleKind;
+  readonly coin?: string;
+  readonly side?: Side;
 }
 
 export interface AlertItem {
@@ -46,19 +57,32 @@ export function unreadCount(s: AlertsState): number {
   return n;
 }
 
+function cleanCoin(c: unknown): string | undefined {
+  if (typeof c !== 'string') return undefined;
+  const trimmed = c.trim().toUpperCase();
+  return /^[A-Z0-9@:/._-]{1,24}$/.test(trimmed) ? trimmed : undefined;
+}
+
 function parseRules(raw: unknown, wallets: readonly WalletConfig[]): Record<string, AlertRule> {
   const out: Record<string, AlertRule> = {};
   if (typeof raw !== 'object' || raw === null) return out;
   for (const w of wallets) {
     const r = (raw as Record<string, Partial<AlertRule>>)[w.address];
     if (!r || typeof r.threshold !== 'string') continue;
-    const t = parseThreshold(r.threshold);
-    if (!t.ok) continue;
+    const kind: AlertRuleKind | undefined = r.kind === 'flip' ? 'flip' : undefined;
+    const isZeroFlip = kind === 'flip' && r.threshold === '0';
+    const t = isZeroFlip ? null : parseThreshold(r.threshold);
+    if (!isZeroFlip && !t?.ok) continue;
+    const coin = cleanCoin(r.coin);
+    const side = r.side === 'B' || r.side === 'A' ? r.side : undefined;
     out[w.address] = {
-      threshold: t.value,
+      threshold: isZeroFlip ? '0' : t!.ok ? t!.value : '0',
       enabled: r.enabled === true,
       enabledAt: typeof r.enabledAt === 'number' && Number.isFinite(r.enabledAt) ? r.enabledAt : null,
       updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : 0,
+      ...(kind ? { kind } : null),
+      ...(coin ? { coin } : null),
+      ...(side ? { side } : null),
     };
   }
   return out;
@@ -148,16 +172,29 @@ export class AlertRepository {
     let cp = this.getCheckpoint(address);
     const before = cp;
     const rule = this.state.get().rules[address];
-    const threshold = rule?.enabled ? parseThreshold(rule.threshold) : null;
+    const isZeroFlip = rule?.kind === 'flip' && rule.threshold === '0';
+    const rawThreshold = rule?.enabled && !isZeroFlip ? parseThreshold(rule.threshold) : null;
+    const threshold = rawThreshold?.ok ? rawThreshold : null;
     const foreground = this.isForeground();
     const ascending = fills.length > 1 ? [...fills].sort((a, b) => a.time - b.time || a.tid - b.tid) : fills;
     const created: AlertItem[] = [];
     for (const f of ascending) {
       if (isProcessed(cp, f)) continue;
       cp = advance(cp, f);
-      if (source !== 'live' || !foreground || !rule?.enabled || !threshold?.ok) continue;
+      if (source !== 'live' || !foreground || !rule?.enabled) continue;
+      if (!isZeroFlip && !threshold) continue;
       if (rule.enabledAt === null || f.time < rule.enabledAt) continue;
-      if (cmp(f.notional, threshold.dec) < 0) continue;
+      if (rule.coin && f.coin.toUpperCase() !== rule.coin) continue;
+      if (rule.side && f.side !== rule.side) continue;
+      if (rule.kind === 'flip') {
+        const isFlip = f.dir === 'Long > Short' || f.dir === 'Short > Long';
+        if (!isFlip) continue;
+        if (threshold && cmp(f.notional, threshold.dec) < 0) continue;
+      } else {
+        if (!threshold || cmp(f.notional, threshold.dec) < 0) continue;
+      }
+      const baseThreshold = rule.kind === 'flip' ? (threshold ? `Flip ≥ ${formatUsd(threshold.dec)}` : 'Direction flip') : formatUsd(threshold!.dec);
+      const qualifiers = [rule.coin, rule.side === 'B' ? 'Buys' : rule.side === 'A' ? 'Sells' : null].filter(Boolean).join(' · ');
       created.push({
         id: `${address}:${f.key}`,
         address,
@@ -168,7 +205,7 @@ export class AlertRepository {
         sz: f.sz,
         dir: f.dir,
         notionalText: f.notionalText,
-        thresholdText: formatUsd(threshold.dec),
+        thresholdText: qualifiers ? `${baseThreshold} (${qualifiers})` : baseThreshold,
         fillTime: f.time,
         createdAt: this.now(),
         read: false,
@@ -189,20 +226,32 @@ export class AlertRepository {
     }
   }
 
-  setRule(address: string, thresholdInput: string, enabled: boolean): { ok: true } | { ok: false; error: string } {
+  setRule(address: string, thresholdInput: string, enabled: boolean, filter?: AlertRuleFilter): { ok: true } | { ok: false; error: string } {
     if (this.disposed) return { ok: false, error: 'Session ended.' };
     if (!this.wallets.some((w) => w.address === address)) return { ok: false, error: 'Unknown wallet.' };
-    const t = parseThreshold(thresholdInput);
-    if (!t.ok) return t;
+    const kind: AlertRuleKind | undefined = filter?.kind === 'flip' ? 'flip' : undefined;
+    const trimmed = thresholdInput.trim();
+    const isZeroFlip = kind === 'flip' && (trimmed === '' || trimmed === '0');
+    let canonical = '0';
+    if (!isZeroFlip) {
+      const t = parseThreshold(thresholdInput);
+      if (!t.ok) return t;
+      canonical = t.value;
+    }
+    const coin = cleanCoin(filter?.coin);
+    const side = filter?.side === 'B' || filter?.side === 'A' ? filter.side : undefined;
     const s = this.state.get();
     const prev = s.rules[address];
     const now = this.now();
     const rule: AlertRule = {
-      threshold: t.value,
+      threshold: canonical,
       enabled,
       // Re-arm only on a disabled->enabled transition, so history before activation never alerts.
       enabledAt: enabled ? (prev?.enabled && prev.enabledAt !== null ? prev.enabledAt : now) : null,
       updatedAt: now,
+      ...(kind ? { kind } : null),
+      ...(coin ? { coin } : null),
+      ...(side ? { side } : null),
     };
     const rules = { ...s.rules, [address]: rule };
     this.state.set({ ...s, rules });

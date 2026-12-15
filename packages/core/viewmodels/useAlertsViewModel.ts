@@ -1,7 +1,7 @@
 import { usePathname, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo } from 'react';
 import { unreadCount } from '../data/repositories/alertRepository';
-import { walletHref } from '../domain/links';
+import { usePaths } from '../navigation/paths';
 import { trimCents } from '../shared/format';
 import { useNow, useStore } from '../state/hooks';
 import { useSession } from '../state/SessionProvider';
@@ -20,6 +20,7 @@ export interface AlertsInboxViewModel {
 export function useAlertsInboxViewModel(): AlertsInboxViewModel {
   const session = useSession();
   const router = useRouter();
+  const paths = usePaths();
   const state = useStore(session.alerts.state);
   const now = useNow();
   const unread = unreadCount(state);
@@ -27,9 +28,9 @@ export function useAlertsInboxViewModel(): AlertsInboxViewModel {
   const open = useCallback(
     (row: AlertRowView) => {
       session.alerts.markRead(row.id);
-      router.push(walletHref(row.address));
+      router.push(paths.wallet(row.address));
     },
-    [router, session],
+    [paths, router, session],
   );
   return {
     title: unread > 0 ? `Alerts (${unread} unread)` : 'Alerts',
@@ -52,6 +53,7 @@ export interface AlertToastViewModel {
 
 /** The newest alert as an in-app banner; auto-hides after a few seconds. */
 export function useAlertToastViewModel(): AlertToastViewModel {
+  const paths = usePaths();
   const session = useSession();
   const router = useRouter();
   const pathname = usePathname();
@@ -69,8 +71,8 @@ export function useAlertToastViewModel(): AlertToastViewModel {
     session.toast.set(null);
     session.alerts.markRead(item.id);
     // Already looking at this wallet: just close the banner instead of stacking a second copy.
-    if (pathname !== walletHref(item.address)) router.push(walletHref(item.address));
-  }, [item, pathname, router, session]);
+    if (pathname !== paths.wallet(item.address)) router.push(paths.wallet(item.address));
+  }, [item, pathname, paths, router, session]);
 
   if (!item) return { toast: null, open, dismiss };
   const title = alertHeadline(item);

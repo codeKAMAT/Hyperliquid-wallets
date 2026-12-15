@@ -1,0 +1,140 @@
+import { Link, type Href } from 'expo-router';
+import React from 'react';
+import { ActivityIndicator, Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { PressableLink } from './PressableLink';
+import { Icon, type IconName } from '../components';
+import { useTheme } from '../ThemeProvider';
+import { font, radius } from '../theme';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'subtle';
+export type ButtonSize = 'sm' | 'md' | 'lg';
+
+export interface ButtonProps {
+  readonly label: string;
+  readonly onPress?: () => void;
+  /** Renders a real link (an <a> on web) instead of a button. */
+  readonly href?: Href;
+  readonly variant?: ButtonVariant;
+  readonly size?: ButtonSize;
+  readonly icon?: IconName;
+  readonly iconRight?: IconName;
+  readonly loading?: boolean;
+  readonly disabled?: boolean;
+  readonly full?: boolean;
+  /** Icon-only: the label becomes the accessible name. */
+  readonly iconOnly?: boolean;
+  readonly accessibilityHint?: string;
+  readonly style?: StyleProp<ViewStyle>;
+  readonly testID?: string;
+}
+
+const HEIGHT: Record<ButtonSize, number> = { sm: 32, md: 40, lg: 48 };
+const PAD: Record<ButtonSize, number> = { sm: 12, md: 16, lg: 22 };
+const TEXT: Record<ButtonSize, number> = { sm: 13, md: 14, lg: 16 };
+
+type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
+
+/**
+ * The one button. Variants: primary (one per view), secondary, ghost, subtle, danger. Sizes keep
+ * a 32/40/48 rhythm; on phones forms use lg so the target is at least 44pt (Fitts's law).
+ */
+export function Button({
+  label,
+  onPress,
+  href,
+  variant = 'primary',
+  size = 'md',
+  icon,
+  iconRight,
+  loading,
+  disabled,
+  full,
+  iconOnly,
+  accessibilityHint,
+  style,
+  testID,
+}: ButtonProps) {
+  const t = useTheme();
+  const p = t.palette;
+  const look = {
+    primary: { bg: p.brandSolid, hover: p.brandSolidHover, fg: p.onBrand, border: p.brandSolid },
+    secondary: { bg: p.surface, hover: p.board, fg: p.fg, border: p.border },
+    ghost: { bg: 'transparent', hover: p.board, fg: p.fg2, border: 'transparent' },
+    subtle: { bg: p.board, hover: p.raised, fg: p.fg, border: 'transparent' },
+    danger: { bg: p.downSolid, hover: p.downSolidHover, fg: '#ffffff', border: p.downSolid },
+  }[variant];
+  const off = disabled || loading;
+  const h = HEIGHT[size];
+
+  const styleFn = ({ pressed, hovered, focused }: PressState): StyleProp<ViewStyle> => [
+    styles.base,
+    {
+      height: h,
+      paddingHorizontal: iconOnly ? 0 : PAD[size],
+      width: iconOnly ? h : undefined,
+      backgroundColor: hovered && !off ? look.hover : look.bg,
+      borderColor: look.border,
+      opacity: off ? 0.5 : pressed ? 0.85 : 1,
+      alignSelf: full ? 'stretch' : 'flex-start',
+    },
+    focused && { outlineColor: p.brand, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: 2 },
+    style,
+  ];
+  const content = (
+    <>
+      {loading ? <ActivityIndicator size="small" color={look.fg} /> : icon ? <Icon name={icon} size={TEXT[size] + 3} color={look.fg} /> : null}
+      {iconOnly ? null : (
+        <Text style={[styles.text, { color: look.fg, fontSize: TEXT[size] }]} numberOfLines={1}>
+          {label}
+        </Text>
+      )}
+      {iconRight && !iconOnly ? <Icon name={iconRight} size={TEXT[size] + 2} color={look.fg} /> : null}
+    </>
+  );
+  const a11y = { accessibilityLabel: label, accessibilityHint, testID };
+
+  if (href && !off) {
+    return (
+      <PressableLink href={href} onPress={onPress} style={styleFn} {...a11y}>
+        {content}
+      </PressableLink>
+    );
+  }
+  return (
+    <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!loading }} style={styleFn} {...a11y}>
+      {content}
+    </Pressable>
+  );
+}
+
+/** Inline text link in body copy. */
+export function TextLink({ label, href, onPress, size = 14 }: { label: string; href?: Href; onPress?: () => void; size?: number }) {
+  const t = useTheme();
+  const text = (
+    <Text
+      onPress={href ? undefined : onPress}
+      accessibilityRole="link"
+      style={{ fontFamily: font.sans, fontSize: size, fontWeight: '500', color: t.palette.accentText }}
+    >
+      {label}
+    </Text>
+  );
+  if (!href) return text;
+  return (
+    <Link href={href} asChild>
+      {text}
+    </Link>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
+  text: { fontFamily: font.sans, fontWeight: '600', letterSpacing: -0.1 },
+});

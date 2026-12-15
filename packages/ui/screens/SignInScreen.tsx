@@ -20,7 +20,7 @@ export default function SignIn() {
   return (
     <SafeAreaView style={t.common.screen}>
       <ScrollView contentContainerStyle={styles.container}>
-        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={styles.mark}>
+        <View aria-hidden style={styles.mark}>
           <FlowStrip flow={BRAND_MARK} height={36} bar={6} gap={3} />
         </View>
         <View style={styles.eyebrowPill}>
@@ -28,7 +28,7 @@ export default function SignIn() {
           <Text style={t.type.section}>Hyperliquid perps · real time</Text>
         </View>
         <Text style={styles.title} accessibilityRole="header">
-          Hyperliquid wallets, <Text style={t.type.headingItalic}>live.</Text>
+          Hyperliquid wallets, <Text style={t.type.headingAccent}>live.</Text>
         </Text>
         <Text style={styles.subtitle}>Live trades from the wallets you follow, with an alert when one of them makes a big move.</Text>
         <SignInNotices vm={vm} />
@@ -58,7 +58,7 @@ const useStyles = makeStyles((t) => {
       borderColor: p.border,
     },
     eyebrowDot: { width: 6, height: 6, borderRadius: 3 },
-    title: { fontFamily: font.serif, fontSize: 38, lineHeight: 44, fontWeight: '400', color: p.fg, letterSpacing: -0.4 },
+    title: { fontFamily: font.sans, fontSize: 38, lineHeight: 44, fontWeight: '400', color: p.fg, letterSpacing: -0.4 },
     subtitle: { fontFamily: font.sans, fontSize: 16, lineHeight: 23, color: p.fg2 },
     section: { marginTop: space.md },
     note: { marginTop: space.xs, lineHeight: 17 },

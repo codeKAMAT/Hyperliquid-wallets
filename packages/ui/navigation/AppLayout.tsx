@@ -1,4 +1,5 @@
 import { sanitizeNextParam } from '@wallet-monitor/core/domain/links';
+import { usePaths } from '@wallet-monitor/core/navigation/paths';
 import { ActiveSessionContext, useAuth } from '@wallet-monitor/core/state/SessionProvider';
 import { Redirect, Stack, usePathname } from 'expo-router';
 import React from 'react';
@@ -18,16 +19,19 @@ export const unstable_settings = { anchor: 'index' };
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const { auth } = useAuth();
   const pathname = usePathname();
+  const paths = usePaths();
 
   if (auth.status === 'loading') return <CenterMessage loading title="Loading…" />;
 
   if (auth.status === 'signedOut') {
     const suppressed = !auth.carryLink;
-    const next = suppressed ? null : sanitizeNextParam(pathname);
-    // Any other link (bad wallet address, unsupported path) is dropped, and sign-in says so.
-    const ignored = !suppressed && !next && pathname !== '/';
+    const inApp = paths.strip(pathname);
+    const next = suppressed || inApp === null || inApp === '/' ? null : sanitizeNextParam(inApp);
+    // Any other in-app link (bad wallet address, unsupported path) is dropped, and sign-in says
+    // so. Guarded pages outside the app (web's /onboarding) just go to sign-in.
+    const ignored = !suppressed && inApp !== null && !next && inApp !== '/';
     const params: Record<string, string> = next ? { next } : ignored ? { ignored: '1' } : {};
-    return <Redirect href={{ pathname: '/sign-in', params }} />;
+    return <Redirect href={{ pathname: paths.signIn, params }} />;
   }
 
   const session = auth.session;
@@ -50,7 +54,7 @@ export function AppStack() {
         headerShadowVisible: false,
         headerStyle: { backgroundColor: t.palette.bg },
         headerTintColor: t.palette.fg,
-        headerTitleStyle: { color: t.palette.fg, fontFamily: font.serif, fontWeight: '400', fontSize: 22 },
+        headerTitleStyle: { color: t.palette.fg, fontFamily: font.sans, fontWeight: '400', fontSize: 22 },
         contentStyle: { backgroundColor: t.palette.bg },
       }}
     >

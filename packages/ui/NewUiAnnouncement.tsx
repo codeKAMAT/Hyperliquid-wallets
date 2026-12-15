@@ -12,7 +12,8 @@ type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
 
 /**
  * "A new UI is here": a one-time card pointing at Wake, the product this monitor grew into.
- * Bottom-right on the desktop web layout, along the bottom edge on phones and native. It stays
+ * Mounted only by the phone apps' root, which still run the v1 screens; Wake's web app never
+ * shows it. Bottom-right in a desktop layout, along the bottom edge on phones. It stays
  * until the user acts (a timed toast would vanish before anyone reads four features), and either
  * choice is remembered on the device. The alert banner moves up while it is on screen.
  */
@@ -105,7 +106,7 @@ const useStyles = makeStyles((t) => {
       borderWidth: 1,
       borderColor: p.border,
       borderTopWidth: 3,
-      borderTopColor: p.mocha,
+      borderTopColor: p.brand,
       padding: 16,
       gap: 10,
       shadowColor: p.shadow,
@@ -126,8 +127,8 @@ const useStyles = makeStyles((t) => {
     actions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginTop: 4 },
     secondary: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill },
     secondaryText: { fontFamily: font.sans, fontSize: 14, fontWeight: '500', color: p.fg2 },
-    primary: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: p.mocha },
-    primaryText: { fontFamily: font.sans, fontSize: 14, fontWeight: '600', color: p.onMocha },
-    focus: { outlineColor: p.mocha, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: 2 },
+    primary: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: p.brandSolid },
+    primaryText: { fontFamily: font.sans, fontSize: 14, fontWeight: '600', color: p.onBrand },
+    focus: { outlineColor: p.brand, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: 2 },
   };
 });

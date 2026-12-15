@@ -6,6 +6,14 @@
  * After a 429 we also impose a cooldown. The limiter is module-global, not per session,
  * because the server limit is per IP: switching profiles must not reset it.
  */
+export interface LimiterSnapshot {
+  readonly used: number;
+  readonly budget: number;
+  readonly remaining: number;
+  readonly cooldownRemainingMs: number;
+  readonly penalties: number;
+}
+
 export class WeightLimiter {
   private entries: { t: number; w: number }[] = [];
   private cooldownUntil = 0;
@@ -27,6 +35,17 @@ export class WeightLimiter {
   used(): number {
     this.prune();
     return this.entries.reduce((sum, e) => sum + e.w, 0);
+  }
+
+  snapshot(): LimiterSnapshot {
+    const used = this.used();
+    return {
+      used,
+      budget: this.budget,
+      remaining: Math.max(0, this.budget - used),
+      cooldownRemainingMs: Math.max(0, this.cooldownUntil - this.now()),
+      penalties: this.penalties,
+    };
   }
 
   /** Milliseconds until `weight` fits in the budget (0 = now). */

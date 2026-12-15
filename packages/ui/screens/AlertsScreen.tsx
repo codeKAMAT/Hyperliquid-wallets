@@ -142,7 +142,7 @@ const useStyles = makeStyles((t) => {
     },
     rowDesktop: { paddingHorizontal: space.xl, paddingVertical: 14, backgroundColor: p.surface, gap: space.md },
     dot: { width: 8, height: 8, borderRadius: 4, marginLeft: 6, marginRight: 4 },
-    dotUnread: { backgroundColor: p.mocha },
+    dotUnread: { backgroundColor: p.brand },
     sideBar: { width: 3, alignSelf: 'stretch', borderRadius: 2, marginRight: space.md },
     sideTagWrap: { marginRight: 2 },
     main: { flex: 1, minWidth: 0, gap: 2, marginRight: space.sm },

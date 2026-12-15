@@ -21,7 +21,8 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
-    "check": "turbo run typecheck lint test"
+    "check": "turbo run typecheck lint test",
+    "e2e": "npm run e2e -w @wallet-monitor/web"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
