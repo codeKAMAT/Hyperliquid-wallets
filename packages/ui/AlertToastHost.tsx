@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBottomInset } from '@wallet-monitor/core/viewmodels/bottomInset';
 import { useAlertToastViewModel } from '@wallet-monitor/core/viewmodels/useAlertsViewModel';
 import { Icon } from './components';
 import { makeStyles, useTheme } from './ThemeProvider';
@@ -15,9 +16,11 @@ export function AlertToastHost() {
   const styles = useStyles();
   const { toast, open, dismiss } = useAlertToastViewModel();
   const insets = useSafeAreaInsets();
+  // Sits above the new-UI announcement while that card shares the bottom edge.
+  const lift = useBottomInset();
   if (!toast) return null;
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + 12 }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + 12 + lift }]}>
       <View style={styles.toast}>
         <View style={styles.accent} />
         <Pressable onPress={open} style={styles.main} accessibilityRole="button" accessibilityLabel={toast.accessibilityLabel}>

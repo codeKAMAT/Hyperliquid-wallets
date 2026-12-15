@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '@wallet-monitor/core/state/SessionProvider';
 import { useAppFonts } from '../fonts';
+import { NewUiAnnouncement } from '../NewUiAnnouncement';
 import { ThemeProvider, useTheme } from '../ThemeProvider';
 
 export const unstable_settings = { anchor: '(app)' };
@@ -31,6 +32,8 @@ function ThemedApp() {
           <Stack.Screen name="sign-in" />
           <Stack.Screen name="+not-found" />
         </Stack>
+        {/* Above every screen, signed in or not: v1 visitors learn the new UI exists. */}
+        <NewUiAnnouncement />
       </SessionProvider>
     </SafeAreaProvider>
   );
