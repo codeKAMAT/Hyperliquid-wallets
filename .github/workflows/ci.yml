@@ -1,0 +1,52 @@
+name: CI
+
+# Every push and pull request runs the same gates a reviewer would: types, lint,
+# unit tests, then a production web build (the artifact Vercel would deploy).
+on:
+  push:
+    branches: [main, saas]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, lint, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx turbo run typecheck lint test
+
+  web-build:
+    name: Web production build
+    runs-on: ubuntu-latest
+    needs: check
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      - name: Report bundle size
+        run: |
+          echo "### Web bundle" >> "$GITHUB_STEP_SUMMARY"
+          du -h apps/web/dist/_expo/static/js/web/*.js | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+          retention-days: 7
