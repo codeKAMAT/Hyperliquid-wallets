@@ -1,5 +1,7 @@
-import type { AccountState, Position } from '../info';
-import { activityGrid, aggregateExposure, dailyDeltas, maxDrawdown, returnSeries } from '../live';
+import { parseFill } from '../../domain/fills';
+import { rawFill } from '../../testUtils/fixtures';
+import type { AccountState, Portfolio, Position } from '../info';
+import { activityGrid, aggregateExposure, aggregatePortfolioSeries, dailyDeltas, maxDrawdown, returnSeries, walletTradeStats } from '../live';
 
 const pos = (coin: string, size: number, value: number, upnl = 0): Position => ({
   coin, size, side: size > 0 ? 'long' : 'short', entryPx: 1, positionValue: value, unrealizedPnl: upnl, roe: 0,
@@ -51,5 +53,55 @@ describe('maxDrawdown and returnSeries', () => {
     const r = returnSeries([{ t: 1, v: 0 }, { t: 2, v: 200 }], [{ t: 1, v: 0 }, { t: 2, v: 50 }]);
     expect(r).toEqual([{ t: 1, v: 0 }, { t: 2, v: 25 }]);
     expect(returnSeries([], [{ t: 1, v: 1 }])).toEqual([]);
+  });
+});
+
+describe('aggregatePortfolioSeries', () => {
+  it('sums aligned and interpolated series across wallets', () => {
+    const empty = { equity: [], pnl: [], volume: 0 };
+    const portfolios: Record<string, Portfolio> = {
+      '0xa': {
+        day: empty,
+        month: empty,
+        allTime: empty,
+        week: { equity: [], pnl: [{ t: 0, v: 0 }, { t: 100, v: 100 }, { t: 200, v: 200 }], volume: 0 },
+      },
+      '0xb': {
+        day: empty,
+        month: empty,
+        allTime: empty,
+        week: { equity: [], pnl: [{ t: 0, v: 50 }, { t: 200, v: 250 }], volume: 0 },
+      },
+    };
+    const combined = aggregatePortfolioSeries(portfolios, ['0xa', '0xb'], 'week', 'pnl');
+    expect(combined).toEqual([
+      { t: 0, v: 50 },
+      { t: 100, v: 250 },
+      { t: 200, v: 450 },
+    ]);
+  });
+});
+
+describe('walletTradeStats', () => {
+  it('computes win rate, realized PnL, fees and directional volume', () => {
+    const make = (over: Partial<Record<string, unknown>>) => {
+      const r = parseFill(rawFill(over));
+      if (r.kind !== 'fill') throw new Error('bad fixture');
+      return r.fill;
+    };
+    const stats = walletTradeStats([
+      make({ px: '100', sz: '2', side: 'B', closedPnl: '50', fee: '1.5' }),
+      make({ px: '100', sz: '1', side: 'A', closedPnl: '-20', fee: '0.5' }),
+      make({ px: '50', sz: '4', side: 'B', closedPnl: '0', fee: '1.0' }),
+    ]);
+    expect(stats.totalFills).toBe(3);
+    expect(stats.volumeUsd).toBe(500);
+    expect(stats.buyVolumeUsd).toBe(400);
+    expect(stats.sellVolumeUsd).toBe(100);
+    expect(stats.realizedPnl).toBe(30);
+    expect(stats.feesPaid).toBe(3);
+    expect(stats.wins).toBe(1);
+    expect(stats.losses).toBe(1);
+    expect(stats.winRate).toBe(0.5);
   });
 });

@@ -3,7 +3,7 @@ import { WALLETS, type WalletConfig } from '../domain/config';
 import { toNumber } from '../domain/decimal';
 import { compareNewestFirst, type Fill } from '../domain/fills';
 import { useSession } from '../state/SessionProvider';
-import { type AccountState, type Portfolio, fetchAccountState, fetchPortfolio } from './info';
+import { type AccountState, type Portfolio, type PortfolioSeries, type PortfolioWindow, fetchAccountState, fetchPortfolio } from './info';
 import { useQuery } from './query';
 
 /**
@@ -153,4 +153,96 @@ export function returnSeries(equity: readonly { t: number; v: number }[], pnl: r
   const base = equity.find((p) => p.v > 0)?.v ?? 0;
   if (!base) return [];
   return pnl.map((p) => ({ t: p.t, v: (p.v / base) * 100 }));
+}
+
+function sampleSeriesAt(pts: readonly { t: number; v: number }[], t: number): number {
+  if (pts.length === 0) return 0;
+  if (t <= pts[0].t) return pts[0].v;
+  const last = pts[pts.length - 1];
+  if (t >= last.t) return last.v;
+  let lo = 0;
+  let hi = pts.length - 1;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (pts[mid].t <= t) lo = mid;
+    else hi = mid;
+  }
+  const a = pts[lo];
+  const b = pts[hi];
+  if (b.t === a.t) return a.v;
+  return a.v + ((t - a.t) / (b.t - a.t)) * (b.v - a.v);
+}
+
+/** Combine multiple wallets' portfolio series (equity or cumulative PnL) onto one aligned time grid. */
+export function aggregatePortfolioSeries(
+  portfolios: Readonly<Record<string, Portfolio | null | undefined>>,
+  addresses: readonly string[],
+  window: PortfolioWindow,
+  metric: keyof Pick<PortfolioSeries, 'pnl' | 'equity'>,
+): { t: number; v: number }[] {
+  const series = addresses
+    .map((a) => portfolios[a.toLowerCase()]?.[window]?.[metric] ?? [])
+    .filter((pts) => pts.length > 1);
+  if (series.length === 0) return [];
+  const grid = series.reduce((best, cur) => (cur.length > best.length ? cur : best), series[0]);
+  return grid.map((pt) => ({
+    t: pt.t,
+    v: series.reduce((sum, pts) => sum + sampleSeriesAt(pts, pt.t), 0),
+  }));
+}
+
+export interface WalletTradeStats {
+  readonly totalFills: number;
+  readonly volumeUsd: number;
+  readonly realizedPnl: number;
+  readonly feesPaid: number;
+  readonly closingFills: number;
+  readonly wins: number;
+  readonly losses: number;
+  readonly winRate: number | null;
+  readonly avgTradeUsd: number;
+  readonly buyVolumeUsd: number;
+  readonly sellVolumeUsd: number;
+}
+
+/** Summarize execution quality and realized performance across a wallet's fills. */
+export function walletTradeStats(fills: readonly Fill[]): WalletTradeStats {
+  let volumeUsd = 0;
+  let realizedPnl = 0;
+  let feesPaid = 0;
+  let closingFills = 0;
+  let wins = 0;
+  let losses = 0;
+  let buyVolumeUsd = 0;
+  let sellVolumeUsd = 0;
+  for (const f of fills) {
+    const usd = toNumber(f.notional);
+    if (Number.isFinite(usd)) {
+      volumeUsd += usd;
+      if (f.side === 'B') buyVolumeUsd += usd;
+      else sellVolumeUsd += usd;
+    }
+    const closed = Number(f.closedPnl);
+    if (Number.isFinite(closed) && closed !== 0) {
+      realizedPnl += closed;
+      closingFills++;
+      if (closed > 0) wins++;
+      else losses++;
+    }
+    const fee = Number(f.fee);
+    if (Number.isFinite(fee)) feesPaid += fee;
+  }
+  return {
+    totalFills: fills.length,
+    volumeUsd,
+    realizedPnl,
+    feesPaid,
+    closingFills,
+    wins,
+    losses,
+    winRate: closingFills > 0 ? wins / closingFills : null,
+    avgTradeUsd: fills.length > 0 ? volumeUsd / fills.length : 0,
+    buyVolumeUsd,
+    sellVolumeUsd,
+  };
 }

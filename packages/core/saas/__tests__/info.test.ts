@@ -1,4 +1,4 @@
-import { parseAccountState, parseCandles, parseMarkets, parsePortfolio } from '../info';
+import { parseAccountState, parseCandles, parseFundingHistory, parseL2Book, parseMarkets, parsePortfolio } from '../info';
 
 describe('parseAccountState', () => {
   const raw = {
@@ -86,5 +86,43 @@ describe('parseCandles', () => {
     ])!;
     expect(c.map((x) => x.t)).toEqual([1, 2]);
     expect(c[0]).toMatchObject({ v: 0, n: 0 });
+  });
+});
+
+describe('parseL2Book', () => {
+  it('parses bids/asks, cumulative notional, mid price and spread', () => {
+    const book = parseL2Book({
+      coin: 'BTC',
+      time: 1765800000000,
+      levels: [
+        [{ px: '100', sz: '2', n: 1 }, { px: '99', sz: '3', n: 2 }],
+        [{ px: '102', sz: '1.5', n: 1 }, { px: '104', sz: '2', n: 1 }],
+      ],
+    })!;
+    expect(book.coin).toBe('BTC');
+    expect(book.mid).toBe(101);
+    expect(book.spread).toBe(2);
+    expect(book.spreadPct).toBeCloseTo(2 / 101);
+    expect(book.bids[1].totalNotional).toBe(200 + 297);
+    expect(book.asks[1].totalNotional).toBe(153 + 208);
+  });
+
+  it('rejects invalid book payloads', () => {
+    expect(parseL2Book(null)).toBeNull();
+    expect(parseL2Book({ levels: [[]] })).toBeNull();
+  });
+});
+
+describe('parseFundingHistory', () => {
+  it('parses and sorts funding points chronologically', () => {
+    const f = parseFundingHistory([
+      { time: 200, fundingRate: '-0.0001', premium: '-0.0002' },
+      { time: 100, fundingRate: '0.0002', premium: '0.0003' },
+      { time: 'bad', fundingRate: '0.0001' },
+    ])!;
+    expect(f).toEqual([
+      { t: 100, rate: 0.0002, premium: 0.0003 },
+      { t: 200, rate: -0.0001, premium: -0.0002 },
+    ]);
   });
 });

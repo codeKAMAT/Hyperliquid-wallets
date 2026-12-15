@@ -3,10 +3,14 @@ import {
   type AccountState,
   type Candle,
   type CandleInterval,
+  type FundingPoint,
+  type L2Book,
   type Market,
   type Portfolio,
   fetchAccountState,
   fetchCandles,
+  fetchFundingHistory,
+  fetchL2Book,
   fetchMarkets,
   fetchPortfolio,
   fetchRecentFills,
@@ -62,4 +66,18 @@ export function usePortfolio(address: string | undefined) {
 /** The latest page of fills for a wallet that is not streamed live. */
 export function useRecentFills(address: string | undefined) {
   return useQuery(address ? `fills:${address.toLowerCase()}` : null, (s) => fetchRecentFills(address!, s), { staleMs: 60_000 });
+}
+
+/** Live top-of-book depth (bids/asks) for one perpetual contract. */
+export function useL2Book(coin: string | undefined) {
+  return useQuery<L2Book>(coin ? `l2book:${coin}` : null, (s) => fetchL2Book(coin!, s), { staleMs: 3_000, refreshMs: 4_000 });
+}
+
+/** Hourly funding rate history over the last 7 days for one market. */
+export function useFundingHistory(coin: string | undefined) {
+  return useQuery<FundingPoint[]>(
+    coin ? `funding:${coin}` : null,
+    (s) => fetchFundingHistory(coin!, Date.now() - 7 * 86_400_000, s),
+    { staleMs: 120_000 },
+  );
 }

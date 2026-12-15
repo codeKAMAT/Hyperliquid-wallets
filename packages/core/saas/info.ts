@@ -255,6 +255,82 @@ export function parseCandles(raw: unknown): Candle[] | null {
   return out.sort((a, b) => a.t - b.t);
 }
 
+// ------------------------------------------------------------------ order book (L2) & funding history
+
+export interface L2Level {
+  readonly px: number;
+  readonly sz: number;
+  readonly n: number;
+  readonly notional: number;
+  readonly totalNotional: number;
+}
+
+export interface L2Book {
+  readonly coin: string;
+  readonly time: number;
+  readonly bids: readonly L2Level[];
+  readonly asks: readonly L2Level[];
+  readonly mid: number;
+  readonly spread: number;
+  readonly spreadPct: number;
+}
+
+function parseBookSide(raw: unknown, limit = 12): L2Level[] {
+  if (!Array.isArray(raw)) return [];
+  const out: L2Level[] = [];
+  let cum = 0;
+  for (const row of raw) {
+    if (out.length >= limit) break;
+    if (!isObj(row)) continue;
+    const px = num(row.px);
+    const sz = num(row.sz);
+    const n = finite(row.n, 1);
+    if (!Number.isFinite(px) || !Number.isFinite(sz) || px <= 0 || sz <= 0) continue;
+    const notional = px * sz;
+    cum += notional;
+    out.push({ px, sz, n, notional, totalNotional: cum });
+  }
+  return out;
+}
+
+export function parseL2Book(raw: unknown): L2Book | null {
+  if (!isObj(raw) || !Array.isArray(raw.levels) || raw.levels.length < 2) return null;
+  const bids = parseBookSide(raw.levels[0]);
+  const asks = parseBookSide(raw.levels[1]);
+  const bestBid = bids[0]?.px ?? 0;
+  const bestAsk = asks[0]?.px ?? 0;
+  const mid = bestBid > 0 && bestAsk > 0 ? (bestBid + bestAsk) / 2 : bestBid || bestAsk;
+  const spread = bestBid > 0 && bestAsk > 0 ? Math.max(0, bestAsk - bestBid) : 0;
+  return {
+    coin: typeof raw.coin === 'string' ? raw.coin : '',
+    time: finite(raw.time, Date.now()),
+    bids,
+    asks,
+    mid,
+    spread,
+    spreadPct: mid > 0 ? spread / mid : 0,
+  };
+}
+
+export interface FundingPoint {
+  readonly t: number;
+  readonly rate: number;
+  readonly premium: number;
+}
+
+export function parseFundingHistory(raw: unknown): FundingPoint[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out: FundingPoint[] = [];
+  for (const row of raw) {
+    if (!isObj(row)) continue;
+    const t = num(row.time);
+    const rate = num(row.fundingRate);
+    if (!Number.isFinite(t) || !Number.isFinite(rate)) continue;
+    out.push({ t, rate, premium: finite(row.premium) });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
 // ------------------------------------------------------------------ requests
 
 export const fetchAccountState = (user: string, signal?: AbortSignal) =>
@@ -276,3 +352,9 @@ export function fetchCandles(coin: string, interval: CandleInterval, startTime: 
 /** One page (up to 2,000) of a wallet's most recent fills, for wallets outside the live set. */
 export const fetchRecentFills = (user: string, signal?: AbortSignal): Promise<readonly Fill[]> =>
   postInfo({ type: 'userFills', user, aggregateByTime: true }, (raw) => parseFillBatch(raw)?.fills ?? null, { weight: 40, signal });
+
+export const fetchL2Book = (coin: string, signal?: AbortSignal) =>
+  postInfo({ type: 'l2Book', coin }, parseL2Book, { weight: 2, signal });
+
+export const fetchFundingHistory = (coin: string, startTime: number, signal?: AbortSignal) =>
+  postInfo({ type: 'fundingHistory', coin, startTime }, parseFundingHistory, { weight: 20, signal });
