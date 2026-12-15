@@ -4,6 +4,7 @@ Live trade monitor for up to five Hyperliquid wallets on **web, iOS and Android*
 
 - **Live web app:** https://hyperliquid-wallets-black.vercel.app (desktop layout at ≥ 1024 px, the mobile screens on a phone, installable as an offline-capable PWA)
 - **Builds:** [Release v1.0.0](https://github.com/codeKAMAT/Hyperliquid-wallets/releases/tag/v1.0.0): Android APK (sideloadable release build) and an iOS Simulator build, with install steps
+- **New UI:** this monitor grew into [Wake](https://wake-hyperliquid.vercel.app), a full SaaS on the same live data (code on the [`saas` branch](https://github.com/codeKAMAT/Hyperliquid-wallets/tree/saas)). On web, iOS and Android this app announces it once, with a card that can be followed or dismissed ([desktop](docs/screenshots/web-new-ui-announcement.png), [phone](docs/screenshots/mobile-new-ui-announcement.png)).
 - **Data:** Hyperliquid's public API only (`POST /info` and the `userFills` WebSocket). No backend, simulated data, wallet connection or keys.
 
 ---
