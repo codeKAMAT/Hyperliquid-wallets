@@ -14,8 +14,6 @@
       "favicon": "./public/icons/icon-192.png",
       "name": "Wake",
       "shortName": "Wake",
-      "description": "Follow the smart money on Hyperliquid.",
-      "themeColor": "#0b0908",
       "backgroundColor": "#0b0908"
     },
     "plugins": [
