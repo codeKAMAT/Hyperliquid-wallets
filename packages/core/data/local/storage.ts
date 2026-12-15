@@ -38,6 +38,8 @@ export const storageKeys = {
   session: `${NS}:session`,
   /** Device-wide appearance choice (system / light / dark); not tied to a profile. */
   appearance: `${NS}:appearance`,
+  /** Device-wide: the "new UI" announcement was dismissed or followed. */
+  newUiAnnouncement: `${NS}:announce:wake`,
   rules: (profileId: string) => `${NS}:p:${profileId}:rules`,
   inbox: (profileId: string) => `${NS}:p:${profileId}:inbox`,
   checkpoint: (profileId: string, address: string) => `${NS}:p:${profileId}:cp:${address}`,
