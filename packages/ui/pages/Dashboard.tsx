@@ -13,6 +13,8 @@ import { Pressable, Text, View } from 'react-native';
 import { SideTag } from '../components';
 import { Delta } from '../ds/Badge';
 import { Button } from '../ds/Button';
+import { PressableLink } from '../ds/PressableLink';
+import { VisuallyHidden } from '../ds/VisuallyHidden';
 import { AreaChart, Donut } from '../ds/charts';
 import { EmptyState, Skeleton, SkeletonRows, Stat } from '../ds/Feedback';
 import { Card, Grid, PageHeader } from '../ds/Surface';
@@ -206,28 +208,30 @@ function ActivityCard() {
         </View>
       ) : (
         fills.slice(0, 8).map((f) => (
-          <Pressable
+          <PressableLink
             key={`${f.address}${f.key}`}
-            onPress={() => nav.go(`/wallets/${f.address}`)}
-            accessibilityRole="link"
-            accessibilityLabel={`${f.label} ${f.side === 'B' ? 'bought' : 'sold'} ${f.coin} ${f.notionalText}, ${formatAgo(f.time, now)}`}
-            style={({ hovered }: PressState) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: hovered ? t.palette.board : 'transparent' })}
+            href={nav.href(`/wallets/${f.address}`)}
+            style={({ hovered }: PressState) => ({ paddingHorizontal: 24, paddingVertical: 10, backgroundColor: hovered ? t.palette.board : 'transparent' })}
           >
-            <SideTag side={f.side} />
-            <CoinGlyph coin={f.coin} size={24} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={1}>
-                {f.coin} <Text style={t.type.meta}>· {f.label}</Text>
-              </Text>
-              <Text style={t.type.figureMeta} numberOfLines={1}>
-                {f.sz} @ {fmtPrice(Number(f.px))}
-              </Text>
+            {/* One spoken sentence instead of a run of cells; the visual row is hidden from AT. */}
+            <VisuallyHidden>{`${f.label} ${f.side === 'B' ? 'bought' : 'sold'} ${f.coin} ${f.notionalText}, ${formatAgo(f.time, now)}`}</VisuallyHidden>
+            <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <SideTag side={f.side} />
+              <CoinGlyph coin={f.coin} size={24} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={1}>
+                  {f.coin} <Text style={t.type.meta}>· {f.label}</Text>
+                </Text>
+                <Text style={t.type.figureMeta} numberOfLines={1}>
+                  {f.sz} @ {fmtPrice(Number(f.px))}
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={t.type.figure}>{f.notionalText}</Text>
+                <Text style={t.type.figureMeta}>{formatAgo(f.time, now)}</Text>
+              </View>
             </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={t.type.figure}>{f.notionalText}</Text>
-              <Text style={t.type.figureMeta}>{formatAgo(f.time, now)}</Text>
-            </View>
-          </Pressable>
+          </PressableLink>
         ))
       )}
     </Card>

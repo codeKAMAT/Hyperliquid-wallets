@@ -15,6 +15,7 @@ import { Dialog, useToast } from '../ds/Overlay';
 import { Card, PageHeader } from '../ds/Surface';
 import { Cell, DataTable } from '../ds/Table';
 import { Tabs } from '../ds/Tabs';
+import { VisuallyHidden } from '../ds/VisuallyHidden';
 import { useTheme } from '../ThemeProvider';
 import { Page, useNav } from './Page';
 
@@ -72,13 +73,13 @@ export function Notifications() {
                     if (n.href) nav.go(n.href);
                   }}
                   accessibilityRole="link"
-                  accessibilityLabel={`${read ? '' : 'Unread. '}${n.title}. ${n.body}`}
                   style={({ hovered }: PressState) => ({ flexDirection: 'row', gap: 14, paddingHorizontal: 24, paddingVertical: 14, backgroundColor: hovered ? t.palette.board : 'transparent' })}
                 >
                   <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: read ? t.palette.board : t.palette.accentTint }}>
                     <Icon name={KIND_ICON[n.kind]} size={17} color={read ? t.palette.muted : t.palette.accentText} />
                   </View>
                   <View style={{ flex: 1, gap: 3 }}>
+                    {read ? null : <VisuallyHidden>Unread. </VisuallyHidden>}
                     <Text style={[t.type.label, { color: t.palette.fg, fontWeight: read ? '500' : '700' }]}>{n.title}</Text>
                     <Text style={t.type.meta}>{n.body}</Text>
                   </View>
@@ -148,7 +149,7 @@ export function Reports() {
             { key: 'n', header: 'Report', flex: 1.6, render: (r) => <View><Cell strong>{r.name}</Cell><Text style={t.type.small}>{state.watchlists.find((w) => w.id === r.watchlistId)?.name ?? 'Deleted list'} · {r.recipients.join(', ')}</Text></View> },
             { key: 'c', header: 'Cadence', hideBelow: 'sm', render: (r) => <Badge label={`${r.cadence} · ${r.format.toUpperCase()}`} /> },
             { key: 'x', header: 'Next run', hideBelow: 'md', render: (r) => <Cell mono muted>{r.enabled ? fmtDay(r.nextRun, now) : 'Paused'}</Cell> },
-            { key: 'o', header: 'On', width: 60, render: (r) => <Switch value={r.enabled} onChange={() => ws.toggleSchedule(r.id)} /> },
+            { key: 'o', header: 'On', width: 60, interactive: true, render: (r) => <Switch value={r.enabled} onChange={() => ws.toggleSchedule(r.id)} accessibilityLabel={`Send ${r.name}`} /> },
           ]}
         />
       </Card>

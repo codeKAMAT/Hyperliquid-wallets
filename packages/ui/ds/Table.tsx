@@ -4,6 +4,7 @@ import { Icon } from '../components';
 import { makeStyles, useTheme } from '../ThemeProvider';
 import { type Breakpoint, useBreakpoint } from '../responsive';
 import { font, space } from '../theme';
+import { VisuallyHidden } from './VisuallyHidden';
 
 type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
 
@@ -17,6 +18,12 @@ export interface Column<T> {
   /** Hide the column below this breakpoint (progressive disclosure on phones). */
   readonly hideBelow?: Breakpoint;
   readonly sortable?: boolean;
+  /**
+   * The cell holds its own control (button, switch, menu). In a pressable row it renders beside
+   * the row's press target rather than inside it, so controls are never nested inside a button.
+   * Put interactive columns last.
+   */
+  readonly interactive?: boolean;
   readonly render: (row: T, index: number) => React.ReactNode;
 }
 
@@ -65,8 +72,10 @@ export function DataTable<T>({
     alignItems: c.align === 'right' ? 'flex-end' : c.align === 'center' ? 'center' : 'flex-start',
   });
   const shown = maxRows ? rows.slice(0, maxRows) : rows;
+  const dataCols = visible.filter((c) => !c.interactive);
+  const actionCols = visible.filter((c) => c.interactive);
   return (
-    <View accessibilityRole="list">
+    <View>
       <View style={styles.head}>
         {visible.map((c) => {
           const active = sort?.key === c.key;
@@ -92,29 +101,48 @@ export function DataTable<T>({
       {shown.length === 0 ? (
         <View style={{ padding: space.xl }}>{empty}</View>
       ) : (
-        shown.map((row, i) => {
-          const inner = visible.map((c) => (
-            <View key={c.key} style={cell(c)}>
-              {c.render(row, i)}
-            </View>
-          ));
-          const rowStyle = [styles.row, dense && { minHeight: 40, paddingVertical: 6 }, i === shown.length - 1 && { borderBottomWidth: 0 }];
-          return onRowPress ? (
-            <Pressable
-              key={keyOf(row)}
-              onPress={() => onRowPress(row)}
-              accessibilityRole="button"
-              accessibilityLabel={rowLabel?.(row)}
-              style={({ hovered, focused }: PressState) => [rowStyle, hovered && { backgroundColor: t.palette.board }, focused && styles.focus]}
-            >
-              {inner}
-            </Pressable>
-          ) : (
-            <View key={keyOf(row)} style={rowStyle}>
-              {inner}
-            </View>
-          );
-        })
+        <View role="list">
+          {shown.map((row, i) => {
+            // A pressable row with a rowLabel speaks that one sentence; its data cells are hidden from AT.
+            const spoken = !!onRowPress && !!rowLabel;
+            const cellsOf = (cols: readonly Column<T>[], hide: boolean) =>
+              cols.map((c) => (
+                <View key={c.key} style={cell(c)} aria-hidden={hide}>
+                  {c.render(row, i)}
+                </View>
+              ));
+            const rowStyle = [styles.row, dense && styles.rowDense, i === shown.length - 1 && { borderBottomWidth: 0 }];
+            let body: React.ReactNode;
+            if (!onRowPress) {
+              body = <View style={rowStyle}>{cellsOf(visible, false)}</View>;
+            } else {
+              const split = actionCols.length > 0;
+              const target = (
+                <Pressable
+                  onPress={() => onRowPress(row)}
+                  accessibilityRole="button"
+                  style={({ hovered, focused }: PressState) => [split ? [styles.rowTarget, dense && styles.rowDense] : rowStyle, hovered && { backgroundColor: t.palette.board }, focused && styles.focus]}
+                >
+                  {spoken ? <VisuallyHidden>{rowLabel(row)}</VisuallyHidden> : null}
+                  {cellsOf(split ? dataCols : visible, spoken)}
+                </Pressable>
+              );
+              body = split ? (
+                <View style={[rowStyle, styles.rowSplit]}>
+                  {target}
+                  <View style={styles.rowActions}>{cellsOf(actionCols, false)}</View>
+                </View>
+              ) : (
+                target
+              );
+            }
+            return (
+              <View key={keyOf(row)} role="listitem">
+                {body}
+              </View>
+            );
+          })}
+        </View>
       )}
     </View>
   );
@@ -164,5 +192,10 @@ const useStyles = makeStyles((t) => ({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: t.palette.line,
   },
+  rowDense: { minHeight: 40, paddingVertical: 6 },
+  // Pressable row with control cells: the press target and the controls are siblings.
+  rowSplit: { paddingHorizontal: 0, paddingVertical: 0, alignItems: 'stretch' },
+  rowTarget: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingLeft: space.xl, paddingVertical: 8, minHeight: 52 },
+  rowActions: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingRight: space.xl },
   focus: { outlineColor: t.palette.brand, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: -2 },
 }));

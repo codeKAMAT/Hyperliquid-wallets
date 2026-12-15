@@ -20,7 +20,7 @@ export default function SignIn() {
   return (
     <SafeAreaView style={t.common.screen}>
       <ScrollView contentContainerStyle={styles.container}>
-        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={styles.mark}>
+        <View aria-hidden style={styles.mark}>
           <FlowStrip flow={BRAND_MARK} height={36} bar={6} gap={3} />
         </View>
         <View style={styles.eyebrowPill}>

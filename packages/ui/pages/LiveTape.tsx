@@ -10,6 +10,7 @@ import { Button } from '../ds/Button';
 import { EmptyState } from '../ds/Feedback';
 import { PageHeader } from '../ds/Surface';
 import { Pills } from '../ds/Tabs';
+import { Spoken } from '../ds/VisuallyHidden';
 import { EntranceFlash } from '../motion';
 import { useBreakpoint } from '../responsive';
 import { makeStyles, useTheme } from '../ThemeProvider';
@@ -118,48 +119,49 @@ const TapeRow = memo(function TapeRow({ f, now, wide, onPress }: { f: TapeFill; 
     <Pressable
       onPress={onPress}
       accessibilityRole="link"
-      accessibilityLabel={`${f.label} ${f.side === 'B' ? 'bought' : 'sold'} ${f.sz} ${f.coin} for ${f.notionalText} at ${formatTime(f.time)}`}
       style={({ hovered }: PressState) => [styles.row, hovered && { backgroundColor: t.palette.board }]}
     >
       {fresh ? <EntranceFlash color={sideTint(t.palette, f.side)} /> : null}
-      {wide ? (
-        <>
-          <Text style={[t.type.figureMeta, { width: 76 }]}>{formatTime(f.time)}</Text>
-          <View style={{ width: 56 }}>
-            <SideTag side={f.side} />
-          </View>
-          <View style={{ flex: 1.2, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <CoinGlyph coin={f.coin} size={22} />
-            <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={1}>
-              {f.coin}
+      <Spoken text={`${f.label} ${f.side === 'B' ? 'bought' : 'sold'} ${f.sz} ${f.coin} for ${f.notionalText} at ${formatTime(f.time)}`} style={styles.rowBody}>
+        {wide ? (
+          <>
+            <Text style={[t.type.figureMeta, { width: 76 }]}>{formatTime(f.time)}</Text>
+            <View style={{ width: 56 }}>
+              <SideTag side={f.side} />
+            </View>
+            <View style={{ flex: 1.2, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <CoinGlyph coin={f.coin} size={22} />
+              <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={1}>
+                {f.coin}
+              </Text>
+              {f.liquidation ? <Badge label="Liq" tone="down" /> : null}
+            </View>
+            <Text style={[t.type.label, { flex: 1.2 }]} numberOfLines={1}>
+              {f.label}
             </Text>
-            {f.liquidation ? <Badge label="Liq" tone="down" /> : null}
-          </View>
-          <Text style={[t.type.label, { flex: 1.2 }]} numberOfLines={1}>
-            {f.label}
-          </Text>
-          <Text style={[t.type.figureMeta, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>
-            {f.sz} @ {fmtPrice(Number(f.px))}
-          </Text>
-          <Text style={[t.type.figure, { flex: 1, textAlign: 'right', fontSize: 14 }]}>{f.notionalText}</Text>
-        </>
-      ) : (
-        <>
-          <SideTag side={f.side} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={1}>
-              {f.coin} · {f.label}
-            </Text>
-            <Text style={t.type.figureMeta}>
+            <Text style={[t.type.figureMeta, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>
               {f.sz} @ {fmtPrice(Number(f.px))}
             </Text>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={t.type.figure}>{f.notionalText}</Text>
-            <Text style={t.type.figureMeta}>{formatAgo(f.time, now)}</Text>
-          </View>
-        </>
-      )}
+            <Text style={[t.type.figure, { flex: 1, textAlign: 'right', fontSize: 14 }]}>{f.notionalText}</Text>
+          </>
+        ) : (
+          <>
+            <SideTag side={f.side} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={1}>
+                {f.coin} · {f.label}
+              </Text>
+              <Text style={t.type.figureMeta}>
+                {f.sz} @ {fmtPrice(Number(f.px))}
+              </Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={t.type.figure}>{f.notionalText}</Text>
+              <Text style={t.type.figureMeta}>{formatAgo(f.time, now)}</Text>
+            </View>
+          </>
+        )}
+      </Spoken>
     </Pressable>
   );
 });
@@ -170,5 +172,6 @@ const useStyles = makeStyles((t) => ({
   table: { flex: 1, overflow: 'hidden', borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderRadius: radius.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingHorizontal: space.xl, height: 36, backgroundColor: t.palette.board, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.palette.border },
   th: { ...t.type.section, fontSize: 10.5 },
+  rowBody: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: space.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingHorizontal: space.xl, height: 48, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.palette.line, overflow: 'hidden' },
 }));

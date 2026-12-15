@@ -3,6 +3,7 @@ import { Modal, Pressable, type StyleProp, StyleSheet, Text, TextInput, type Tex
 import { Icon, type IconName } from '../components';
 import { makeStyles, useTheme } from '../ThemeProvider';
 import { font, radius, space } from '../theme';
+import { VisuallyHidden } from './VisuallyHidden';
 
 type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
 
@@ -95,7 +96,7 @@ export function Checkbox({ checked, onChange, label, description, disabled }: { 
       disabled={disabled}
       accessibilityRole="checkbox"
       accessibilityState={{ checked, disabled }}
-      accessibilityLabel={label}
+      aria-checked={checked}
       style={({ focused }: PressState) => [styles.choice, disabled && { opacity: 0.5 }, focused && styles.focusRing]}
     >
       <View style={[styles.box, checked && { backgroundColor: t.palette.brand, borderColor: t.palette.brand }]}>{checked ? <Icon name="check" size={14} color={t.palette.onBrand} /> : null}</View>
@@ -108,7 +109,22 @@ export function Checkbox({ checked, onChange, label, description, disabled }: { 
 }
 
 /** On/off toggle drawn the same on every platform. Changes apply immediately (no Save button). */
-export function Switch({ value, onChange, label, description, disabled }: { value: boolean; onChange: (v: boolean) => void; label?: string; description?: string; disabled?: boolean }) {
+export function Switch({
+  value,
+  onChange,
+  label,
+  description,
+  disabled,
+  accessibilityLabel,
+}: {
+  value: boolean;
+  onChange: (v: boolean) => void;
+  label?: string;
+  description?: string;
+  disabled?: boolean;
+  /** Required when there is no visible `label` (a toggle in a table row). */
+  accessibilityLabel?: string;
+}) {
   const t = useTheme();
   const styles = useStyles();
   const track = (
@@ -122,8 +138,9 @@ export function Switch({ value, onChange, label, description, disabled }: { valu
       disabled={disabled}
       accessibilityRole="switch"
       accessibilityState={{ checked: value, disabled }}
-      accessibilityLabel={label}
-      style={({ focused }: PressState) => [label ? styles.switchRow : null, disabled && { opacity: 0.5 }, focused && styles.focusRing]}
+      aria-checked={value}
+      accessibilityLabel={label ? undefined : accessibilityLabel}
+      style={({ focused }: PressState) => [label ? styles.switchRow : styles.switchBare, disabled && { opacity: 0.5 }, focused && styles.focusRing]}
     >
       {label ? (
         <View style={{ flex: 1, gap: 2 }}>
@@ -171,7 +188,8 @@ export function RadioCards<T extends string>({
             onPress={() => onChange(o.value)}
             disabled={o.disabled}
             accessibilityRole="radio"
-            accessibilityState={{ selected, disabled: o.disabled }}
+            accessibilityState={{ checked: selected, disabled: o.disabled }}
+            aria-checked={selected}
             style={({ hovered, focused }: PressState) => [
               styles.radioCard,
               columns > 1 && { flexBasis: `${100 / columns - 2}%`, flexGrow: 1 },
@@ -232,10 +250,11 @@ export function Select<T extends string>({
         ref={anchor}
         onPress={show}
         accessibilityRole="button"
-        accessibilityLabel={`${label ?? 'Select'}: ${current?.label ?? 'none'}`}
         style={({ hovered, focused }: PressState) => [styles.inputWrap, { minHeight: 44 }, hovered && { borderColor: t.palette.faint }, focused && styles.focusRing]}
       >
-        <Text style={[styles.input, { paddingVertical: 11 }, !current && { color: t.palette.faint }]} numberOfLines={1}>
+        {/* Spoken "Team size: 11–50"; the visible value stays the tail of the name (Label in Name). */}
+        <VisuallyHidden>{`${label ?? 'Select'}: `}</VisuallyHidden>
+        <Text style={[styles.input, { paddingVertical: 11 }, !current && { color: t.palette.muted }]} numberOfLines={1}>
           {current?.label ?? placeholder}
         </Text>
         <Icon name="chevronDown" size={18} color={t.palette.muted} />
@@ -280,7 +299,7 @@ export function CodeInput({ value, onChange, length = 6, error }: { value: strin
   const digits = value.padEnd(length).slice(0, length).split('');
   return (
     <View>
-      <View style={{ flexDirection: 'row', gap: space.sm }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <View style={{ flexDirection: 'row', gap: space.sm }} aria-hidden>
         {digits.map((d, i) => {
           const active = focused && i === Math.min(value.length, length - 1);
           return (
@@ -332,6 +351,8 @@ const useStyles = makeStyles((t) => {
     box: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: p.faint, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
     switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: 4, borderRadius: radius.sm },
     track: { width: 38, height: 22, borderRadius: 11, padding: 3 },
+    // A bare toggle still gets a 24px-tall target (WCAG 2.5.8).
+    switchBare: { minHeight: 24, justifyContent: 'center' },
     thumb: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#ffffff', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
     radioGrid: { gap: space.sm },
     radioCard: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, padding: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface },

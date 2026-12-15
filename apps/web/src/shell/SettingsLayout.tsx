@@ -49,21 +49,26 @@ export function SettingsLayout({ children }: { children: React.ReactNode }) {
           Settings
         </Text>
         {SETTINGS_NAV.map((section, si) => (
-          <View key={section.title || si} style={{ gap: 2 }} accessibilityRole="list">
+          <View key={section.title || si} style={{ gap: 2 }}>
             {section.title ? <Text style={styles.sectionTitle}>{section.title.toUpperCase()}</Text> : <View style={styles.rule} />}
-            {section.items.map((item) => {
-              const active = isActive(item, appPath);
-              return (
-                <PressableLink key={item.path} href={paths.to(item.path) as Href}
-                    accessibilityRole="link"
-                    accessibilityState={{ selected: active }}
-                    style={({ hovered }: PressState) => [styles.item, active ? styles.itemActive : hovered && styles.itemHover]}
-                  >
-                    <Icon name={item.icon} size={17} color={active ? t.palette.accentText : item.path === '/settings/danger' ? t.palette.downText : t.palette.muted} />
-                    <Text style={[styles.itemText, active && { color: t.palette.fg, fontWeight: '600' }]}>{item.label}</Text>
-                  </PressableLink>
-              );
-            })}
+            <View role="list" style={{ gap: 2 }}>
+              {section.items.map((item) => {
+                const active = isActive(item, appPath);
+                return (
+                  <View key={item.path} role="listitem">
+                    <PressableLink
+                      href={paths.to(item.path) as Href}
+                      accessibilityRole="link"
+                      accessibilityState={{ selected: active }}
+                      style={({ hovered }: PressState) => [styles.item, active ? styles.itemActive : hovered && styles.itemHover]}
+                    >
+                      <Icon name={item.icon} size={17} color={active ? t.palette.accentText : item.path === '/settings/danger' ? t.palette.downText : t.palette.muted} />
+                      <Text style={[styles.itemText, active && { color: t.palette.fg, fontWeight: '600' }]}>{item.label}</Text>
+                    </PressableLink>
+                  </View>
+                );
+              })}
+            </View>
           </View>
         ))}
       </ScrollView>

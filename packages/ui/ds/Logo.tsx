@@ -29,7 +29,7 @@ export function LogoMark({ size = 28, mono }: { size?: number; mono?: boolean })
 export function Logo({ size = 28, mono, showName = true }: { size?: number; mono?: boolean; showName?: boolean }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: Math.round(size * 0.32) }} accessible accessibilityLabel={BRAND_NAME}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: Math.round(size * 0.32) }} accessible accessibilityRole="image" accessibilityLabel={BRAND_NAME}>
       <LogoMark size={size} mono={mono} />
       {showName ? (
         <Text style={{ fontFamily: font.sans, fontWeight: '700', fontSize: Math.round(size * 0.72), letterSpacing: -0.6, color: t.palette.fg }}>{BRAND_NAME}</Text>

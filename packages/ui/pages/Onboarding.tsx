@@ -188,7 +188,7 @@ function PickRow({ address, title, sub, selected, onPress }: { address: string; 
       onPress={onPress}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
-      accessibilityLabel={`${title}, ${sub}`}
+      aria-checked={selected}
       style={({ hovered }: PressState) => [styles.pick, selected && { borderColor: t.palette.brand, backgroundColor: t.palette.accentTint }, hovered && !selected && { borderColor: t.palette.faint }]}
     >
       <AddressAvatar address={address} size={32} />

@@ -549,7 +549,7 @@ export function IntegrationsSettings() {
                       <Text style={[t.type.title, { color: t.palette.accentText }]}>{i.glyph}</Text>
                     </View>
                     <Text style={[t.type.title, { flex: 1 }]}>{i.name}</Text>
-                    <Switch value={on} onChange={() => (ws.toggleIntegration(i.id), toast.show({ title: `${i.name} ${on ? 'disconnected' : 'connected'}` }))} />
+                    <Switch value={on} onChange={() => (ws.toggleIntegration(i.id), toast.show({ title: `${i.name} ${on ? 'disconnected' : 'connected'}` }))} accessibilityLabel={`${i.name} connected`} />
                   </View>
                   <Text style={t.type.meta}>{i.description}</Text>
                   {on ? <Badge label="Connected" tone="up" dot /> : null}

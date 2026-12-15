@@ -75,7 +75,7 @@ export function Meter({ label, used, limit, unit = '', hint }: { label: string; 
   const color = !limit ? t.palette.brand : share >= 1 ? t.palette.down : share >= 0.8 ? t.palette.gold : t.palette.brand;
   const fmt = (n: number) => n.toLocaleString('en-US');
   return (
-    <View style={{ gap: 7 }} accessible accessibilityLabel={`${label}: ${fmt(used)}${limit ? ` of ${fmt(limit)}` : ', unlimited'}`}>
+    <View style={{ gap: 7 }} accessible role="group" accessibilityLabel={`${label}: ${fmt(used)}${limit ? ` of ${fmt(limit)}` : ', unlimited'}`}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Text style={t.type.label}>{label}</Text>
         <Text style={t.type.figureMeta}>
@@ -157,7 +157,7 @@ export function Stat({ label, value, delta, deltaFormat = 'pct', caption, loadin
   const deltaText =
     delta === undefined ? null : `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${deltaFormat === 'pct' ? `${Math.abs(delta * 100).toFixed(2)}%` : `$${Math.abs(delta).toLocaleString('en-US', { maximumFractionDigits: 0 })}`}`;
   return (
-    <View style={{ gap: 6 }} accessible accessibilityLabel={`${label}: ${value}${deltaText ? `, ${deltaText}` : ''}`}>
+    <View style={{ gap: 6 }} accessible role="group" accessibilityLabel={`${label}: ${value}${deltaText ? `, ${deltaText}` : ''}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {icon ? <Icon name={icon} size={14} color={t.palette.muted} /> : null}
         <Text style={t.type.section}>{label}</Text>

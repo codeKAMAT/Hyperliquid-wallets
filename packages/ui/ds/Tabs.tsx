@@ -58,7 +58,8 @@ export function Pills<T extends string>({ options, value, onChange, accessibilit
             key={o.value}
             onPress={() => onChange(o.value)}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
+            accessibilityState={{ checked: selected }}
+            aria-checked={selected}
             style={({ hovered, focused }: PressState) => [
               styles.pill,
               size === 'sm' && { paddingHorizontal: 9, paddingVertical: 4 },

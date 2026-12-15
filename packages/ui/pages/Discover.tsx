@@ -12,6 +12,7 @@ import { Menu, useToast } from '../ds/Overlay';
 import { Card, Grid, PageHeader } from '../ds/Surface';
 import { Cell, DataTable } from '../ds/Table';
 import { Pills } from '../ds/Tabs';
+import { Spoken } from '../ds/VisuallyHidden';
 import { useTheme } from '../ThemeProvider';
 import { Page, useNav } from './Page';
 import { Money, SourceNote, WalletIdentity } from './parts';
@@ -44,24 +45,26 @@ export default function Discover() {
           const acct = live.data?.[r.address];
           return (
             <Card key={r.address}>
-              <Pressable onPress={() => nav.go(`/wallets/${r.address}`)} accessibilityRole="link" accessibilityLabel={`Open ${leaderName(r)}`} style={{ gap: 14 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <WalletIdentity address={r.address} name={leaderName(r)} size={36} />
-                  <Badge label={`#${i + 1}`} tone={i === 0 ? 'warn' : 'neutral'} />
-                </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <View style={{ gap: 2 }}>
-                    <Text style={t.type.section}>{WINDOW_LABEL[window]} PnL</Text>
-                    <Money value={r.pnl[window]} compact size={18} strong />
+              <Pressable onPress={() => nav.go(`/wallets/${r.address}`)} accessibilityRole="link">
+                <Spoken text={`${leaderName(r)}, number ${i + 1} by ${WINDOW_LABEL[window]} PnL`} style={{ gap: 14 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <WalletIdentity address={r.address} name={leaderName(r)} size={36} />
+                    <Badge label={`#${i + 1}`} tone={i === 0 ? 'warn' : 'neutral'} />
                   </View>
-                  <View style={{ gap: 2, alignItems: 'flex-end' }}>
-                    <Text style={t.type.section}>ROI</Text>
-                    <Text style={[t.type.figure, { color: r.roi[window] >= 0 ? t.palette.upText : t.palette.downText }]}>{fmtPct(r.roi[window], { sign: true })}</Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <View style={{ gap: 2 }}>
+                      <Text style={t.type.section}>{WINDOW_LABEL[window]} PnL</Text>
+                      <Money value={r.pnl[window]} compact size={18} strong />
+                    </View>
+                    <View style={{ gap: 2, alignItems: 'flex-end' }}>
+                      <Text style={t.type.section}>ROI</Text>
+                      <Text style={[t.type.figure, { color: r.roi[window] >= 0 ? t.palette.upText : t.palette.downText }]}>{fmtPct(r.roi[window], { sign: true })}</Text>
+                    </View>
                   </View>
-                </View>
-                <Text style={t.type.meta} numberOfLines={1}>
-                  {acct ? `${acct.positions.length} open positions · ${acct.positions.slice(0, 3).map((p) => `${p.side === 'long' ? '▲' : '▼'} ${p.coin}`).join('  ') || 'flat'}` : 'Loading live positions…'}
-                </Text>
+                  <Text style={t.type.meta} numberOfLines={1}>
+                    {acct ? `${acct.positions.length} open positions · ${acct.positions.slice(0, 3).map((p) => `${p.side === 'long' ? '▲' : '▼'} ${p.coin}`).join('  ') || 'flat'}` : 'Loading live positions…'}
+                  </Text>
+                </Spoken>
               </Pressable>
             </Card>
           );
@@ -97,7 +100,7 @@ export default function Discover() {
             { key: 'roi', header: 'ROI', align: 'right', hideBelow: 'sm', render: (r) => <Cell mono color={r.roi[window] >= 0 ? t.palette.upText : t.palette.downText}>{fmtPct(r.roi[window], { sign: true })}</Cell> },
             { key: 'vol', header: 'Volume', align: 'right', hideBelow: 'md', render: (r) => <Cell mono>${fmtCompact(r.volume[window])}</Cell> },
             { key: 'av', header: 'Equity', align: 'right', hideBelow: 'md', render: (r) => <Cell mono>${fmtCompact(r.accountValue)}</Cell> },
-            { key: 'act', header: '', width: 92, align: 'right', render: (r) => <TrackButton row={r} /> },
+            { key: 'act', header: '', width: 92, align: 'right', interactive: true, render: (r) => <TrackButton row={r} /> },
           ]}
         />
         {rows.length > limit ? (

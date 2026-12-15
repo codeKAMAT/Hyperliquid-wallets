@@ -16,6 +16,7 @@ import { useBreakpoint } from '@wallet-monitor/ui/responsive';
 import { makeStyles, useAppearance, useTheme } from '@wallet-monitor/ui/ThemeProvider';
 import { font, radius, space } from '@wallet-monitor/ui/theme';
 import { PressableLink } from '@wallet-monitor/ui/ds/PressableLink';
+import { VisuallyHidden } from '@wallet-monitor/ui/ds/VisuallyHidden';
 import { PageErrorBoundary } from '@wallet-monitor/ui/pages/ErrorViews';
 import { type Href, usePathname, useRouter } from 'expo-router';
 import React, { memo, useEffect, useState } from 'react';
@@ -99,7 +100,7 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
   return (
     <View style={styles.sidebar} accessibilityRole="navigation" accessibilityLabel="Main">
       <View style={styles.brandRow}>
-        <PressableLink href={paths.home as Href} style={() => styles.workspace} accessibilityRole="link" accessibilityLabel={`${state.workspace.name}, dashboard`}>
+        <PressableLink href={paths.home as Href} style={() => styles.workspace} accessibilityRole="link">
             <LogoMark size={28} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.wsName} numberOfLines={1}>
@@ -158,12 +159,12 @@ function NavLink({ item, active, count }: { item: NavItem; active: boolean; coun
         accessibilityRole="link"
         accessibilityState={{ selected: active }}
         aria-current={active ? 'page' : undefined}
-        accessibilityLabel={count ? `${item.label}, ${count} unread` : item.label}
         style={({ hovered, focused }: PressState) => [styles.navItem, active && styles.navItemActive, hovered && !active && { backgroundColor: t.palette.board }, focused && styles.focus]}
       >
         <Icon name={item.icon} size={18} color={active ? t.palette.accentText : t.palette.muted} />
         <Text style={[styles.navText, active && { color: t.palette.fg, fontWeight: '600' }]}>{item.label}</Text>
         {count ? <CountBadge count={count} /> : null}
+        {count ? <VisuallyHidden> unread</VisuallyHidden> : null}
       </PressableLink>
   );
 }
@@ -176,14 +177,18 @@ const LiveWallet = memo(function LiveWallet({ wallet, active }: { wallet: Wallet
   return (
     <PressableLink href={paths.wallet(wallet.address) as Href}
         accessibilityRole="link"
-        accessibilityLabel={vm.accessibilityLabel}
         style={({ hovered, focused }: PressState) => [styles.navItem, active && styles.navItemActive, hovered && !active && { backgroundColor: t.palette.board }, focused && styles.focus]}
       >
-        <StatusDot tone={vm.status.tone} label={vm.status.label} size={7} />
+        {/* Spoken as "Trader 1, Live. Latest trade: Sell BTC $24.89, just now": the visible name
+            first, then the status and trade the dot and ticker show, as hidden text. */}
+        <View aria-hidden>
+          <StatusDot tone={vm.status.tone} label={vm.status.label} size={7} />
+        </View>
         <Text style={[styles.navText, active && { color: t.palette.fg }]} numberOfLines={1}>
           {wallet.label}
         </Text>
-        <Text style={[t.type.figureMeta, vm.trade.kind === 'trade' && { color: vm.trade.side === 'B' ? t.palette.upText : t.palette.downText }]} numberOfLines={1}>
+        <VisuallyHidden>{`, ${vm.status.label}. ${vm.trade.kind === 'trade' ? `Latest trade: ${vm.trade.sideWord} ${vm.trade.coin} ${vm.trade.notional}, ${vm.trade.ago}` : vm.trade.text}`}</VisuallyHidden>
+        <Text aria-hidden style={[t.type.figureMeta, vm.trade.kind === 'trade' && { color: vm.trade.side === 'B' ? t.palette.upText : t.palette.downText }]} numberOfLines={1}>
           {vm.trade.kind === 'trade' ? vm.trade.coin : '—'}
         </Text>
       </PressableLink>
@@ -233,7 +238,7 @@ function TopBar({ onSearch, onMenu }: { onSearch: () => void; onMenu?: () => voi
       </Pressable>
       <View style={{ flex: 1 }} />
       {atLeast('sm') ? (
-        <View style={[styles.livePill, { backgroundColor: live ? t.tone.ok.bg : t.tone.warn.bg }]} accessible accessibilityLabel={live ? 'Live data connected' : 'Live data reconnecting'}>
+        <View style={[styles.livePill, { backgroundColor: live ? t.tone.ok.bg : t.tone.warn.bg }]} accessible role="status" accessibilityLabel={live ? 'Live data connected' : 'Live data reconnecting'}>
           <StatusDot tone={live ? 'ok' : 'warn'} label={live ? 'Live' : 'Reconnecting'} size={6} />
           <Text style={[styles.liveText, { color: live ? t.tone.ok.fg : t.tone.warn.fg }]}>{live ? 'Live' : 'Reconnecting'}</Text>
         </View>
@@ -258,8 +263,9 @@ function TopBar({ onSearch, onMenu }: { onSearch: () => void; onMenu?: () => voi
       <Menu
         width={240}
         trigger={(open) => (
-          <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Account menu for ${state.user.name}`} style={styles.avatarBtn}>
+          <Pressable onPress={open} accessibilityRole="button" style={styles.avatarBtn}>
             <Avatar name={state.user.name} size={30} />
+            <VisuallyHidden>{`Account menu for ${state.user.name}`}</VisuallyHidden>
           </Pressable>
         )}
         items={[

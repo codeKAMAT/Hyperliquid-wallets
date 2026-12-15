@@ -128,12 +128,13 @@ export function WebhooksSettings() {
           columns={[
             { key: 'u', header: 'URL', flex: 2, render: (w) => <View><Cell mono strong>{w.url}</Cell><Text style={t.type.small}>{w.events.join(', ')}</Text></View> },
             { key: 'r', header: 'Success (14)', hideBelow: 'md', render: (w) => <Cell mono>{w.deliveries.length ? `${Math.round((w.deliveries.filter((d) => d.status < 300).length / w.deliveries.length) * 100)}%` : '—'}</Cell> },
-            { key: 'e', header: 'On', width: 60, render: (w) => <Switch value={w.enabled} onChange={() => ws.toggleWebhook(w.id)} /> },
+            { key: 'e', header: 'On', width: 60, interactive: true, render: (w) => <Switch value={w.enabled} onChange={() => ws.toggleWebhook(w.id)} accessibilityLabel={`Deliver to ${w.url}`} /> },
             {
               key: 'x',
               header: '',
               width: 170,
               align: 'right',
+              interactive: true,
               render: (w) => (
                 <View style={{ flexDirection: 'row', gap: 4 }}>
                   <Button label="Send test" size="sm" variant="ghost" onPress={() => (ws.testWebhook(w.id), setSelected(w.id), toast.show({ title: 'Test event delivered', body: '200 OK (simulated)' }))} />

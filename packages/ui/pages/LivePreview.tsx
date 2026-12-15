@@ -18,7 +18,7 @@ export function LivePreview({ compact, showFlow = true, title = 'Right now on Hy
   const vm = useLivePreviewViewModel();
   const statusColor = vm.status.tone === 'ok' ? t.palette.up : vm.status.tone === 'bad' ? t.palette.down : t.palette.gold;
   return (
-    <View style={styles.card} accessibilityLabel="Live trades from tracked wallets">
+    <View style={styles.card} role="group" accessibilityLabel="Live trades from tracked wallets">
       <View style={styles.head}>
         <Text style={styles.title} numberOfLines={1}>
           {title} <Text style={styles.count}>· {vm.walletCount} wallets</Text>
@@ -40,7 +40,7 @@ const PreviewRow = memo(function PreviewRow({ row, divider, showFlow, compact }:
   const styles = useStyles();
   const trade = row.trade;
   return (
-    <View style={[styles.row, compact && styles.rowCompact, divider && styles.divider]} accessible accessibilityLabel={row.accessibilityLabel}>
+    <View style={[styles.row, compact && styles.rowCompact, divider && styles.divider]} accessible role="group" accessibilityLabel={row.accessibilityLabel}>
       <ChangeFlash trigger={trade.kind === 'trade' ? trade.id : null} color={trade.kind === 'trade' ? sideTint(t.palette, trade.side) : 'transparent'} />
       <AddressAvatar address={row.address} size={compact ? 26 : 30} />
       <View style={styles.who}>
@@ -52,7 +52,7 @@ const PreviewRow = memo(function PreviewRow({ row, divider, showFlow, compact }:
         </Text>
       </View>
       {showFlow && row.flow ? (
-        <View style={styles.flow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={styles.flow} aria-hidden>
           <FlowStrip flow={row.flow} height={18} bar={3} gap={2} />
         </View>
       ) : null}

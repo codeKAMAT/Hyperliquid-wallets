@@ -110,8 +110,7 @@ export function Icon({ name, size = 20, color }: { name: IconName; size?: number
       name={ICONS[name]}
       size={size}
       tintColor={color ?? t.palette.fg}
-      importantForAccessibility="no-hide-descendants"
-      accessibilityElementsHidden
+      aria-hidden
     />
   );
 }
@@ -146,6 +145,7 @@ export function StatusDot({ tone, label, size = 8, ring }: { tone: Tone; label: 
   return (
     <View
       accessible
+      accessibilityRole="image"
       accessibilityLabel={`Status: ${label}`}
       style={[
         { width: outer, height: outer, borderRadius: outer / 2, backgroundColor: t.tone[tone].dot },
@@ -177,7 +177,7 @@ export function Monogram({ label, size = 40, status }: { label: string; size?: n
   return (
     <View style={{ width: size, height: size }}>
       <View style={[styles.monogram, { width: size, height: size, borderRadius: size / 2 }]}>
-        <Text style={[styles.monogramText, { fontSize: Math.round(size * 0.34) }]} importantForAccessibility="no" accessibilityElementsHidden>
+        <Text style={[styles.monogramText, { fontSize: Math.round(size * 0.34) }]} aria-hidden>
           {monogram(label)}
         </Text>
       </View>
@@ -196,7 +196,7 @@ export function Monogram({ label, size = 40, status }: { label: string; size?: n
 export const FlowStrip = memo(function FlowStrip({ flow, height = 22, bar = 4, gap = 2 }: { flow: FlowView; height?: number; bar?: number; gap?: number }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', height, gap }} accessible accessibilityLabel={flow.accessibilityLabel}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', height, gap }} accessible accessibilityRole="image" accessibilityLabel={flow.accessibilityLabel}>
       {flow.bars.map((b) => (
         <View
           key={b.key}
@@ -223,7 +223,7 @@ export const PressureBar = memo(function PressureBar({ flow, width = 88 }: { flo
   if (total === 0) return null;
   const share = Math.round((flow.buys / total) * 100);
   return (
-    <View style={styles.pressure} accessible accessibilityLabel={flow.accessibilityLabel}>
+    <View style={styles.pressure} accessible accessibilityRole="image" accessibilityLabel={flow.accessibilityLabel}>
       <View style={[styles.pressureTrack, { width }]}>
         {flow.buys > 0 ? <View style={{ flex: flow.buys, backgroundColor: t.palette.up }} /> : null}
         {flow.sells > 0 ? <View style={{ flex: flow.sells, backgroundColor: t.palette.down }} /> : null}
@@ -284,7 +284,7 @@ export function Chevron({ color }: { color?: string }) {
   const t = useTheme();
   const styles = useStyles();
   return (
-    <View style={styles.chevronBox} importantForAccessibility="no" accessibilityElementsHidden>
+    <View style={styles.chevronBox} aria-hidden>
       <View style={[styles.chevron, { borderColor: color ?? t.palette.faint }]} />
     </View>
   );
@@ -386,7 +386,8 @@ export function Segmented<T extends string>({
             key={o.value}
             onPress={() => onChange(o.value)}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
+            accessibilityState={{ checked: selected }}
+            aria-checked={selected}
             style={[styles.segment, selected && styles.segmentSelected]}
           >
             <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>{o.label}</Text>
@@ -417,7 +418,7 @@ export const TABLE_ROW_HEIGHT = 48;
 export function TradeTableHeader() {
   const styles = useStyles();
   return (
-    <View style={styles.tableHead} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={styles.tableHead} aria-hidden>
       <Text style={[styles.th, styles.colSide]}>Side</Text>
       <Text style={[styles.th, styles.colCoin]}>Symbol</Text>
       <Text style={[styles.th, styles.colDir]}>Direction</Text>
@@ -454,7 +455,7 @@ export const FillRow = memo(function FillRow({
   const label = `${sideLabel(fill.side)} ${fill.sz} ${fill.coin} at ${formatPrice(fill.px)}, worth ${fill.notionalText}, ${formatDateTime(fill.time, dayStart)}${fill.dir ? `, ${fill.dir}` : ''}${fill.liquidation ? ', liquidation' : ''}`;
   if (variant === 'table') {
     return (
-      <View style={[styles.row, styles.tableRow]} onLayout={onFirstLayout} accessible accessibilityLabel={label}>
+      <View style={[styles.row, styles.tableRow]} onLayout={onFirstLayout} accessible role="group" accessibilityLabel={label}>
         {flash}
         <View style={styles.colSide}>
           <SideTag side={fill.side} />
@@ -484,7 +485,7 @@ export const FillRow = memo(function FillRow({
     );
   }
   return (
-    <View style={styles.row} onLayout={onFirstLayout} accessible accessibilityLabel={label}>
+    <View style={styles.row} onLayout={onFirstLayout} accessible role="group" accessibilityLabel={label}>
       {flash}
       <SideTag side={fill.side} />
       <View style={styles.rowMain}>

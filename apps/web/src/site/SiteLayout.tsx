@@ -61,7 +61,7 @@ function Header() {
           <Logo size={26} />
         </PressableLink>
         {atLeast('md') ? (
-          <View style={styles.links} accessibilityRole="menubar">
+          <View style={styles.links} accessibilityRole="navigation" accessibilityLabel="Primary">
             {LINKS.map((l) => {
               const active = pathname === l.href || pathname.startsWith(`${l.href}/`);
               return (

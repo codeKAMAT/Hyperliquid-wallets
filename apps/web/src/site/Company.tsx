@@ -254,7 +254,7 @@ export function StatusPage() {
                 {p.ms !== null ? <Text style={t.type.figureMeta}>{p.ms} ms</Text> : null}
                 <Badge label={p.state === 'up' ? 'Operational' : p.state === 'down' ? 'Unreachable' : 'Checking'} tone={p.state === 'up' ? 'up' : p.state === 'down' ? 'down' : 'warn'} dot />
               </View>
-              <View style={{ flexDirection: 'row', gap: atLeast('md') ? 3 : 1.5, height: 30 }} accessibilityLabel={`${c.name}: 90-day history, illustrative`}>
+              <View style={{ flexDirection: 'row', gap: atLeast('md') ? 3 : 1.5, height: 30 }} accessible accessibilityRole="image" accessibilityLabel={`${c.name}: 90-day history, illustrative`}>
                 {bars.map((b, i) => (
                   <View key={i} style={{ flex: 1, borderRadius: 2, backgroundColor: b === 'ok' ? t.palette.up : t.palette.gold, opacity: b === 'ok' ? 0.75 : 1 }} />
                 ))}

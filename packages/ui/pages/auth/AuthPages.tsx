@@ -117,7 +117,6 @@ export function SignInPage() {
             onPress={() => vm.choose(p.id)}
             disabled={vm.busy}
             accessibilityRole="button"
-            accessibilityLabel={p.title}
             style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({
               flexDirection: 'row',
               alignItems: 'center',

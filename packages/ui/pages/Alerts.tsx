@@ -139,7 +139,7 @@ export function AlertRules() {
                   />
                 ) : null,
             },
-            { key: 'e', header: '', width: 84, align: 'right', render: (x) => <Button label={x.r ? 'Edit' : 'Set up'} size="sm" variant="secondary" href={nav.href(`/wallets/${x.w.address}/alert`)} /> },
+            { key: 'e', header: '', width: 84, align: 'right', interactive: true, render: (x) => <Button label={x.r ? 'Edit' : 'Set up'} size="sm" variant="secondary" href={nav.href(`/wallets/${x.w.address}/alert`)} /> },
           ]}
         />
       </Card>

@@ -50,7 +50,7 @@ export function ChangeFlash({ trigger, color }: { trigger: unknown; color: strin
     anim.start();
     return () => anim.stop();
   }, [trigger, opacity, reduced]);
-  return <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity }]} />;
+  return <Animated.View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity }]} />;
 }
 
 /** The same highlight, played once when a newly arrived row first appears. */
@@ -62,5 +62,5 @@ export function EntranceFlash({ color }: { color: string }) {
     anim.start();
     return () => anim.stop();
   }, [opacity, reduced]);
-  return <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity }]} />;
+  return <Animated.View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity }]} />;
 }

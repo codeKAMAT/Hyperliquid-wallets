@@ -42,7 +42,7 @@ export default function Landing() {
 function Glow() {
   const t = useTheme();
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
       <Svg width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <RadialGradient id="wake-glow" cx="50%" cy="0%" rx="60%" ry="70%">

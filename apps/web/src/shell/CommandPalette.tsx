@@ -134,7 +134,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               const header = i === 0 || results[i - 1].group !== c.group ? c.group : null;
               const active = i === cursor;
               return (
-                <View key={c.id}>
+                <View key={c.id} role="listitem">
                   {header ? <Text style={styles.group}>{header}</Text> : null}
                   <Pressable
                     onPress={() => run(c)}

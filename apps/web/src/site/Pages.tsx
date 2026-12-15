@@ -90,7 +90,7 @@ export function PricingPage() {
             <View key={r.label} style={rowStyle(t)}>
               <Text style={[t.type.body, { flex: 2, color: t.palette.fg2 }]}>{r.label}</Text>
               {PLANS.map((p, i) => (
-                <View key={p.id} style={{ flex: 1, alignItems: 'center' }} accessibilityLabel={i >= r.from ? `${p.name}: included` : `${p.name}: not included`}>
+                <View key={p.id} style={{ flex: 1, alignItems: 'center' }} accessible accessibilityRole="image" accessibilityLabel={i >= r.from ? `${p.name}: included` : `${p.name}: not included`}>
                   {i >= r.from ? <Icon name="check" size={17} color={t.palette.upText} /> : <Text style={t.type.meta}>—</Text>}
                 </View>
               ))}

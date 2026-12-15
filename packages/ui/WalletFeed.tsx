@@ -132,7 +132,7 @@ export function WalletFeed({ wallet, embedded }: { wallet: WalletConfig; /** Ins
             <Text style={t.type.meta}>{vm.lastTrade}</Text>
             {flow && flow.bars.length > 0 ? (
               <View style={styles.desktopFlow}>
-                <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                <View aria-hidden>
                   <FlowStrip flow={flow} height={16} bar={3} gap={1.5} />
                 </View>
                 <PressureBar flow={flow} width={64} />

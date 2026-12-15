@@ -111,7 +111,7 @@ export function StrengthMeter({ password }: { password: string }) {
   const color = score <= 1 ? t.palette.down : score === 2 ? t.palette.gold : t.palette.up;
   if (!password) return null;
   return (
-    <View style={{ gap: 6 }} accessible accessibilityLabel={`Password strength: ${label}`}>
+    <View style={{ gap: 6 }} accessible role="group" accessibilityLabel={`Password strength: ${label}`}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {[1, 2, 3, 4].map((i) => (
           <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= score ? color : t.palette.board }} />
@@ -333,6 +333,7 @@ export function NotificationSettings() {
                     disabled={locked}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: on || locked, disabled: locked }}
+                    aria-checked={on || locked}
                     accessibilityLabel={`${e.label} via ${c.name}`}
                     hitSlop={8}
                     style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: on || locked ? t.palette.brand : t.palette.faint, backgroundColor: on || locked ? t.palette.brand : 'transparent', alignItems: 'center', justifyContent: 'center', opacity: locked ? 0.6 : 1 }}
