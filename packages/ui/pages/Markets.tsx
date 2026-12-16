@@ -10,7 +10,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Icon } from '../components';
 import { Badge, Delta } from '../ds/Badge';
 import { Button } from '../ds/Button';
-import { EmptyState, SkeletonRows, Stat } from '../ds/Feedback';
+import { EmptyState, Stat } from '../ds/Feedback';
 import { TextField } from '../ds/Field';
 import { useToast } from '../ds/Overlay';
 import { Card, Grid, PageHeader } from '../ds/Surface';
@@ -127,12 +127,9 @@ export default function Markets() {
         </View>
         {q.error && !q.data ? (
           <EmptyState icon="warning" title="Couldn’t load markets" body={q.error} action={{ label: 'Retry', onPress: q.refetch }} />
-        ) : !q.data ? (
-          <View style={{ padding: 20 }}>
-            <SkeletonRows rows={10} height={40} />
-          </View>
         ) : (
           <DataTable
+            loading={!q.data && 10}
             rows={rows.slice(0, limit)}
             keyOf={(m) => m.coin}
             onRowPress={(m) => nav.go(`/markets/${encodeURIComponent(m.coin)}`)}

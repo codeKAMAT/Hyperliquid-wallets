@@ -166,25 +166,20 @@ export default function MarketDetail() {
           </View>
         </Card>
         <Card title="Live desk positions" subtitle={`Who on your live desk holds ${displaySymbol(coin)} right now`} padded={false}>
-          {!accounts.data ? (
-            <View style={{ padding: 20 }}>
-              <SkeletonRows rows={3} height={36} />
-            </View>
-          ) : (
-            <DataTable
-              rows={holders}
-              keyOf={(h) => h.address}
-              onRowPress={(h) => nav.go(`/wallets/${h.address}`)}
-              empty={<EmptyState compact icon="layers" title={`No live wallet holds ${displaySymbol(coin)}`} body="Positions update every 30 seconds." />}
-              columns={[
-                { key: 'w', header: 'Wallet', flex: 1.4, render: (h) => <WalletIdentity address={h.address} name={findWallet(h.address)?.label} size={26} /> },
-                { key: 's', header: 'Side', width: 64, render: (h) => <SideBadge side={h.p.side} /> },
-                { key: 'v', header: 'Value', align: 'right', render: (h) => <Cell mono strong>{fmtUsd(h.p.positionValue, { compact: true })}</Cell> },
-                { key: 'e', header: 'Entry', align: 'right', hideBelow: 'md', render: (h) => <Cell mono>{fmtPrice(h.p.entryPx)}</Cell> },
-                { key: 'u', header: 'uPnL', align: 'right', render: (h) => <Money value={h.p.unrealizedPnl} compact /> },
-              ]}
-            />
-          )}
+          <DataTable
+            loading={!accounts.data && 3}
+            rows={holders}
+            keyOf={(h) => h.address}
+            onRowPress={(h) => nav.go(`/wallets/${h.address}`)}
+            empty={<EmptyState compact icon="layers" title={`No live wallet holds ${displaySymbol(coin)}`} body="Positions update every 30 seconds." />}
+            columns={[
+              { key: 'w', header: 'Wallet', flex: 1.4, render: (h) => <WalletIdentity address={h.address} name={findWallet(h.address)?.label} size={26} /> },
+              { key: 's', header: 'Side', width: 64, render: (h) => <SideBadge side={h.p.side} /> },
+              { key: 'v', header: 'Value', align: 'right', render: (h) => <Cell mono strong>{fmtUsd(h.p.positionValue, { compact: true })}</Cell> },
+              { key: 'e', header: 'Entry', align: 'right', hideBelow: 'md', render: (h) => <Cell mono>{fmtPrice(h.p.entryPx)}</Cell> },
+              { key: 'u', header: 'uPnL', align: 'right', render: (h) => <Money value={h.p.unrealizedPnl} compact /> },
+            ]}
+          />
         </Card>
       </Split>
 

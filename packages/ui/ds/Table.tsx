@@ -4,6 +4,7 @@ import { Icon } from '../components';
 import { makeStyles, useTheme } from '../ThemeProvider';
 import { type Breakpoint, useBreakpoint } from '../responsive';
 import { font, space } from '../theme';
+import { Skeleton } from './Feedback';
 import { VisuallyHidden } from './VisuallyHidden';
 
 type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
@@ -49,6 +50,7 @@ export function DataTable<T>({
   empty,
   dense,
   maxRows,
+  loading,
 }: {
   columns: readonly Column<T>[];
   rows: readonly T[];
@@ -60,6 +62,12 @@ export function DataTable<T>({
   empty?: React.ReactNode;
   dense?: boolean;
   maxRows?: number;
+  /**
+   * First load: placeholder rows in the table's own columns (header kept), so the layout is the
+   * one the data will fill. A number sets how many. Ignored once rows exist, so a refetch keeps
+   * showing the previous data rather than blinking back to placeholders.
+   */
+  loading?: boolean | number;
 }) {
   const t = useTheme();
   const styles = useStyles();
@@ -98,7 +106,20 @@ export function DataTable<T>({
           );
         })}
       </View>
-      {shown.length === 0 ? (
+      {shown.length === 0 && loading ? (
+        <View accessibilityRole="progressbar" accessibilityLabel="Loading">
+          {Array.from({ length: typeof loading === 'number' ? loading : 6 }, (_, i) => (
+            <View key={i} style={[styles.row, dense && styles.rowDense]}>
+              {visible.map((c, ci) => (
+                <View key={c.key} style={cell(c)}>
+                  {/* Widths vary by row and column, so the placeholder reads as text rather than as a grid of bars. */}
+                  <Skeleton w={`${45 + ((i * 7 + ci * 13) % 40)}%`} h={12} r={4} />
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
+      ) : shown.length === 0 ? (
         <View style={{ padding: space.xl }}>{empty}</View>
       ) : (
         <View role="list">
