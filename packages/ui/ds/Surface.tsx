@@ -146,6 +146,11 @@ export function Card({
  * Page title block: optional eyebrow (breadcrumb), title, description and actions. Actions
  * drop under the title on narrow screens.
  */
+/** The children of a fragment (`<>…</>`), or the node itself: header actions arrive as either. */
+function flatten(node: React.ReactNode): React.ReactNode {
+  return React.isValidElement<{ children?: React.ReactNode }>(node) && node.type === React.Fragment ? node.props.children : node;
+}
+
 export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: string; title: string; description?: string; actions?: React.ReactNode }) {
   const t = useTheme();
   const { atLeast } = useBreakpoint();
@@ -159,7 +164,14 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
         </Text>
         {description ? <Text style={[t.type.meta, { fontSize: 14, lineHeight: 20, maxWidth: 680 }]}>{description}</Text> : null}
       </View>
-      {actions ? <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>{actions}</View> : null}
+      {actions ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
+          {/* Buttons and badges pin themselves to flex-start so they never stretch in a column;
+              in this row that means "top". A plain cell per action lets the row centre them, so a
+              badge sits on the buttons' midline. */}
+          {React.Children.map(flatten(actions), (a) => (a == null || a === false ? null : <View>{a}</View>))}
+        </View>
+      ) : null}
     </View>
   );
 }

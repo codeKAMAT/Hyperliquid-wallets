@@ -521,7 +521,7 @@ function ActivityTab({ address }: { address: string }) {
                   ${fmtCompact(c.usd)} · {c.count} fills
                 </Text>
               </View>
-              <View style={{ height: 6, borderRadius: 3, backgroundColor: t.palette.board }}>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: t.palette.raised }}>
                 <View style={{ width: `${(c.usd / maxUsd) * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.palette.brand }} />
               </View>
             </View>

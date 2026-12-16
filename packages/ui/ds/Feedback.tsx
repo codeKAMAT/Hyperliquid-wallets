@@ -104,7 +104,7 @@ export function Meter({ label, used, limit, unit = '', hint, format }: { label: 
           {limit ? ` / ${fmt(limit)}${suffix}` : ' · unlimited'}
         </Text>
       </View>
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: t.palette.board, overflow: 'hidden' }}>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: t.palette.raised, overflow: 'hidden' }}>
         <View style={{ width: `${Math.max(2, share * 100)}%`, height: '100%', borderRadius: 3, backgroundColor: color }} />
       </View>
       {hint ? <Text style={t.type.small}>{hint}</Text> : null}
@@ -167,6 +167,9 @@ export function Stepper({ steps, current }: { steps: readonly string[]; current:
   );
 }
 
+/** The KPI figure's size in the type scale (figureLarge); Stat shrinks below it only to fit. */
+const FIGURE = 26;
+
 /** Big figure with label, optional change and caption. Used in KPI strips. */
 export function Stat({ label, value, delta, deltaFormat = 'pct', caption, loading, icon, tone }: { label: string; value: string; delta?: number; deltaFormat?: 'pct' | 'usd'; caption?: string; loading?: boolean; icon?: IconName; tone?: 'up' | 'down' }) {
   const t = useTheme();
@@ -174,13 +177,23 @@ export function Stat({ label, value, delta, deltaFormat = 'pct', caption, loadin
   const deltaColor = delta === undefined ? t.palette.muted : delta > 0 ? t.palette.upText : delta < 0 ? t.palette.downText : t.palette.muted;
   const deltaText =
     delta === undefined ? null : `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${deltaFormat === 'pct' ? `${Math.abs(delta * 100).toFixed(2)}%` : `$${Math.abs(delta).toLocaleString('en-US', { maximumFractionDigits: 0 })}`}`;
+  // `adjustsFontSizeToFit` is native-only. On the web the figure is monospace, so its width is
+  // about 0.6em a character: shrink it to fit the card (down to 18) instead of cutting "$14,797…".
+  const [width, setWidth] = useState(0);
+  const fit = Platform.OS === 'web' && width ? Math.max(18, Math.min(FIGURE, Math.floor(width / (value.length * 0.6)))) : FIGURE;
   return (
-    <View style={{ gap: 6 }} accessible role="group" accessibilityLabel={`${label}: ${value}${deltaText ? `, ${deltaText}` : ''}`}>
+    <View
+      style={{ gap: 6 }}
+      onLayout={Platform.OS === 'web' ? (e) => setWidth(e.nativeEvent.layout.width) : undefined}
+      accessible
+      role="group"
+      accessibilityLabel={`${label}: ${value}${deltaText ? `, ${deltaText}` : ''}`}
+    >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {icon ? <Icon name={icon} size={14} color={t.palette.muted} /> : null}
         <Text style={t.type.section}>{label}</Text>
       </View>
-      {loading ? <Skeleton w={120} h={28} /> : <Text style={[t.type.figureLarge, { color: valueColor }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>}
+      {loading ? <Skeleton w={120} h={28} /> : <Text style={[t.type.figureLarge, { color: valueColor }, fit < FIGURE && { fontSize: fit, lineHeight: 32 }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>}
       {deltaText || caption ? (
         <Text style={[t.type.figureMeta]} numberOfLines={2}>
           {deltaText ? <Text style={{ color: deltaColor }}>{deltaText}</Text> : null}

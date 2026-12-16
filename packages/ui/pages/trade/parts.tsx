@@ -130,7 +130,7 @@ export function LeverageChips({ value, max, onChange }: { value: number; max: nu
   return (
     <Pills
       size="sm"
-      scrollable
+      full
       options={leverageOptions(max).map((x) => ({ value: String(x), label: `${x}×` }))}
       value={String(value)}
       onChange={(v) => onChange(Number(v))}
@@ -264,31 +264,32 @@ export function PositionsPanel({ onOpenMarket, highlight, initialTab = 'position
 
   return (
     <Card padded={false}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xl, paddingTop: space.sm, gap: space.md, flexWrap: 'wrap' }}>
-        <View style={{ flex: 1, minWidth: 260 }}>
-          <Tabs
-            tabs={[
-              { value: 'positions', label: 'Positions', count: a.positions.length },
-              { value: 'orders', label: 'Open orders', count: a.orders.length },
-              { value: 'history', label: 'Trade history' },
-            ]}
-            value={tab}
-            onChange={setTab}
-            accessibilityLabel="Account activity"
-          />
-        </View>
-        {tab === 'positions' && a.positions.length > 1 ? (
-          <Button
-            label="Close all"
-            size="sm"
-            variant="ghost"
-            flush="end"
-            onPress={() => {
-              const r = paper.closeAll(marks);
-              toast.show(r.ok ? { title: r.message ?? 'Closed' } : { title: 'Nothing closed', body: r.error, tone: 'bad' });
-            }}
-          />
-        ) : null}
+      <View style={{ paddingHorizontal: space.xl, paddingTop: space.sm }}>
+        <Tabs
+          tabs={[
+            { value: 'positions', label: 'Positions', count: a.positions.length },
+            { value: 'orders', label: 'Open orders', count: a.orders.length },
+            { value: 'history', label: 'Trade history' },
+          ]}
+          value={tab}
+          onChange={setTab}
+          accessibilityLabel="Account activity"
+          trailing={
+            tab === 'positions' && a.positions.length > 1 ? (
+              <Button
+                label="Close all"
+                size="sm"
+                variant="ghost"
+                flush="end"
+                style={{ alignSelf: 'center' }}
+                onPress={() => {
+                  const r = paper.closeAll(marks);
+                  toast.show(r.ok ? { title: r.message ?? 'Closed' } : { title: 'Nothing closed', body: r.error, tone: 'bad' });
+                }}
+              />
+            ) : null
+          }
+        />
       </View>
 
       {tab === 'positions' ? (

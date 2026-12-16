@@ -75,6 +75,7 @@ export default function Markets() {
   return (
     <Page>
       <PageHeader
+        eyebrow="Research"
         title="Markets"
         description="Every Hyperliquid perpetual: crypto, plus US stocks, indices, commodities and FX on builder-deployed venues. Refreshed every 15 seconds; funding is the hourly rate and APR annualises it."
         actions={<Button label="Open the terminal" icon="trade" href={nav.href('/trade')} />}

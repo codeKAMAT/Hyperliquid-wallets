@@ -13,13 +13,17 @@ export interface TabItem<T extends string> {
   readonly icon?: IconName;
 }
 
-/** Underlined tabs for switching views of one object (wallet: Overview / Trades / Positions …). */
-export function Tabs<T extends string>({ tabs, value, onChange, accessibilityLabel }: { tabs: readonly TabItem<T>[]; value: T; onChange: (v: T) => void; accessibilityLabel?: string }) {
+/**
+ * Underlined tabs for switching views of one object (wallet: Overview / Trades / Positions …).
+ * `trailing` puts an action for the current tab ("Close all") at the end of the bar, on the same
+ * baseline rule, so the underline runs the full width instead of stopping short of the button.
+ */
+export function Tabs<T extends string>({ tabs, value, onChange, accessibilityLabel, trailing }: { tabs: readonly TabItem<T>[]; value: T; onChange: (v: T) => void; accessibilityLabel?: string; trailing?: React.ReactNode }) {
   const t = useTheme();
   const styles = useStyles();
   return (
     <View style={styles.bar}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} accessibilityRole="tablist" accessibilityLabel={accessibilityLabel}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rail} contentContainerStyle={styles.row} accessibilityRole="tablist" accessibilityLabel={accessibilityLabel}>
         {tabs.map((tab) => {
           const selected = tab.value === value;
           return (
@@ -41,6 +45,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, accessibilityLab
           );
         })}
       </ScrollView>
+      {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
     </View>
   );
 }
@@ -50,7 +55,8 @@ export function Tabs<T extends string>({ tabs, value, onChange, accessibilityLab
  * longer set (five wallets) on a horizontal rail, so it scrolls on a phone instead of overflowing
  * its card; every option stays visible rather than folding into a menu. Heights are fixed, not
  * left to font metrics: sm is 32 and md is 36, so a row of filters lines up with an sm TextField
- * and sm Buttons.
+ * and sm Buttons. `full` shares the width equally, for a control that spans a form column (the
+ * ticket's leverage) and should line up with the full-width rows above and below it.
  */
 export function Pills<T extends string>({
   options,
@@ -59,6 +65,7 @@ export function Pills<T extends string>({
   accessibilityLabel,
   size = 'md',
   scrollable = false,
+  full = false,
 }: {
   options: readonly { value: T; label: string }[];
   value: T;
@@ -66,11 +73,12 @@ export function Pills<T extends string>({
   accessibilityLabel?: string;
   size?: 'sm' | 'md';
   scrollable?: boolean;
+  full?: boolean;
 }) {
   const t = useTheme();
   const styles = useStyles();
   const board = (
-    <View style={styles.pills} accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
+    <View style={[styles.pills, full && styles.pillsFull]} accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -83,6 +91,7 @@ export function Pills<T extends string>({
             style={({ hovered, focused }: PressState) => [
               styles.pill,
               size === 'sm' && styles.pillSm,
+              full && styles.pillFull,
               selected && styles.pillSelected,
               hovered && !selected && { backgroundColor: t.palette.raised },
               focused && styles.focus,
@@ -96,7 +105,7 @@ export function Pills<T extends string>({
       })}
     </View>
   );
-  return scrollable ? (
+  return scrollable && !full ? (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillsRail}>
       {board}
     </ScrollView>
@@ -108,7 +117,9 @@ export function Pills<T extends string>({
 const useStyles = makeStyles((t) => {
   const p = t.palette;
   return {
-    bar: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.border },
+    bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.border },
+    rail: { flex: 1, minWidth: 0 },
+    trailing: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     row: { gap: space.xl },
     tab: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 11, borderBottomWidth: 2, borderBottomColor: 'transparent', marginBottom: -StyleSheet.hairlineWidth },
     tabSelected: { borderBottomColor: p.brand },
@@ -118,6 +129,8 @@ const useStyles = makeStyles((t) => {
     focus: { outlineColor: p.brand, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: 2 },
     pills: { flexDirection: 'row', backgroundColor: p.board, borderRadius: radius.md, padding: 3, alignSelf: 'flex-start' },
     pillsRail: { flexGrow: 0, flexShrink: 1, maxWidth: '100%' },
+    pillsFull: { alignSelf: 'stretch' },
+    pillFull: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
     pill: { height: 30, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 7 },
     pillSm: { height: 26, paddingHorizontal: 10, borderRadius: 6 },
     pillSelected: {

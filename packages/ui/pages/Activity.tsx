@@ -43,7 +43,7 @@ export function Notifications() {
   let last = '';
   return (
     <Page width={880}>
-      <PageHeader title="Notifications" description="Everything that happened in your workspace. Choose what reaches you, and where, in settings." actions={<><Button label="Mark all read" icon="check" variant="secondary" disabled={!unread} onPress={() => ws.markAllNotificationsRead()} /><Button label="Preferences" icon="settings" variant="ghost" href={nav.href('/settings/notifications')} /></>} />
+      <PageHeader eyebrow="Workspace" title="Notifications" description="Everything that happened in your workspace. Choose what reaches you, and where, in settings." actions={<><Button label="Mark all read" icon="check" variant="secondary" disabled={!unread} onPress={() => ws.markAllNotificationsRead()} /><Button label="Preferences" icon="settings" variant="ghost" href={nav.href('/settings/notifications')} /></>} />
       <Tabs
         value={tab}
         onChange={setTab}
@@ -136,6 +136,7 @@ export function Reports() {
   return (
     <Page>
       <PageHeader
+        eyebrow="Workspace"
         title="Reports & exports"
         description="Schedule PDF briefings and CSV exports for any watchlist, or export what’s loaded right now."
         actions={

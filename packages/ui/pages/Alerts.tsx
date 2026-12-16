@@ -39,7 +39,8 @@ export function AlertsInbox() {
   return (
     <Page>
       <PageHeader
-        title="Alerts"
+        eyebrow="Alerts"
+        title="Inbox"
         description="Large trades that matched your rules while the app was open. Each alert links to the wallet’s live tape."
         actions={
           <>
@@ -117,7 +118,7 @@ export function AlertRules() {
   const active = WALLETS.filter((w) => alerts.rules[w.address]?.enabled).length;
   return (
     <Page>
-      <PageHeader title="Alert rules" description="Rules run on the live stream: any matching fill raises an alert. Changes apply immediately." actions={<Button label="New rule" icon="add" href={nav.href('/alerts/new')} />} />
+      <PageHeader eyebrow="Alerts" title="Alert rules" description="Rules run on the live stream: any matching fill raises an alert. Changes apply immediately." actions={<Button label="New rule" icon="add" href={nav.href('/alerts/new')} />} />
       <Card title={`Live-desk rules · ${active} of ${WALLETS.length} active`} padded={false}>
         <DataTable
           rows={WALLETS.map((w) => ({ w, r: alerts.rules[w.address] }))}

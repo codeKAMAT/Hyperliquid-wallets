@@ -292,7 +292,8 @@ function OrderTicket({ coin, market, book, preset, onAddFunds }: { coin: string;
       <View style={{ gap: space.lg }}>
         <SideToggle value={side} onChange={setSide} />
 
-        <View style={{ gap: 6 }}>
+        {/* Balance, then the field: 12 between them so "Available" doesn't read as the field's label. */}
+        <View style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={t.type.label}>Available</Text>
             <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
@@ -309,15 +310,15 @@ function OrderTicket({ coin, market, book, preset, onAddFunds }: { coin: string;
             error={touched ? problem : null}
             suffix={<Text style={t.type.figureMeta}>USDC</Text>}
           />
-          <View style={{ flexDirection: 'row', gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 6, marginTop: -space.xs }}>
             {[0.1, 0.25, 0.5, 1].map((f) => (
               <Button key={f} label={f === 1 ? 'Max' : `${f * 100}%`} size="sm" variant="subtle" style={{ flex: 1 }} onPress={() => setAmount((Math.floor(s.available * f * 100) / 100).toFixed(2))} />
             ))}
           </View>
         </View>
 
-        <View style={{ gap: 6 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View style={{ gap: space.sm }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Text style={t.type.label}>Leverage</Text>
             <Text style={t.type.figureMeta}>{`up to ${market.maxLeverage}× · isolated`}</Text>
           </View>

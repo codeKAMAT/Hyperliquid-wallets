@@ -50,7 +50,7 @@ export function WatchlistsIndex() {
 
   return (
     <Page>
-      <PageHeader title="Watchlists" description="Group wallets by thesis. The live desk streams in real time; other lists refresh positions every 30 seconds." actions={<Button label="New watchlist" icon="add" onPress={() => setOpen(true)} />} />
+      <PageHeader eyebrow="Monitor" title="Watchlists" description="Group wallets by thesis. The live desk streams in real time; other lists refresh positions every 30 seconds." actions={<Button label="New watchlist" icon="add" onPress={() => setOpen(true)} />} />
       <Grid cols={3} min={1}>
         {state.watchlists.map((w) => (
           <WatchlistCard key={w.id} list={w} onOpen={() => nav.go(`/watchlists/${w.id}`)} />

@@ -185,7 +185,10 @@ function CopyCard({ copy, now, onEdit }: { copy: Copy; now: number; onEdit: () =
       subtitle={`Since ${new Date(copy.startedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · ${fmtUsd(copy.settings.allocation, { compact: true })} at up to ${copy.settings.maxLeverage}×${copy.settings.copyExisting ? '' : ' · new trades only'}`}
       action={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Badge label={paused ? 'Paused' : 'Copying'} tone={paused ? 'warn' : 'up'} dot />
+          {/* A cell, so the row centres the badge on the menu button (Badge pins to flex-start). */}
+          <View>
+            <Badge label={paused ? 'Paused' : 'Copying'} tone={paused ? 'warn' : 'up'} dot />
+          </View>
           <Menu
             width={240}
             trigger={(open) => <Button label={`Actions for ${copy.label}`} icon="more" iconOnly size="sm" variant="ghost" onPress={open} />}

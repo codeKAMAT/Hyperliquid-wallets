@@ -55,6 +55,7 @@ export default function Discover() {
   return (
     <Page>
       <PageHeader
+        eyebrow="Research"
         title="Discover traders"
         description={`The ${LEADERBOARD.rows.length} most profitable Hyperliquid accounts above $100K, ranked your way. Leaderboard snapshot from ${fmtDayYear(LEADERBOARD.takenAt)}; positions are live.`}
         actions={

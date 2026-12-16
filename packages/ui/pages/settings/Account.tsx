@@ -56,7 +56,7 @@ export function ProfileSettings() {
         <FormSection title="Photo" description="Initials are used until you upload one." first>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <Avatar name={name || '?'} size={64} />
-            <Button label="Upload photo" variant="secondary" icon="upload" onPress={() => toast.show({ title: 'Uploads are disabled in the demo', tone: 'idle' })} />
+            <Button label="Upload photo" variant="secondary" icon="upload" style={{ alignSelf: 'center' }} onPress={() => toast.show({ title: 'Uploads are disabled in the demo', tone: 'idle' })} />
           </View>
         </FormSection>
         <FormSection title="Personal details">

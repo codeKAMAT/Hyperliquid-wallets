@@ -95,6 +95,7 @@ export default function LiveTape() {
   return (
     <FixedPage>
       <PageHeader
+        eyebrow="Monitor"
         title="Live tape"
         description="Fills from the live desk as Hyperliquid reports them. Filter by wallet, market, side or size; click any row to inspect."
         actions={
