@@ -8,6 +8,7 @@ import { useWorkspace } from '@wallet-monitor/core/saas/workspace';
 import { useNow, useStore } from '@wallet-monitor/core/state/hooks';
 import { useSession } from '@wallet-monitor/core/state/SessionProvider';
 import { formatAgo, formatDateTime } from '@wallet-monitor/core/shared/format';
+import { usePaper } from '@wallet-monitor/core/trade/store';
 import { addressChunks } from '@wallet-monitor/core/viewmodels/presenters';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
@@ -79,6 +80,7 @@ function Profile({ address }: { address: string }) {
   const pnl30 = pf.data?.month.pnl.at(-1)?.v;
   const pnlAll = pf.data?.allTime.pnl.at(-1)?.v;
   const rule = rules[address];
+  const copying = usePaper().state.copies.some((c) => c.status !== 'stopped' && c.leader === address);
   const hasAlias = !!state.walletAliases[address];
 
   const header = (
@@ -137,6 +139,11 @@ function Profile({ address }: { address: string }) {
           />
           {live ? <Button label={rule ? (rule.kind === 'flip' ? 'Alert · Flip' : `Alert ≥ $${fmtCompact(Number(rule.threshold))}`) : 'Set alert'} icon="bell" variant="secondary" href={nav.href(`/wallets/${address}/alert`)} /> : null}
           <Button label="Compare" icon="compare" variant="secondary" href={nav.href(`/compare?w=${address}`)} />
+          {copying ? (
+            <Button label="Copying" icon="check" variant="secondary" href={nav.href('/copy')} accessibilityHint="Open copy trading to manage this copy" />
+          ) : (
+            <Button label="Copy trader" icon="copyTrade" href={nav.href(`/copy?leader=${address}`)} accessibilityHint="Mirror this account's positions on your paper account" />
+          )}
         </View>
       </View>
       <Grid cols={5} min={2} gap="md">

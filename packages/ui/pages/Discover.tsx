@@ -143,7 +143,7 @@ export default function Discover() {
             {
               key: 'act',
               header: '',
-              width: roomy ? 146 : 32,
+              width: roomy ? 180 : 32,
               align: 'right',
               interactive: true,
               render: (r) => {
@@ -159,6 +159,7 @@ export default function Discover() {
                       variant={selected ? 'primary' : 'ghost'}
                       onPress={() => toggleCompare(r.address)}
                     />
+                    <Button label={`Copy ${state.walletAliases[r.address] ?? leaderName(r)}`} icon="copyTrade" iconOnly size="sm" variant="ghost" href={nav.href(`/copy?leader=${r.address}`)} />
                     <TrackButton row={r} />
                   </View>
                 );
