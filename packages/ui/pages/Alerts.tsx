@@ -17,13 +17,12 @@ import { Button } from '../ds/Button';
 import { Callout, EmptyState, Stepper } from '../ds/Feedback';
 import { Checkbox, RadioCards, Switch, TextField } from '../ds/Field';
 import { useToast } from '../ds/Overlay';
-import { Card, PageHeader } from '../ds/Surface';
+import { Card, PageHeader, Split } from '../ds/Surface';
 import { Cell, DataTable } from '../ds/Table';
 import { Pills } from '../ds/Tabs';
 import { confirmDestructive } from '../confirm';
 import { useTheme } from '../ThemeProvider';
 import { radius } from '../theme';
-import { Split } from './Dashboard';
 import { Page, useNav } from './Page';
 import { WalletIdentity, walletName } from './parts';
 

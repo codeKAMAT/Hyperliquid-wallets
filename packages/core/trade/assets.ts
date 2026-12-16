@@ -160,6 +160,11 @@ const CRYPTO_NAMES: Readonly<Record<string, string>> = {
   kPEPE: 'Pepe (×1000)',
 };
 
+/** Benchmarks proper; everything else in the index class is an exchange-traded fund. */
+const BENCHMARKS = new Set(['SP500', 'XYZ100', 'JP225', 'KR200', 'NIFTY']);
+
+export type AssetKind = 'Crypto' | 'Stock' | 'Index' | 'ETF' | 'Commodity' | 'FX';
+
 export interface AssetInfo {
   /** Venue-qualified coin as the API names it (`BTC`, `xyz:NVDA`). */
   readonly coin: string;
@@ -169,7 +174,11 @@ export interface AssetInfo {
   readonly symbol: string;
   readonly name: string;
   readonly cls: AssetClass;
+  /** Singular label for a badge: "Stock", "ETF", "Index". */
+  readonly kind: AssetKind;
 }
+
+const KIND: Readonly<Record<AssetClass, AssetKind>> = { crypto: 'Crypto', stock: 'Stock', index: 'Index', commodity: 'Commodity', fx: 'FX' };
 
 export function splitCoin(coin: string): { dex: string; symbol: string } {
   const i = coin.indexOf(':');
@@ -183,9 +192,11 @@ export function displaySymbol(coin: string): string {
 
 export function assetInfo(coin: string): AssetInfo {
   const { dex, symbol } = splitCoin(coin);
-  if (!dex) return { coin, dex, symbol, name: CRYPTO_NAMES[symbol] ?? symbol, cls: 'crypto' };
+  if (!dex) return { coin, dex, symbol, name: CRYPTO_NAMES[symbol] ?? symbol, cls: 'crypto', kind: 'Crypto' };
   const entry = CATALOG[symbol];
-  return { coin, dex, symbol, name: entry?.[0] ?? symbol, cls: entry?.[1] ?? 'stock' };
+  const cls = entry?.[1] ?? 'stock';
+  const kind = cls === 'index' && !BENCHMARKS.has(symbol) ? 'ETF' : KIND[cls];
+  return { coin, dex, symbol, name: entry?.[0] ?? symbol, cls, kind };
 }
 
 /** True for anything that tracks a traditional market (and so has market hours). */

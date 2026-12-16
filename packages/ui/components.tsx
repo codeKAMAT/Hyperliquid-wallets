@@ -100,6 +100,17 @@ const ICONS = {
   server: { ios: 'server.rack', android: 'dns', web: 'dns' },
   fingerprint: { ios: 'touchid', android: 'fingerprint', web: 'fingerprint' },
   sliders: { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' },
+  trade: { ios: 'arrow.left.arrow.right.circle', android: 'swap_horiz', web: 'swap_horiz' },
+  portfolio: { ios: 'chart.pie', android: 'pie_chart', web: 'pie_chart' },
+  copyTrade: { ios: 'person.2.badge.gearshape', android: 'group_add', web: 'group_add' },
+  school: { ios: 'graduationcap', android: 'school', web: 'school' },
+  trophy: { ios: 'trophy', android: 'emoji_events', web: 'emoji_events' },
+  bank: { ios: 'building.columns', android: 'account_balance', web: 'account_balance' },
+  receipt: { ios: 'doc.plaintext', android: 'receipt_long', web: 'receipt_long' },
+  percent: { ios: 'percent', android: 'percent', web: 'percent' },
+  lightbulb: { ios: 'lightbulb', android: 'lightbulb', web: 'lightbulb' },
+  coins: { ios: 'dollarsign.circle', android: 'paid', web: 'paid' },
+  share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
 } as const;
 export type IconName = keyof typeof ICONS;
 

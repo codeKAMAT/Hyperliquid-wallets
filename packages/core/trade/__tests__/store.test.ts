@@ -23,7 +23,8 @@ describe('asset catalog', () => {
     expect(displaySymbol('BTC')).toBe('BTC');
     expect(assetInfo('xyz:NVDA')).toMatchObject({ name: 'NVIDIA', cls: 'stock', symbol: 'NVDA' });
     expect(assetInfo('xyz:GOLD').cls).toBe('commodity');
-    expect(assetInfo('xyz:SP500').cls).toBe('index');
+    expect(assetInfo('xyz:SP500')).toMatchObject({ cls: 'index', kind: 'Index' });
+    expect(assetInfo('xyz:SOXL')).toMatchObject({ cls: 'index', kind: 'ETF' });
     expect(assetInfo('xyz:EUR').cls).toBe('fx');
     expect(assetInfo('BTC')).toMatchObject({ name: 'Bitcoin', cls: 'crypto' });
     // Unknown new listings still render, as stocks under their ticker

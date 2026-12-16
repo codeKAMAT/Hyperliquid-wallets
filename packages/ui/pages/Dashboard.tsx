@@ -19,9 +19,8 @@ import { PressableLink } from '../ds/PressableLink';
 import { VisuallyHidden } from '../ds/VisuallyHidden';
 import { AreaChart, Donut, useFillHeight } from '../ds/charts';
 import { EmptyState, Skeleton, SkeletonRows, Stat } from '../ds/Feedback';
-import { Card, CardFill, Grid, PageHeader } from '../ds/Surface';
+import { Card, Grid, PageHeader, Split } from '../ds/Surface';
 import { Pills } from '../ds/Tabs';
-import { useBreakpoint } from '../responsive';
 import { radius, seriesColors, space } from '../theme';
 import { useTheme } from '../ThemeProvider';
 import { Page, useNav } from './Page';
@@ -44,22 +43,6 @@ const RANGES: readonly { value: PortfolioWindow; label: string }[] = [
 function greeting(now: number): string {
   const h = new Date(now).getHours();
   return h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-}
-
-/** Split row: two columns on wide screens, stacked on narrow ones. */
-export function Split({ children, ratio = [2, 1] }: { children: [React.ReactNode, React.ReactNode]; ratio?: [number, number] }) {
-  const { atLeast } = useBreakpoint();
-  if (!atLeast('lg')) return <View style={{ gap: 20 }}>{children}</View>;
-  return (
-    <View style={{ flexDirection: 'row', gap: 20, alignItems: 'stretch' }}>
-      <View style={{ flex: ratio[0], minWidth: 0 }}>
-        <CardFill.Provider value>{children[0]}</CardFill.Provider>
-      </View>
-      <View style={{ flex: ratio[1], minWidth: 0 }}>
-        <CardFill.Provider value>{children[1]}</CardFill.Provider>
-      </View>
-    </View>
-  );
 }
 
 export default function Dashboard() {

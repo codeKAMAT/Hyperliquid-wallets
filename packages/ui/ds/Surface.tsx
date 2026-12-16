@@ -1,7 +1,7 @@
 import React from 'react';
 import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { makeStyles, useTheme } from '../ThemeProvider';
-import { useBreakpoint } from '../responsive';
+import { type Breakpoint, useBreakpoint } from '../responsive';
 import { font, radius, space } from '../theme';
 
 type Gap = keyof typeof space | number;
@@ -79,6 +79,25 @@ export function Grid({ children, cols = 3, gap = 'lg', min = 1 }: { children: Re
  * text never hugs an edge. In a Grid or Split cell the card fills the cell, and its body takes
  * the extra height.
  */
+/**
+ * Two columns from `at` up (lg by default), stacked below it. Each column tells its Card to
+ * fill the row's height, so neighbours line up whatever their content.
+ */
+export function Split({ children, ratio = [2, 1], at = 'lg' }: { children: [React.ReactNode, React.ReactNode]; ratio?: [number, number]; at?: Breakpoint }) {
+  const { atLeast } = useBreakpoint();
+  if (!atLeast(at)) return <View style={{ gap: 20 }}>{children}</View>;
+  return (
+    <View style={{ flexDirection: 'row', gap: 20, alignItems: 'stretch' }}>
+      <View style={{ flex: ratio[0], minWidth: 0 }}>
+        <CardFill.Provider value>{children[0]}</CardFill.Provider>
+      </View>
+      <View style={{ flex: ratio[1], minWidth: 0 }}>
+        <CardFill.Provider value>{children[1]}</CardFill.Provider>
+      </View>
+    </View>
+  );
+}
+
 export function Card({
   title,
   subtitle,

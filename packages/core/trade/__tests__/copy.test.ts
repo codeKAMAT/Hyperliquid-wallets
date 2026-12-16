@@ -62,7 +62,7 @@ describe('planCopy', () => {
     const held = a.account.positions;
     const left = planCopy(copy(), { accountValue: 100_000, positions: [] }, held, marks);
     expect(left.actions).toEqual([{ coin: 'SOL', side: 'short', size: 1, leverage: 2, kind: 'close' }]);
-    // Leader target 1.02 SOL vs held 1: $4 difference is below the $10 threshold
+    // Leader target 1.02 SOL vs held 1: a $4 difference is below the $20 trade threshold
     const dust = planCopy(copy(), { accountValue: 100_000, positions: [pos('SOL', 102, 2)] }, held, marks);
     expect(dust.actions).toEqual([]);
   });
@@ -84,6 +84,11 @@ describe('planCopy', () => {
     // Leader trimmed to 1: the baseline follows down, so re-adding later counts as new
     expect(ratchetBaseline({ BTC: 2 }, { BTC: { size: 1 } })).toEqual({ BTC: 1 });
     expect(ratchetBaseline({ BTC: 2 }, { BTC: { size: -1 } })).toEqual({});
+  });
+
+  it('does not hold scaled-down dust', () => {
+    // 0.3 ETH × 0.01 = 0.003 ETH = $12, under the $50 minimum position
+    expect(planCopy(copy(), { accountValue: 100_000, positions: [pos('ETH', 0.3)] }, [], marks).actions).toEqual([]);
   });
 
   it('skips leader coins without a live price', () => {

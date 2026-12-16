@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { DebouncedWriter, type KV, asyncStorageKV, safeJsonParse } from '../data/local/storage';
+import { fmtPrice } from '../saas/format';
 import type { AccountState } from '../saas/info';
 import { Store } from '../shared/store';
 import { useStore } from '../state/hooks';
@@ -105,7 +106,7 @@ export class PaperStore {
       takeProfit: input.takeProfit ?? null,
       stopLoss: input.stopLoss ?? null,
     });
-    return this.apply(r, r.ok ? `${input.side === 'long' ? 'Long' : 'Short'} ${sym(input.coin)} ${input.leverage}× filled at ${r.fill?.px.toPrecision(6)}` : undefined);
+    return this.apply(r, r.ok ? `${input.side === 'long' ? 'Long' : 'Short'} ${sym(input.coin)} ${input.leverage}× filled at ${fmtPrice(r.fill?.px ?? NaN)}` : undefined);
   }
 
   limitOrder(input: Parameters<typeof placeLimit>[1]): ActionResult {
@@ -308,7 +309,7 @@ export class PaperStore {
           const pnl = r.fill && r.fill.dir === 'close' ? r.fill.pnl : null;
           copy = appendLog(copy, {
             at: now,
-            text: `${verb} ${act.kind === 'open' || act.kind === 'flip' ? `${act.side} ` : ''}${sym(act.coin)} at ${m.px.toPrecision(6)}${pnl !== null ? ` (${pnl >= 0 ? '+' : '−'}${fmt(Math.abs(pnl))})` : ''}`,
+            text: `${verb} ${act.kind === 'open' || act.kind === 'flip' ? `${act.side} ` : ''}${sym(act.coin)} at ${fmtPrice(m.px)}${pnl !== null ? ` (${pnl >= 0 ? '+' : '−'}${fmt(Math.abs(pnl))})` : ''}`,
             tone: pnl === null ? 'info' : pnl >= 0 ? 'up' : 'down',
           });
         } else {

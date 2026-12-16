@@ -52,7 +52,12 @@ export interface Copy {
 
 export const MIN_COPY_ALLOCATION = 100;
 /** Adjustments smaller than this (USD notional) are ignored, so rounding noise is not traded. */
-export const MIN_COPY_TRADE_USD = 10;
+export const MIN_COPY_TRADE_USD = 20;
+/**
+ * Scaled-down positions smaller than this (USD notional) are not held at all. A whale's $2,000
+ * side bet becomes $20 at a small allocation: dust that clutters the account and teaches nothing.
+ */
+export const MIN_COPY_POSITION_USD = 50;
 const MAX_LOG = 60;
 
 export function validateCopySettings(s: CopySettings, available: number): string | null {
@@ -111,7 +116,13 @@ export interface CopyPlan {
  * What to trade so this copy matches its leader. Pure: the caller executes the actions against
  * the paper account and records the outcome.
  */
-export function planCopy(copy: Copy, leader: Pick<AccountState, 'accountValue' | 'positions'>, held: readonly PaperPosition[], marks: Marks, minUsd = MIN_COPY_TRADE_USD): CopyPlan {
+export function planCopy(
+  copy: Copy,
+  leader: Pick<AccountState, 'accountValue' | 'positions'>,
+  held: readonly PaperPosition[],
+  marks: Marks,
+  { minTradeUsd = MIN_COPY_TRADE_USD, minPositionUsd = MIN_COPY_POSITION_USD }: { minTradeUsd?: number; minPositionUsd?: number } = {},
+): CopyPlan {
   const exposure = leaderExposure(leader);
   const baseline = copy.settings.copyExisting ? {} : ratchetBaseline(copy.baseline, exposure);
   const scale = leader.accountValue > 0 ? copy.settings.allocation / leader.accountValue : 0;
@@ -141,10 +152,11 @@ export function planCopy(copy: Copy, leader: Pick<AccountState, 'accountValue' |
     if (!m) continue;
     const pos = held.find((p) => p.coin === coin);
     const cur = pos ? signed(pos) : 0;
-    const tgt = (targets[coin]?.size ?? 0) * fit;
+    const scaled = (targets[coin]?.size ?? 0) * fit;
+    const tgt = Math.abs(scaled) * m.px < minPositionUsd ? 0 : scaled;
     const delta = tgt - cur;
     const closing = tgt === 0 && cur !== 0;
-    if (!closing && Math.abs(delta) * m.px < minUsd) continue;
+    if (!closing && Math.abs(delta) * m.px < minTradeUsd) continue;
     if (delta === 0) continue;
     const kind: CopyAction['kind'] = closing ? 'close' : cur === 0 ? 'open' : Math.sign(tgt) !== Math.sign(cur) ? 'flip' : Math.abs(tgt) > Math.abs(cur) ? 'add' : 'reduce';
     actions.push({ coin, side: delta > 0 ? 'long' : 'short', size: Math.abs(delta), leverage: targets[coin]?.leverage ?? pos?.leverage ?? 1, kind });

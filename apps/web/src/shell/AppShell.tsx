@@ -24,6 +24,7 @@ import { font, radius, space } from '@wallet-monitor/ui/theme';
 import { PressableLink } from '@wallet-monitor/ui/ds/PressableLink';
 import { VisuallyHidden } from '@wallet-monitor/ui/ds/VisuallyHidden';
 import { PageErrorBoundary } from '@wallet-monitor/ui/pages/ErrorViews';
+import { PaperEngineHost } from '@wallet-monitor/ui/pages/trade/PaperEngineHost';
 import { type Href, usePathname, useRouter } from 'expo-router';
 import React, { memo, useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -88,6 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Modal>
       ) : null}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <PaperEngineHost />
       <TelemetryDialog open={telemetryOpen} onClose={() => setTelemetryOpen(false)} />
     </View>
   );

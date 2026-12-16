@@ -19,14 +19,13 @@ import { AreaChart, BarChart, Donut, Heatmap } from '../ds/charts';
 import { EmptyState, Skeleton, SkeletonRows, Stat } from '../ds/Feedback';
 import { TextField } from '../ds/Field';
 import { Dialog, Menu, useToast } from '../ds/Overlay';
-import { Card, Grid } from '../ds/Surface';
+import { Card, Grid, Split } from '../ds/Surface';
 import { Cell, DataTable } from '../ds/Table';
 import { Pills, Tabs } from '../ds/Tabs';
 import { useBreakpoint } from '../responsive';
 import { seriesColors, space } from '../theme';
 import { useTheme } from '../ThemeProvider';
 import { WalletFeed } from '../WalletFeed';
-import { Split } from './Dashboard';
 import { Page, useNav } from './Page';
 import { CoinGlyph, CopyButton, Money, SideBadge, useWalletName } from './parts';
 

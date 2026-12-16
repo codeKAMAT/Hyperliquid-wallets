@@ -163,13 +163,13 @@ export function seedDemo(marks: Marks, now: number, liveLeader?: { address: stri
       id: paperId('c'),
       leader: liveLeader.address.toLowerCase(),
       label: liveLeader.label,
-      settings: { allocation: 2_500, maxLeverage: 5, stopLoss: 0.3, copyExisting: true },
+      settings: { allocation: 4_000, maxLeverage: 5, stopLoss: 0.3, copyExisting: true },
       status: 'active',
       startedAt,
       stoppedAt: null,
       lastSyncAt: null,
       baseline: {},
-      log: [{ at: startedAt, text: 'Started copying with $2,500 at up to 5×', tone: 'info' }],
+      log: [{ at: startedAt, text: 'Started copying with $4,000 at up to 5×', tone: 'info' }],
     });
   }
   return { account: { ...a, equity, lastTick: now }, copies };

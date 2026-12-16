@@ -69,11 +69,13 @@ export function Spinner({ label }: { label?: string }) {
 }
 
 /** Usage against a limit. Turns amber at 80% and red at 100%, with the numbers in words. */
-export function Meter({ label, used, limit, unit = '', hint }: { label: string; used: number; limit: number | null; unit?: string; hint?: string }) {
+export function Meter({ label, used, limit, unit = '', hint, format }: { label: string; used: number; limit: number | null; unit?: string; hint?: string; format?: (n: number) => string }) {
   const t = useTheme();
   const share = limit ? Math.min(1, used / limit) : 0.08;
   const color = !limit ? t.palette.brand : share >= 1 ? t.palette.down : share >= 0.8 ? t.palette.gold : t.palette.brand;
-  const fmt = (n: number) => n.toLocaleString('en-US');
+  // `format` owns the whole figure (money: "$150"); otherwise a grouped number plus `unit`.
+  const fmt = format ?? ((n: number) => n.toLocaleString('en-US'));
+  const suffix = format ? '' : unit;
   return (
     <View style={{ gap: 7 }} accessible role="group" accessibilityLabel={`${label}: ${fmt(used)}${limit ? ` of ${fmt(limit)}` : ', unlimited'}`}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -81,9 +83,9 @@ export function Meter({ label, used, limit, unit = '', hint }: { label: string; 
         <Text style={t.type.figureMeta}>
           <Text style={{ color: t.palette.fg }}>
             {fmt(used)}
-            {unit}
+            {suffix}
           </Text>
-          {limit ? ` / ${fmt(limit)}${unit}` : ' · unlimited'}
+          {limit ? ` / ${fmt(limit)}${suffix}` : ' · unlimited'}
         </Text>
       </View>
       <View style={{ height: 6, borderRadius: 3, backgroundColor: t.palette.board, overflow: 'hidden' }}>
