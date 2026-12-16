@@ -78,3 +78,48 @@ test.describe('signed-in app', () => {
     await expect(page.getByText(/single BTC trade/)).toBeVisible();
   });
 });
+
+test.describe('trade, copy, learn and earn', () => {
+  test.beforeEach(async ({ page }) => {
+    await signInAsDemo(page);
+  });
+
+  test('a paper market order fills against the live book', async ({ page }) => {
+    await page.goto('/app/trade/ETH');
+    await page.getByLabel('Margin (USDC)').fill('100');
+    await page.getByRole('button', { name: /^Long ETH \d+×$/ }).click();
+    await expect(page.getByText(/Margin \$100\.00 · position \$/)).toBeVisible();
+  });
+
+  test('copying a leaderboard trader starts from their link', async ({ page }) => {
+    await page.goto('/app/copy?leader=0x218a65e21eddeece7a9df38c6bbdd89f692b7da2');
+    await page.getByLabel('Allocation (USDC)').fill('500');
+    await page.getByRole('button', { name: 'Start copying' }).click();
+    await expect(page.getByText('Mirrored positions are in your Portfolio.')).toBeVisible();
+  });
+
+  test('a lesson quiz explains the answer and completing moves on', async ({ page }) => {
+    await page.goto('/app/learn/liquidation');
+    await page.getByRole('radio', { name: /20× long/ }).click();
+    await expect(page.getByText('Correct', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: /Complete and continue/ }).click();
+    await expect(page).toHaveURL(/\/app\/learn\/sizing-and-stops$/);
+    await page.goto('/app/learn');
+    await expect(page.getByText(/1 of 14 lessons/)).toBeVisible();
+  });
+
+  test('a custom invite code is validated, then changes the link', async ({ page }) => {
+    await page.goto('/app/rewards');
+    await page.getByRole('button', { name: /Change code/ }).click();
+    const code = page.getByLabel('Invite code');
+    await code.fill('ab');
+    await page.getByRole('button', { name: /Save code/ }).click();
+    await expect(page.getByText('Use at least 3 characters.')).toBeVisible();
+    await code.fill('desk-7');
+    await page.getByRole('button', { name: /Save code/ }).click();
+    await expect(page.getByRole('alert').getByText('Invite code updated')).toBeVisible();
+    // The link card shows the new code (the toast repeats it, so pick the card's copy).
+    await expect(page.getByText(/\/r\/desk-7$/).first()).toBeVisible();
+    await expect(page.getByText('Custom code')).toBeVisible();
+  });
+});
