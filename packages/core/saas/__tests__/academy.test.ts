@@ -32,3 +32,13 @@ describe('academy progress', () => {
     expect(academy.get()).toEqual({ completed: [], quiz: {}, lastLesson: null });
   });
 });
+
+describe('academy persistence', () => {
+  it('writes a finished lesson straight away, without waiting for the debounce', async () => {
+    academy.complete('why-funding');
+    await Promise.resolve();
+    await new Promise((r) => setImmediate(r));
+    const saved = JSON.parse((await AsyncStorage.getItem(ACADEMY_STORAGE_KEY)) ?? '{}');
+    expect(saved.completed).toContain('why-funding');
+  });
+});

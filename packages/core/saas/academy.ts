@@ -40,9 +40,14 @@ function load(): Promise<void> {
     .catch(() => undefined);
 }
 
-function save(next: AcademyProgress) {
+/**
+ * Deliberate actions (finishing a lesson, answering) are written at once, so closing the tab
+ * straight after cannot lose them; only the "last visited" bookmark waits for the debounce.
+ */
+function save(next: AcademyProgress, now = true) {
   store.set(next);
   writer.schedule(ACADEMY_STORAGE_KEY, () => JSON.stringify(store.get()));
+  if (now) void writer.flush();
 }
 
 export const academy = {
@@ -59,7 +64,7 @@ export const academy = {
     save({ ...s, quiz: { ...s.quiz, [slug]: correct } });
   },
   visit(slug: string) {
-    if (store.get().lastLesson !== slug) save({ ...store.get(), lastLesson: slug });
+    if (store.get().lastLesson !== slug) save({ ...store.get(), lastLesson: slug }, false);
   },
   reset() {
     save(EMPTY);
