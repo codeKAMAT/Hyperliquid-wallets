@@ -46,9 +46,9 @@ Wake is built for four people. A **desk lead** needs to know the moment a watche
 | **Learn & earn** | Academy: five modules, 14 lessons with worked examples, a question each and a link to try it, plus a 40-term glossary. Rewards: invite link and code, earnings, invitees, points from real activity, tiers and a calculator |
 | **Settings** | Profile, security, notifications, appearance, workspace, team, billing, plans, invoices, integrations, audit log, API keys, webhooks, diagnostics, danger zone |
 
-| Landing (dark) | Discover: 240 traders ranked live |
-|---|---|
-| ![Landing page with live trade preview](docs/screenshots/wake/landing-dark.png) | ![Discover leaderboard](docs/screenshots/wake/discover-dark.png) |
+| Landing (dark) | Trade page: live marks for every asset class | Discover: 240 traders ranked live |
+|---|---|---|
+| ![Landing page with live trade preview](docs/screenshots/wake/landing-dark.png) | ![Public Trade page with a live price ticker](docs/screenshots/wake/site-trade-dark.png) | ![Discover leaderboard](docs/screenshots/wake/discover-dark.png) |
 
 | Terminal: NVIDIA on-chain, with the US session and your entry | Portfolio: equity, exposure and positions |
 |---|---|
