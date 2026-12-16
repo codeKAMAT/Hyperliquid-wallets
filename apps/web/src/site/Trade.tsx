@@ -2,7 +2,7 @@ import { fmtPct, fmtPrice, fmtUsd } from '@wallet-monitor/core/saas/format';
 import type { Market } from '@wallet-monitor/core/saas/info';
 import { LEADERBOARD, leaderName, rankLeaders } from '@wallet-monitor/core/saas/leaderboard';
 import { useAccountState, useUniverse } from '@wallet-monitor/core/saas/market';
-import { REWARD_MONTHS, TIERS, TRIAL_DAYS } from '@wallet-monitor/core/saas/rewards';
+import { REWARD_MONTHS, TIERS, TRIAL_DAYS } from '@wallet-monitor/core/saas/rewardsProgram';
 import { ASSET_CLASSES, ASSET_CLASS_LABEL, type AssetClass, assetInfo, displaySymbol } from '@wallet-monitor/core/trade/assets';
 import { MIN_COPY_POSITION_USD } from '@wallet-monitor/core/trade/copy';
 import { STARTING_BALANCE } from '@wallet-monitor/core/trade/paper';
@@ -10,7 +10,7 @@ import { Icon, type IconName } from '@wallet-monitor/ui/components';
 import { AddressAvatar, Badge, Delta } from '@wallet-monitor/ui/ds/Badge';
 import { Button } from '@wallet-monitor/ui/ds/Button';
 import { Skeleton } from '@wallet-monitor/ui/ds/Feedback';
-import { LESSONS, MODULES } from '@wallet-monitor/ui/pages/learn/content';
+import { OUTLINE } from '@wallet-monitor/ui/pages/learn/outline';
 import { useBreakpoint } from '@wallet-monitor/ui/responsive';
 import { makeStyles, useTheme } from '@wallet-monitor/ui/ThemeProvider';
 import { radius, space } from '@wallet-monitor/ui/theme';
@@ -73,7 +73,8 @@ function Ticker() {
   const inset = Math.max(gutter, (width - 1200) / 2);
   return (
     <View style={styles.band}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: inset, gap: space.sm }} accessibilityLabel="Live prices">
+      {/* Focusable so keyboard users can scroll it too (the chips themselves are not controls). */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: inset, gap: space.sm }} focusable role="region" aria-label="Live prices">
         {TICKER.map((coin) => {
           const m = byCoin.get(coin);
           const info = assetInfo(coin);
@@ -285,16 +286,15 @@ function PaperSection() {
 function LearnEarn() {
   const t = useTheme();
   const styles = useStyles();
-  const minutes = LESSONS.reduce((s, l) => s + l.minutes, 0);
   return (
     <Section tinted eyebrow="Learn & earn" title="Learn the mechanics, then get paid to share" lede="A short course built into the app, and a referral programme that pays in USDC.">
       <Columns cols={2}>
         <View style={[styles.panel, { flexGrow: 1 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={t.type.h3}>Wake Academy</Text>
-            <Badge label={`${LESSONS.length} lessons · ${minutes} min`} tone="brand" />
+            <Badge label={`${OUTLINE.length} modules · a question per lesson`} tone="brand" />
           </View>
-          {MODULES.map((m, i) => (
+          {OUTLINE.map((m, i) => (
             <View key={m.id} style={[styles.row, i > 0 && styles.divider, { alignItems: 'flex-start' }]}>
               <Text style={[t.type.figureMeta, { width: 22, paddingTop: 2 }]}>{i + 1}</Text>
               <View style={{ flex: 1, gap: 2 }}>

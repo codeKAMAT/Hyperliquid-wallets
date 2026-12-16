@@ -11,7 +11,8 @@ import { Card, PageHeader, Split } from '../../ds/Surface';
 import { radius, space } from '../../theme';
 import { useTheme } from '../../ThemeProvider';
 import { Page, useNav } from '../Page';
-import { type Block, LESSONS, MODULES, type Quiz, findLesson } from './content';
+import type { Block, Quiz } from './content';
+import { useCourse } from './course';
 
 type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
 
@@ -31,6 +32,7 @@ function Lesson({ slug }: { slug: string }) {
   const t = useTheme();
   const nav = useNav();
   const progress = useAcademyProgress();
+  const { LESSONS, MODULES, findLesson } = useCourse();
   const lesson = findLesson(slug);
 
   useEffect(() => {

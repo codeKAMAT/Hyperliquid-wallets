@@ -9,13 +9,13 @@ import { TextField } from '../../ds/Field';
 import { confirmDestructive } from '../../confirm';
 import { Menu } from '../../ds/Overlay';
 import { type LinkPressState, PressableLink } from '../../ds/PressableLink';
+import { VisuallyHidden } from '../../ds/VisuallyHidden';
 import { Card, Grid, PageHeader, Split } from '../../ds/Surface';
 import { radius, space } from '../../theme';
 import { useTheme } from '../../ThemeProvider';
 import { Page, useNav } from '../Page';
-import { GLOSSARY, LESSONS, MODULES, type Module } from './content';
-
-const TOTAL_MINUTES = LESSONS.reduce((s, l) => s + l.minutes, 0);
+import type { Module } from './content';
+import { useCourse } from './course';
 
 /**
  * The Academy: five short modules, one question per lesson, and a glossary. Progress is shown
@@ -26,6 +26,7 @@ export default function Academy() {
   const t = useTheme();
   const nav = useNav();
   const progress = useAcademyProgress();
+  const { LESSONS, MODULES } = useCourse();
   const done = new Set(progress.completed);
   const doneCount = LESSONS.filter((l) => done.has(l.slug)).length;
   const answered = Object.keys(progress.quiz).length;
@@ -36,6 +37,7 @@ export default function Academy() {
   const last = LESSONS.find((l) => l.slug === progress.lastLesson);
   const next = last && !done.has(last.slug) ? last : (LESSONS.find((l) => !done.has(l.slug)) ?? null);
   const minutesLeft = LESSONS.filter((l) => !done.has(l.slug)).reduce((s, l) => s + l.minutes, 0);
+  const totalMinutes = LESSONS.reduce((s, l) => s + l.minutes, 0);
 
   const resetProgress = async () => {
     const yes = await confirmDestructive({ title: 'Reset your Academy progress?', message: 'Finished lessons and quiz results are cleared on this device.', confirmLabel: 'Reset progress' });
@@ -94,7 +96,7 @@ export default function Academy() {
             )}
           </View>
         </Card>
-        <Card title="Your progress" subtitle={`${TOTAL_MINUTES} minutes in total`}>
+        <Card title="Your progress" subtitle={`${totalMinutes} minutes in total`}>
           <View style={{ gap: space.lg }}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md }}>
               <Text style={[t.type.h1, t.common.mono, { fontSize: 40, lineHeight: 44 }]}>{Math.round(pct * 100)}%</Text>
@@ -174,6 +176,7 @@ export default function Academy() {
 function UpNext({ after, done }: { after: number; done: ReadonlySet<string> }) {
   const t = useTheme();
   const nav = useNav();
+  const { LESSONS } = useCourse();
   const upcoming = LESSONS.slice(after + 1).filter((l) => !done.has(l.slug)).slice(0, 2);
   if (!upcoming.length) return null;
   return (
@@ -211,7 +214,7 @@ function UpNext({ after, done }: { after: number; done: ReadonlySet<string> }) {
 function ModuleDots({ total, done }: { total: number; done: number }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} accessibilityLabel={`${done} of ${total} lessons done`}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} accessibilityRole="image" accessibilityLabel={`${done} of ${total} lessons done`}>
       {Array.from({ length: total }, (_, i) => (
         <View key={i} style={{ width: 18, height: 6, borderRadius: 3, backgroundColor: i < done ? t.palette.brand : t.palette.border }} />
       ))}
@@ -222,6 +225,7 @@ function ModuleDots({ total, done }: { total: number; done: number }) {
 function ModuleCard({ module: m, n, done, current }: { module: Module; n: number; done: ReadonlySet<string>; current: string | null }) {
   const t = useTheme();
   const nav = useNav();
+  const { LESSONS } = useCourse();
   const count = m.lessons.filter((l) => done.has(l.slug)).length;
   const minutes = m.lessons.reduce((s, l) => s + l.minutes, 0);
   const complete = count === m.lessons.length;
@@ -240,7 +244,6 @@ function ModuleCard({ module: m, n, done, current }: { module: Module; n: number
           <PressableLink
             key={l.slug}
             href={nav.href(`/learn/${l.slug}`)}
-            accessibilityLabel={`${l.title}, ${l.minutes} minutes${finished ? ', finished' : isNext ? ', up next' : ''}`}
             style={({ hovered, focused }: LinkPressState) => ({
               flexDirection: 'row',
               alignItems: 'center',
@@ -278,6 +281,7 @@ function ModuleCard({ module: m, n, done, current }: { module: Module; n: number
               </Text>
             </View>
             {isNext ? <Badge label="Up next" tone="brand" /> : <Text style={[t.type.small, t.common.mono]}>{l.minutes} min</Text>}
+            {finished ? <VisuallyHidden>, finished</VisuallyHidden> : null}
           </PressableLink>
         );
       })}
@@ -287,11 +291,12 @@ function ModuleCard({ module: m, n, done, current }: { module: Module; n: number
 
 function Glossary() {
   const t = useTheme();
+  const { GLOSSARY } = useCourse();
   const [q, setQ] = useState('');
   const terms = useMemo(() => {
     const s = q.trim().toLowerCase();
     return s ? GLOSSARY.filter(([term, def]) => term.toLowerCase().includes(s) || def.toLowerCase().includes(s)) : GLOSSARY;
-  }, [q]);
+  }, [q, GLOSSARY]);
   return (
     <Card
       title="Glossary"

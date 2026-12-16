@@ -3,6 +3,8 @@
  * markets and want the mechanics straight. Every lesson ends with one question and a link into
  * the product, so reading turns into doing (learning by retrieval and practice).
  */
+import { type ModuleOutline, OUTLINE } from './outline';
+
 export type Block =
   | { readonly kind: 'p'; readonly text: string }
   | { readonly kind: 'h'; readonly text: string }
@@ -28,18 +30,13 @@ export interface Lesson {
   readonly practice?: { readonly label: string; readonly path: string };
 }
 
-export interface Module {
-  readonly id: string;
-  readonly title: string;
-  readonly blurb: string;
+export interface Module extends ModuleOutline {
   readonly lessons: readonly Lesson[];
 }
 
 export const MODULES: readonly Module[] = [
   {
-    id: 'perps',
-    title: 'Perpetuals from zero',
-    blurb: 'What you are actually trading, and why its price stays close to the real thing.',
+    ...OUTLINE[0],
     lessons: [
       {
         slug: 'what-is-a-perp',
@@ -106,9 +103,7 @@ export const MODULES: readonly Module[] = [
     ],
   },
   {
-    id: 'leverage',
-    title: 'Leverage and risk',
-    blurb: 'Margin, liquidation worked through, and how to size a trade so one bad call is survivable.',
+    ...OUTLINE[1],
     lessons: [
       {
         slug: 'margin-and-leverage',
@@ -157,9 +152,7 @@ export const MODULES: readonly Module[] = [
     ],
   },
   {
-    id: 'funding',
-    title: 'Funding',
-    blurb: 'The hourly payment that keeps perps honest, and what it says about positioning.',
+    ...OUTLINE[2],
     lessons: [
       {
         slug: 'why-funding',
@@ -193,9 +186,7 @@ export const MODULES: readonly Module[] = [
     ],
   },
   {
-    id: 'equities',
-    title: 'Stocks, indices and commodities on-chain',
-    blurb: 'Builder-deployed markets: what they track, when they are liquid, and what they are not.',
+    ...OUTLINE[3],
     lessons: [
       {
         slug: 'stock-perps',
@@ -241,9 +232,7 @@ export const MODULES: readonly Module[] = [
     ],
   },
   {
-    id: 'smart-money',
-    title: 'Following smart money',
-    blurb: 'What a wallet’s trades tell you, what they do not, and how to copy without fooling yourself.',
+    ...OUTLINE[4],
     lessons: [
       {
         slug: 'reading-wallets',

@@ -19,6 +19,7 @@ import { CandleChart, type PriceLine, useFillHeight } from '../../ds/charts';
 import { Callout, EmptyState, Skeleton } from '../../ds/Feedback';
 import { Checkbox, TextField } from '../../ds/Field';
 import { useToast } from '../../ds/Overlay';
+import { VisuallyHidden } from '../../ds/VisuallyHidden';
 import { Card, Split } from '../../ds/Surface';
 import { Cell, DataTable } from '../../ds/Table';
 import { Pills } from '../../ds/Tabs';
@@ -112,7 +113,6 @@ export default function Trade() {
           <Pressable
             onPress={() => setPicker(true)}
             accessibilityRole="button"
-            accessibilityLabel={`${a.symbol}, ${a.name}. Change market`}
             style={({ hovered, focused }: PressState) => [
               { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingLeft: 6, paddingRight: 10, marginLeft: -6, borderRadius: radius.lg },
               hovered && { backgroundColor: t.palette.board },
@@ -120,6 +120,8 @@ export default function Trade() {
             ]}
           >
             <MarketTitle coin={coin} size={40} />
+            {/* Name built from the visible text (WCAG 2.5.3), plus what the button does. */}
+            <VisuallyHidden>. Change market</VisuallyHidden>
             <Icon name="chevronDown" size={18} color={t.palette.muted} />
           </Pressable>
           {market ? (

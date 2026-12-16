@@ -225,7 +225,7 @@ function TradeTeaser() {
       <Columns cols={3}>
         <FeatureTile icon="trade" tag="Terminal" title="Trade every market" body="Market and limit orders, take profit and stop loss, filled against Hyperliquid’s live order books, with your liquidation price shown first." href="/trade" />
         <FeatureTile icon="copyTrade" tag="Copy" title="Copy a trader" body="Mirror any account’s positions, scaled to your allocation, with a leverage cap and a stop loss on the whole copy." href="/trade" />
-        <FeatureTile icon="school" tag="Learn & earn" title="Learn, then share" body="Fourteen short lessons with a question each, and a referral programme that pays a share of subscriptions in USDC." href="/trade" />
+        <FeatureTile icon="school" tag="Learn & earn" title="Learn, then share" body="Five short modules with a question in every lesson, and a referral programme that pays a share of subscriptions in USDC." href="/trade" />
       </Columns>
     </Section>
   );
