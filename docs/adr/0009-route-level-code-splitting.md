@@ -40,3 +40,13 @@ A source-mapped production build, attributed byte by byte. A first visit to any 
 
   Reworking those gates and checking hydration in both themes is the next performance step.
 - **Budget:** [`check-bundle-budget.mjs`](../../apps/web/scripts/check-bundle-budget.mjs) runs in CI after the web build. It fails when first-visit JavaScript passes 1,860 KB raw or 530 KB gzip, about 5% over today's size. A change that raises the budget should say why here.
+
+## Update: a route layout as a split boundary (December 2026)
+
+Trading, the Academy and Rewards added about 100 KB of route code, but one change tipped first-visit JavaScript 1 KB over the gzip budget. The Academy's index and lesson routes both imported the course text, and the public Trade page imported it too, together with the referral model. Each module was shared by two or more routes, so Metro hoisted it into the shared chunk.
+
+- The course text now reaches pages only through context. The [`learn` layout route](../../apps/web/src/app/app/learn/_layout.tsx) is its one importer, so the text lives in that layout's chunk and loads with the first Academy page.
+- The public site imports a five-line [module outline](../../packages/ui/pages/learn/outline.ts) and the [programme terms](../../packages/core/saas/rewardsProgram.ts) instead of the full modules.
+- Result: 1,824 KB raw and 520 KB gzip on a first visit, 12 KB gzip under the pre-fix build, with the budget unchanged.
+
+The rule this leaves: a large module that two routes need belongs to a layout above them, or behind a small façade module, not imported by each route.
