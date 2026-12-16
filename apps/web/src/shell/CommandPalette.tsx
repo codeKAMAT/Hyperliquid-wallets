@@ -8,6 +8,7 @@ import { useWorkspace } from '@wallet-monitor/core/saas/workspace';
 import { useAuth } from '@wallet-monitor/core/state/SessionProvider';
 import { Icon, type IconName } from '@wallet-monitor/ui/components';
 import { Kbd } from '@wallet-monitor/ui/ds/Badge';
+import { enter } from '@wallet-monitor/ui/motion';
 import { makeStyles, useAppearance, useTheme } from '@wallet-monitor/ui/ThemeProvider';
 import { font, radius, space } from '@wallet-monitor/ui/theme';
 import { type Href, useRouter } from 'expo-router';
@@ -113,7 +114,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close search" />
-        <View style={styles.panel} role="dialog" aria-label="Command palette">
+        <View style={[styles.panel, enter.pop]} role="dialog" aria-label="Command palette">
           <View style={styles.inputRow}>
             <Icon name="search" size={19} color={t.palette.muted} />
             <TextInput

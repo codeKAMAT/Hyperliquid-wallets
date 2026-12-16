@@ -86,7 +86,7 @@ export default function Compare() {
 
   return (
     <Page>
-      <PageHeader title="Compare wallets" description="Returns are PnL over equity at the start of the window, so deposits and withdrawals don’t look like gains." actions={<Pills options={RANGES} value={range} onChange={setRange} accessibilityLabel="Range" />} />
+      <PageHeader eyebrow="Research" title="Compare wallets" description="Returns are PnL over equity at the start of the window, so deposits and withdrawals don’t look like gains." actions={<Pills options={RANGES} value={range} onChange={setRange} accessibilityLabel="Range" />} />
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         {picked.map((a, i) => (

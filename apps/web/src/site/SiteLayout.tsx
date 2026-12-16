@@ -15,6 +15,7 @@ type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
 
 const LINKS = [
   { label: 'Product', href: '/features' },
+  { label: 'Trade', href: '/trade' },
   { label: 'Pricing', href: '/pricing' },
   { label: 'Docs', href: '/docs' },
   { label: 'Changelog', href: '/changelog' },
@@ -22,7 +23,7 @@ const LINKS = [
 ] as const;
 
 const FOOTER = [
-  { title: 'Product', links: [['Features', '/features'], ['Pricing', '/pricing'], ['Changelog', '/changelog'], ['Status', '/status'], ['Security', '/security']] },
+  { title: 'Product', links: [['Features', '/features'], ['Trade and copy', '/trade'], ['Pricing', '/pricing'], ['Changelog', '/changelog'], ['Status', '/status'], ['Security', '/security']] },
   { title: 'Resources', links: [['Docs', '/docs'], ['API', '/docs/api'], ['Blog', '/blog'], ['Design system', '/design-system'], ['Case study', '/case-study']] },
   { title: 'Company', links: [['About', '/about'], ['Careers', '/careers'], ['Contact', '/contact']] },
   { title: 'Legal', links: [['Terms', '/legal/terms'], ['Privacy', '/legal/privacy'], ['Cookies', '/legal/cookies'], ['Acceptable use', '/legal/acceptable-use']] },

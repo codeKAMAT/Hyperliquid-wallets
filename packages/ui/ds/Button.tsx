@@ -23,6 +23,11 @@ export interface ButtonProps {
   readonly full?: boolean;
   /** Icon-only: the label becomes the accessible name. */
   readonly iconOnly?: boolean;
+  /**
+   * For a ghost button at the edge of a card or row: pulls its padding out on that side so the
+   * label, not the invisible box, lines up with the content around it.
+   */
+  readonly flush?: 'start' | 'end';
   readonly accessibilityHint?: string;
   readonly style?: StyleProp<ViewStyle>;
   readonly testID?: string;
@@ -50,6 +55,7 @@ export function Button({
   disabled,
   full,
   iconOnly,
+  flush,
   accessibilityHint,
   style,
   testID,
@@ -65,6 +71,7 @@ export function Button({
   }[variant];
   const off = disabled || loading;
   const h = HEIGHT[size];
+  const pull = iconOnly ? 0 : -(PAD[size] + 1);
 
   const styleFn = ({ pressed, hovered, focused }: PressState): StyleProp<ViewStyle> => [
     styles.base,
@@ -72,11 +79,16 @@ export function Button({
       height: h,
       paddingHorizontal: iconOnly ? 0 : PAD[size],
       width: iconOnly ? h : undefined,
-      backgroundColor: hovered && !off ? look.hover : look.bg,
+      backgroundColor: (hovered || pressed) && !off ? look.hover : look.bg,
       borderColor: look.border,
-      opacity: off ? 0.5 : pressed ? 0.85 : 1,
+      opacity: off ? 0.5 : 1,
+      // A press sinks the button 2% (eased by the web shell's transition), so the tap is felt
+      // within the 100ms feedback window without the old opacity dip.
+      transform: pressed && !off ? [{ scale: 0.98 }] : undefined,
       alignSelf: full ? 'stretch' : 'flex-start',
     },
+    flush === 'start' && { marginLeft: pull },
+    flush === 'end' && { marginRight: pull },
     focused && { outlineColor: p.brand, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: 2 },
     style,
   ];

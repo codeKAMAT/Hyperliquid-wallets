@@ -8,6 +8,7 @@
     "start": "expo start --web",
     "build": "expo export -p web && workbox generateSW workbox-config.js",
     "serve": "serve dist --single -l 4173",
+    "budget": "node scripts/check-bundle-budget.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "e2e": "playwright test"

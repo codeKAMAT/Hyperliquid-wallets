@@ -42,15 +42,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:web
-      - name: Report bundle size
-        run: |
-          js=apps/web/dist/_expo/static/js/web
-          {
-            echo "### Web bundle"
-            echo "$(ls $js/*.js | wc -l | tr -d ' ') chunks, $(du -ch $js/*.js | tail -1 | cut -f1) total. Largest:"
-            echo
-            du -h $js/*.js | sort -rh | head -5 | sed 's/^/    /'
-          } >> "$GITHUB_STEP_SUMMARY"
+      - name: First-visit JavaScript budget
+        run: npm run budget -w @wallet-monitor/web
       - uses: actions/upload-artifact@v4
         with:
           name: web-dist

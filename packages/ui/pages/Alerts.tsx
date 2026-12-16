@@ -17,13 +17,12 @@ import { Button } from '../ds/Button';
 import { Callout, EmptyState, Stepper } from '../ds/Feedback';
 import { Checkbox, RadioCards, Switch, TextField } from '../ds/Field';
 import { useToast } from '../ds/Overlay';
-import { Card, PageHeader } from '../ds/Surface';
+import { Card, PageHeader, Split } from '../ds/Surface';
 import { Cell, DataTable } from '../ds/Table';
 import { Pills } from '../ds/Tabs';
 import { confirmDestructive } from '../confirm';
 import { useTheme } from '../ThemeProvider';
 import { radius } from '../theme';
-import { Split } from './Dashboard';
 import { Page, useNav } from './Page';
 import { WalletIdentity, walletName } from './parts';
 
@@ -40,7 +39,8 @@ export function AlertsInbox() {
   return (
     <Page>
       <PageHeader
-        title="Alerts"
+        eyebrow="Alerts"
+        title="Inbox"
         description="Large trades that matched your rules while the app was open. Each alert links to the wallet’s live tape."
         actions={
           <>
@@ -118,7 +118,7 @@ export function AlertRules() {
   const active = WALLETS.filter((w) => alerts.rules[w.address]?.enabled).length;
   return (
     <Page>
-      <PageHeader title="Alert rules" description="Rules run on the live stream: any matching fill raises an alert. Changes apply immediately." actions={<Button label="New rule" icon="add" href={nav.href('/alerts/new')} />} />
+      <PageHeader eyebrow="Alerts" title="Alert rules" description="Rules run on the live stream: any matching fill raises an alert. Changes apply immediately." actions={<Button label="New rule" icon="add" href={nav.href('/alerts/new')} />} />
       <Card title={`Live-desk rules · ${active} of ${WALLETS.length} active`} padded={false}>
         <DataTable
           rows={WALLETS.map((w) => ({ w, r: alerts.rules[w.address] }))}
@@ -326,7 +326,7 @@ export function AlertBuilder() {
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
-              <Button label={step === 0 ? 'Cancel' : 'Back'} variant="ghost" onPress={() => (step === 0 ? nav.back('/alerts/rules') : setStep(step - 1))} />
+              <Button label={step === 0 ? 'Cancel' : 'Back'} variant="ghost" flush="start" onPress={() => (step === 0 ? nav.back('/alerts/rules') : setStep(step - 1))} />
               {step < STEPS.length - 1 ? <Button label="Continue" iconRight="arrowRight" disabled={!canNext} onPress={() => (setTouched(true), canNext && setStep(step + 1))} /> : <Button label="Create rule" icon="check" disabled={!canNext} onPress={save} />}
             </View>
           </View>

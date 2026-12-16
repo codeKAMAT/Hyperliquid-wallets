@@ -184,8 +184,13 @@ export function parsePortfolio(raw: unknown): Portfolio | null {
 // ------------------------------------------------------------------ markets
 
 export interface Market {
+  /** Venue-qualified name as the API spells it: `BTC`, or `xyz:NVDA` on a builder venue. */
   readonly coin: string;
+  /** '' for the main venue; the builder venue's name otherwise. */
+  readonly dex: string;
   readonly maxLeverage: number;
+  /** The venue allows only isolated margin on this market. */
+  readonly onlyIsolated: boolean;
   readonly szDecimals: number;
   readonly markPx: number;
   readonly prevDayPx: number;
@@ -201,7 +206,7 @@ export interface Market {
   readonly premium: number;
 }
 
-export function parseMarkets(raw: unknown): Market[] | null {
+export function parseMarkets(raw: unknown, dex = ''): Market[] | null {
   if (!Array.isArray(raw) || raw.length < 2 || !isObj(raw[0]) || !Array.isArray(raw[0].universe) || !Array.isArray(raw[1])) return null;
   const universe = raw[0].universe as unknown[];
   const ctxs = raw[1] as unknown[];
@@ -214,7 +219,9 @@ export function parseMarkets(raw: unknown): Market[] | null {
     if (markPx <= 0) return;
     out.push({
       coin: u.name,
+      dex,
       maxLeverage: finite(u.maxLeverage, 1),
+      onlyIsolated: u.onlyIsolated === true,
       szDecimals: finite(u.szDecimals),
       markPx,
       prevDayPx,
@@ -338,7 +345,9 @@ export const fetchAccountState = (user: string, signal?: AbortSignal) =>
 
 export const fetchPortfolio = (user: string, signal?: AbortSignal) => postInfo({ type: 'portfolio', user }, parsePortfolio, { signal });
 
-export const fetchMarkets = (signal?: AbortSignal) => postInfo({ type: 'metaAndAssetCtxs' }, parseMarkets, { signal });
+/** Every listed perp on one venue: the main (crypto) venue by default, or a builder venue by name. */
+export const fetchMarkets = (signal?: AbortSignal, dex = '') =>
+  postInfo(dex ? { type: 'metaAndAssetCtxs', dex } : { type: 'metaAndAssetCtxs' }, (raw) => parseMarkets(raw, dex), { signal });
 
 export function fetchCandles(coin: string, interval: CandleInterval, startTime: number, endTime: number, signal?: AbortSignal) {
   const spanMs: Record<CandleInterval, number> = { '1m': 60e3, '5m': 300e3, '15m': 900e3, '1h': 3600e3, '4h': 14400e3, '1d': 86400e3 };

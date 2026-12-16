@@ -13,6 +13,8 @@ import { Card, Grid, PageHeader } from '../ds/Surface';
 import { Cell, DataTable } from '../ds/Table';
 import { Pills } from '../ds/Tabs';
 import { Spoken } from '../ds/VisuallyHidden';
+import { useBreakpoint } from '../responsive';
+import { space } from '../theme';
 import { useTheme } from '../ThemeProvider';
 import { Page, useNav } from './Page';
 import { Money, SourceNote, WalletIdentity } from './parts';
@@ -28,6 +30,8 @@ export default function Discover() {
   const t = useTheme();
   const nav = useNav();
   const { state } = useWorkspace();
+  // On a phone the action column shrinks to one icon button, so PnL keeps its room.
+  const roomy = useBreakpoint().atLeast('sm');
   const [window, setWindow] = useState<LeaderWindow>('month');
   const [sort, setSort] = useState<LeaderSort>('pnl');
   const [tier, setTier] = useState<Tier>('all');
@@ -51,6 +55,7 @@ export default function Discover() {
   return (
     <Page>
       <PageHeader
+        eyebrow="Research"
         title="Discover traders"
         description={`The ${LEADERBOARD.rows.length} most profitable Hyperliquid accounts above $100K, ranked your way. Leaderboard snapshot from ${fmtDayYear(LEADERBOARD.takenAt)}; positions are live.`}
         actions={
@@ -95,10 +100,11 @@ export default function Discover() {
       </Grid>
 
       <Card padded={false}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: 16 }}>
-          <TextField value={query} onChangeText={(v) => (setQuery(v), setLimit(PAGE))} placeholder="Search name or address" icon="search" style={{ flex: 1, minWidth: 200, maxWidth: 300 }} autoCapitalize="none" />
-          <Pills options={LEADER_WINDOWS.map((w) => ({ value: w, label: WINDOW_LABEL[w] }))} value={window} onChange={setWindow} accessibilityLabel="Window" />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', paddingHorizontal: space.xl, paddingVertical: space.lg }}>
+          <TextField size="sm" value={query} onChangeText={(v) => (setQuery(v), setLimit(PAGE))} placeholder="Search name or address" icon="search" style={{ flex: 1, minWidth: 200, maxWidth: 300 }} autoCapitalize="none" />
+          <Pills size="sm" options={LEADER_WINDOWS.map((w) => ({ value: w, label: WINDOW_LABEL[w] }))} value={window} onChange={setWindow} accessibilityLabel="Window" />
           <Pills
+            size="sm"
             options={[
               { value: 'pnl', label: 'PnL' },
               { value: 'roi', label: 'ROI' },
@@ -138,10 +144,11 @@ export default function Discover() {
             {
               key: 'act',
               header: '',
-              width: 146,
+              width: roomy ? 180 : 32,
               align: 'right',
               interactive: true,
               render: (r) => {
+                if (!roomy) return <TrackButton row={r} compact />;
                 const selected = compareIds.includes(r.address);
                 return (
                   <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
@@ -153,6 +160,7 @@ export default function Discover() {
                       variant={selected ? 'primary' : 'ghost'}
                       onPress={() => toggleCompare(r.address)}
                     />
+                    <Button label={`Copy ${state.walletAliases[r.address] ?? leaderName(r)}`} icon="copyTrade" iconOnly size="sm" variant="ghost" href={nav.href(`/copy?leader=${r.address}`)} />
                     <TrackButton row={r} />
                   </View>
                 );
@@ -172,14 +180,25 @@ export default function Discover() {
 }
 
 /** "Track" adds the wallet to a watchlist; the menu lists every editable list. */
-function TrackButton({ row }: { row: LeaderRow }) {
+function TrackButton({ row, compact }: { row: LeaderRow; compact?: boolean }) {
   const { state, ws } = useWorkspace();
   const toast = useToast();
   const lists = state.watchlists.filter((w) => !w.live);
   const tracked = lists.filter((l) => l.addresses.includes(row.address));
   return (
     <Menu
-      trigger={(open) => <Button label={tracked.length ? 'Tracked' : 'Track'} icon={tracked.length ? 'check' : 'add'} size="sm" variant={tracked.length ? 'subtle' : 'secondary'} onPress={open} />}
+      trigger={(open) => (
+        <Button
+          label={tracked.length ? 'Tracked' : 'Track'}
+          icon={tracked.length ? 'check' : 'add'}
+          iconOnly={compact}
+          size="sm"
+          variant={tracked.length ? 'subtle' : 'secondary'}
+          onPress={open}
+          // One width for both labels, so the compare buttons beside them stay in a column.
+          style={compact ? undefined : { width: 100 }}
+        />
+      )}
       items={[
         ...lists.map((l) => ({
           label: `${l.addresses.includes(row.address) ? '✓ ' : ''}${l.name}`,

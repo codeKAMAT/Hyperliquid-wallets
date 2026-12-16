@@ -98,6 +98,11 @@ describe('WorkspaceStore', () => {
     expect(ws.state.get().favoriteMarkets).toContain('DOGE');
     ws.toggleFavoriteMarket('DOGE');
     expect(ws.state.get().favoriteMarkets).not.toContain('DOGE');
+    // Builder-venue markets keep their lower-case venue; the 1000× prefix survives
+    ws.toggleFavoriteMarket('xyz:nvda');
+    expect(ws.state.get().favoriteMarkets).toContain('xyz:NVDA');
+    ws.toggleFavoriteMarket('kPEPE');
+    expect(ws.state.get().favoriteMarkets).toContain('kPEPE');
   });
 });
 

@@ -1,10 +1,16 @@
 import React from 'react';
 import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { makeStyles, useTheme } from '../ThemeProvider';
-import { useBreakpoint } from '../responsive';
+import { type Breakpoint, useBreakpoint } from '../responsive';
 import { font, radius, space } from '../theme';
 
 type Gap = keyof typeof space | number;
+
+/**
+ * True inside a cell of a row of cards (Grid, Split). A Card there grows to the row's height, so
+ * neighbours share top and bottom edges whatever their content (Law of Common Region).
+ */
+export const CardFill = React.createContext(false);
 const gapOf = (g: Gap | undefined) => (g === undefined ? 0 : typeof g === 'number' ? g : space[g]);
 
 /** Horizontal stack. `wrap` lets children flow onto new lines on narrow screens. */
@@ -57,7 +63,7 @@ export function Grid({ children, cols = 3, gap = 'lg', min = 1 }: { children: Re
         <View key={ri} style={{ flexDirection: 'row', gap: g }}>
           {r.map((c, ci) => (
             <View key={ci} style={{ flex: 1, minWidth: 0 }}>
-              {c}
+              <CardFill.Provider value>{c}</CardFill.Provider>
             </View>
           ))}
           {r.length < n ? Array.from({ length: n - r.length }, (_, k) => <View key={`pad${k}`} style={{ flex: 1 }} />) : null}
@@ -67,7 +73,31 @@ export function Grid({ children, cols = 3, gap = 'lg', min = 1 }: { children: Re
   );
 }
 
-/** The basic container. Header is optional; `padded={false}` for tables that run edge to edge. */
+/**
+ * The basic container. Header is optional; `padded={false}` for tables that run edge to edge.
+ * Content sits 20 from the top and 24 from the sides and bottom, with or without a header, so
+ * text never hugs an edge. In a Grid or Split cell the card fills the cell, and its body takes
+ * the extra height.
+ */
+/**
+ * Two columns from `at` up (lg by default), stacked below it. Each column tells its Card to
+ * fill the row's height, so neighbours line up whatever their content.
+ */
+export function Split({ children, ratio = [2, 1], at = 'lg' }: { children: [React.ReactNode, React.ReactNode]; ratio?: [number, number]; at?: Breakpoint }) {
+  const { atLeast } = useBreakpoint();
+  if (!atLeast(at)) return <View style={{ gap: 20 }}>{children}</View>;
+  return (
+    <View style={{ flexDirection: 'row', gap: 20, alignItems: 'stretch' }}>
+      <View style={{ flex: ratio[0], minWidth: 0 }}>
+        <CardFill.Provider value>{children[0]}</CardFill.Provider>
+      </View>
+      <View style={{ flex: ratio[1], minWidth: 0 }}>
+        <CardFill.Provider value>{children[1]}</CardFill.Provider>
+      </View>
+    </View>
+  );
+}
+
 export function Card({
   title,
   subtitle,
@@ -87,9 +117,11 @@ export function Card({
 }) {
   const t = useTheme();
   const styles = useStyles();
+  const fill = React.useContext(CardFill);
+  const header = !!(title || action);
   return (
-    <View style={[t.common.panel, styles.card, style]}>
-      {title || action ? (
+    <View style={[t.common.panel, styles.card, fill && styles.fill, style]}>
+      {header ? (
         <View style={styles.cardHeader}>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             {title ? (
@@ -102,7 +134,9 @@ export function Card({
           {action}
         </View>
       ) : null}
-      <View style={padded ? styles.cardBody : undefined}>{children}</View>
+      <View style={[styles.body, padded && styles.cardBody, padded && !header && styles.cardBodyAlone]}>
+        <CardFill.Provider value={false}>{children}</CardFill.Provider>
+      </View>
       {footer ? <View style={styles.cardFooter}>{footer}</View> : null}
     </View>
   );
@@ -112,6 +146,11 @@ export function Card({
  * Page title block: optional eyebrow (breadcrumb), title, description and actions. Actions
  * drop under the title on narrow screens.
  */
+/** The children of a fragment (`<>…</>`), or the node itself: header actions arrive as either. */
+function flatten(node: React.ReactNode): React.ReactNode {
+  return React.isValidElement<{ children?: React.ReactNode }>(node) && node.type === React.Fragment ? node.props.children : node;
+}
+
 export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: string; title: string; description?: string; actions?: React.ReactNode }) {
   const t = useTheme();
   const { atLeast } = useBreakpoint();
@@ -125,7 +164,14 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
         </Text>
         {description ? <Text style={[t.type.meta, { fontSize: 14, lineHeight: 20, maxWidth: 680 }]}>{description}</Text> : null}
       </View>
-      {actions ? <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>{actions}</View> : null}
+      {actions ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
+          {/* Buttons and badges pin themselves to flex-start so they never stretch in a column;
+              in this row that means "top". A plain cell per action lets the row centre them, so a
+              badge sits on the buttons' midline. */}
+          {React.Children.map(flatten(actions), (a) => (a == null || a === false ? null : <View>{a}</View>))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -134,7 +180,7 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
  * Settings-style section: explanation on the left, controls on the right (stacked on phones).
  * Users scan the left column to find the setting, then act on the right (F-pattern).
  */
-export function FormSection({ title, description, children, last }: { title: string; description?: string; children: React.ReactNode; last?: boolean }) {
+export function FormSection({ title, description, children, first, last }: { title: string; description?: string; children: React.ReactNode; first?: boolean; last?: boolean }) {
   const t = useTheme();
   const { atLeast } = useBreakpoint();
   const wide = atLeast('lg');
@@ -143,7 +189,9 @@ export function FormSection({ title, description, children, last }: { title: str
       style={{
         flexDirection: wide ? 'row' : 'column',
         gap: wide ? space.xxl : space.md,
-        paddingVertical: space.xl,
+        // Sections live in a padded Card: the card supplies the outer edges.
+        paddingTop: first ? 0 : space.xl,
+        paddingBottom: last ? 0 : space.xl,
         borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth,
         borderBottomColor: t.palette.border,
       }}
@@ -176,16 +224,19 @@ export function KeyValue({ label, value, mono, children }: { label: string; valu
 
 const useStyles = makeStyles((t) => ({
   card: { overflow: 'hidden' },
+  fill: { flexGrow: 1 },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
     paddingHorizontal: space.xl,
-    paddingTop: space.lg,
+    paddingTop: 20,
     paddingBottom: space.md,
   },
   cardTitle: { fontFamily: font.sans, fontSize: 15, lineHeight: 20, fontWeight: '600', color: t.palette.fg },
+  body: { flexGrow: 1 },
   cardBody: { paddingHorizontal: space.xl, paddingBottom: space.xl, paddingTop: space.xs },
+  cardBodyAlone: { paddingTop: 20 },
   cardFooter: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: t.palette.border,

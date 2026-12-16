@@ -31,6 +31,7 @@ export default function Landing() {
       <LiveNumbers />
       <Pillars />
       <Showcase />
+      <TradeTeaser />
       <HowItWorks />
       <PricingTeaser />
       <Faq />
@@ -214,6 +215,18 @@ function Showcase() {
           <Button label="Explore all 240 traders" variant="secondary" iconRight="arrowRight" href="/sign-in" />
         </View>
       </View>
+    </Section>
+  );
+}
+
+function TradeTeaser() {
+  return (
+    <Section eyebrow="New · Trade and copy" title="Act on what you see" lede="A trading terminal for crypto, US stocks, indices, commodities and FX, copy trading for the wallets you follow, and a short course to learn the mechanics. All on $10,000 of paper money and live prices.">
+      <Columns cols={3}>
+        <FeatureTile icon="trade" tag="Terminal" title="Trade every market" body="Market and limit orders, take profit and stop loss, filled against Hyperliquid’s live order books, with your liquidation price shown first." href="/trade" />
+        <FeatureTile icon="copyTrade" tag="Copy" title="Copy a trader" body="Mirror any account’s positions, scaled to your allocation, with a leverage cap and a stop loss on the whole copy." href="/trade" />
+        <FeatureTile icon="school" tag="Learn & earn" title="Learn, then share" body="Five short modules with a question in every lesson, and a referral programme that pays a share of subscriptions in USDC." href="/trade" />
+      </Columns>
     </Section>
   );
 }

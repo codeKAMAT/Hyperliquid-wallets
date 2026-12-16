@@ -82,6 +82,7 @@ export const FEATURE_GROUPS: readonly { readonly id: string; readonly title: str
 
 export const FAQS: readonly { readonly q: string; readonly a: string }[] = [
   { q: 'Is the data real?', a: 'Yes. Prices, candles, positions, fills, the leaderboard and live trades all come from Hyperliquid’s public API. Accounts, teams, billing and invites are simulated in this demo and stored only on your device.' },
+  { q: 'Can I trade in Wake?', a: 'On paper, yes. Every account gets $10,000 of simulated money to trade crypto, US stocks, indices, commodities and FX, or to copy another trader, against Hyperliquid’s live prices and order books. Orders never reach the exchange.' },
   { q: 'Do I need to connect a wallet?', a: 'No. Wake is read-only. It watches public addresses, never asks for keys or signatures, and can’t move funds.' },
   { q: 'How fast are alerts?', a: 'Live-desk wallets stream over a WebSocket, so an alert fires within about a second of the fill. Leaderboard wallets are polled every 20 seconds.' },
   { q: 'What happens if I go offline?', a: 'You keep what you had. When the connection comes back, Wake backfills missed fills by time and deduplicates them, so nothing is shown or alerted twice.' },

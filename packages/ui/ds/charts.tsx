@@ -1,5 +1,5 @@
 import React, { useCallback, useId, useMemo, useState } from 'react';
-import { type LayoutChangeEvent, Platform, Text, View } from 'react-native';
+import { type LayoutChangeEvent, Platform, Text, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { fmtCompact, fmtDay, fmtHour, fmtUsd } from '@wallet-monitor/core/saas/format';
 import { niceTicks } from '@wallet-monitor/core/saas/scale';
@@ -21,6 +21,25 @@ export function useLayoutWidth(initial = 0): [number, (e: LayoutChangeEvent) => 
   const [w, setW] = useState(initial);
   const onLayout = useCallback((e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width)), []);
   return [w, onLayout];
+}
+
+/**
+ * Height for a chart that should take whatever room its card is given. In a row of cards (Grid,
+ * Split) the tallest neighbour sets the row's height; the chart grows into it instead of leaving
+ * a gap under its axis, and never drops below `min`. Spread `box` on the View that wraps the
+ * chart, and pass `height` to the chart. The box has no basis of its own, so the chart's height
+ * never feeds back into the row's.
+ */
+export function useFillHeight(min: number): { height: number; box: { style: ViewStyle; onLayout: (e: LayoutChangeEvent) => void } } {
+  const [height, setHeight] = useState(min);
+  const onLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      const next = Math.max(min, Math.floor(e.nativeEvent.layout.height));
+      setHeight((prev) => (Math.abs(prev - next) > 1 ? next : prev));
+    },
+    [min],
+  );
+  return { height, box: { style: { flexGrow: 1, flexBasis: 0, minHeight: min, justifyContent: 'center' }, onLayout } };
 }
 
 function extent(values: readonly number[]): [number, number] {
@@ -50,20 +69,22 @@ export function Sparkline({ values, width = 96, height = 28, color, fill = true 
   const c = color ?? (values[values.length - 1] >= values[0] ? t.palette.up : t.palette.down);
   const d = linePath(xs, ys);
   return (
-    <Svg width={width} height={height} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {fill ? (
-        <>
-          <Defs>
-            <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={c} stopOpacity={0.25} />
-              <Stop offset="1" stopColor={c} stopOpacity={0} />
-            </LinearGradient>
-          </Defs>
-          <Path d={`${d} L${width} ${height} L0 ${height} Z`} fill={`url(#${id})`} />
-        </>
-      ) : null}
-      <Path d={d} stroke={c} strokeWidth={1.6} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-    </Svg>
+    <View aria-hidden style={{ width, height }}>
+      <Svg width={width} height={height}>
+        {fill ? (
+          <>
+            <Defs>
+              <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={c} stopOpacity={0.25} />
+                <Stop offset="1" stopColor={c} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Path d={`${d} L${width} ${height} L0 ${height} Z`} fill={`url(#${id})`} />
+          </>
+        ) : null}
+        <Path d={d} stroke={c} strokeWidth={1.6} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+      </Svg>
+    </View>
   );
 }
 
@@ -297,7 +318,7 @@ export function Donut({ slices, size = 160, thickness = 18, center, centerLabel,
       <View style={{ width: size, height: size }}>
         <Svg width={size} height={size}>
           <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.palette.board} strokeWidth={thickness} fill="none" />
-          <G rotation={-90} origin={`${size / 2}, ${size / 2}`}>
+          <G transform={`rotate(-90 ${size / 2} ${size / 2})`}>
             {arcs.map(({ s, len, off }) => (
               <Circle key={s.label} cx={size / 2} cy={size / 2} r={r} stroke={s.color} strokeWidth={thickness} fill="none" strokeDasharray={`${Math.max(0, len - 2)} ${c}`} strokeDashoffset={-off} />
             ))}
@@ -336,8 +357,57 @@ export interface CandleDatum {
   readonly v: number;
 }
 
-/** OHLC candles with a volume strip and a crosshair readout. */
-export function CandleChart({ candles, height = 340, format = (v) => fmtCompact(v), label }: { candles: readonly CandleDatum[]; height?: number; format?: (v: number) => string; label: string }) {
+/** Black or white, whichever reads better on a solid `hex` fill (WCAG relative luminance). */
+function inkOn(hex: string): string {
+  const h = hex.replace('#', '');
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(h.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) ? '#000000' : '#ffffff';
+}
+
+/**
+ * Lay level labels out left to right when they share a band (two levels pinned to the same edge,
+ * or a stop just above liquidation), so they never print on top of each other.
+ */
+function placeLabels<T extends { ly: number; text: string }>(items: readonly T[]): (T & { x: number })[] {
+  const sorted = [...items].sort((a, b) => a.ly - b.ly);
+  const out: (T & { x: number })[] = [];
+  for (const it of sorted) {
+    const band = out.filter((o) => Math.abs(o.ly - it.ly) < 18);
+    const x = band.reduce((max, o) => Math.max(max, o.x + o.text.length * 6.6 + 16), 0);
+    out.push({ ...it, x });
+  }
+  return out;
+}
+
+/** A labelled horizontal level drawn across the candles (entry, liquidation, a resting limit). */
+export interface PriceLine {
+  readonly price: number;
+  readonly label: string;
+  readonly color: string;
+}
+
+/**
+ * OHLC candles with a volume strip and a crosshair readout. `lines` draws price levels across
+ * the plot; a level outside the visible range is pinned to the nearer edge with an arrow, so it
+ * is never silently dropped and never squashes the candles.
+ */
+export function CandleChart({
+  candles,
+  height = 340,
+  format = (v) => fmtCompact(v),
+  label,
+  lines = [],
+}: {
+  candles: readonly CandleDatum[];
+  height?: number;
+  format?: (v: number) => string;
+  label: string;
+  lines?: readonly PriceLine[];
+}) {
   const t = useTheme();
   const [width, onLayout] = useLayoutWidth();
   const axisW = 64;
@@ -364,7 +434,7 @@ export function CandleChart({ candles, height = 340, format = (v) => fmtCompact(
       style={{ height }}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`${label}: ${candles.length} candles. Opened at ${format(first.o)}, now ${format(last.c)}, high ${format(hi)}, low ${format(lo)}.`}
+      accessibilityLabel={`${label}: ${candles.length} candles. Opened at ${format(first.o)}, now ${format(last.c)}, high ${format(hi)}, low ${format(lo)}.${lines.map((l) => ` ${l.label} at ${format(l.price)}.`).join('')}`}
     >
       {width > 0 ? (
         <>
@@ -399,7 +469,26 @@ export function CandleChart({ candles, height = 340, format = (v) => fmtCompact(
             })}
             {idx !== null ? <Line x1={idx * slot + slot / 2} x2={idx * slot + slot / 2} y1={padT} y2={padT + priceH + volH} stroke={t.palette.faint} strokeDasharray="3 3" /> : null}
             <Line x1={0} x2={plotW} y1={y(last.c)} y2={y(last.c)} stroke={last.c >= first.o ? t.palette.up : t.palette.down} strokeDasharray="2 3" strokeWidth={1} />
+            {lines.map((l) => {
+              const ly = Math.min(padT + priceH, Math.max(padT, y(l.price)));
+              return <Line key={`${l.label}${l.price}`} x1={0} x2={plotW} y1={ly} y2={ly} stroke={l.color} strokeDasharray="6 4" strokeWidth={1.25} opacity={0.9} />;
+            })}
           </Svg>
+          {placeLabels(
+            lines.map((l) => {
+              const raw = y(l.price);
+              const arrow = raw < padT ? ' ↑' : raw > padT + priceH ? ' ↓' : '';
+              return { l, ly: Math.min(padT + priceH, Math.max(padT, raw)), text: `${l.label} ${format(l.price)}${arrow}` };
+            }),
+          ).map(({ l, ly, x, text }) => {
+            return (
+              <View key={`t${l.label}${l.price}`} pointerEvents="none" style={{ position: 'absolute', left: 6 + x, top: 20 + ly - 9, flexDirection: 'row' }}>
+                <Text style={{ fontFamily: font.mono, fontSize: 10.5, lineHeight: 16, paddingHorizontal: 5, borderRadius: 4, overflow: 'hidden', color: inkOn(l.color), backgroundColor: l.color }} numberOfLines={1}>
+                  {text}
+                </Text>
+              </View>
+            );
+          })}
           {ticks.map((v, i) => (
             <Text key={i} style={{ position: 'absolute', right: 0, top: 20 + y(v) - 8, width: axisW - 6, textAlign: 'right', fontFamily: font.mono, fontSize: 10.5, color: t.palette.muted }} numberOfLines={1}>
               {format(v)}

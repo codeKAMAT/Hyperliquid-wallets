@@ -56,6 +56,40 @@
         scrollbar-width: thin;
         scrollbar-color: rgba(139, 138, 135, 0.28) transparent;
       }
+      /*
+       * Interactive surfaces ease between rest, hover and pressed instead of snapping. Colour,
+       * opacity, shadow and transform only (never layout), at 150ms: the feedback band.
+       */
+      a,
+      [role='button'],
+      [role='link'],
+      [role='tab'],
+      [role='menuitem'],
+      [role='checkbox'],
+      [role='switch'],
+      [role='radio'] {
+        transition-property: background-color, border-color, color, opacity, box-shadow, transform;
+        transition-duration: 150ms;
+        transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+      }
+      /*
+       * Focus rings for keyboard users only (:focus-visible). Components draw the ring while
+       * focused; a ring after every mouse click reads as a glitch, so it is removed for pointer
+       * focus. Text fields always match :focus-visible, so their ring stays.
+       */
+      :focus:not(:focus-visible) {
+        outline: none !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 1ms !important;
+          animation-delay: 0ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 1ms !important;
+        }
+      }
       #root {
         display: flex;
         height: 100%;
