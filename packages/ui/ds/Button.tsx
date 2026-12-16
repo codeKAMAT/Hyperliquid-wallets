@@ -79,9 +79,12 @@ export function Button({
       height: h,
       paddingHorizontal: iconOnly ? 0 : PAD[size],
       width: iconOnly ? h : undefined,
-      backgroundColor: hovered && !off ? look.hover : look.bg,
+      backgroundColor: (hovered || pressed) && !off ? look.hover : look.bg,
       borderColor: look.border,
-      opacity: off ? 0.5 : pressed ? 0.85 : 1,
+      opacity: off ? 0.5 : 1,
+      // A press sinks the button 2% (eased by the web shell's transition), so the tap is felt
+      // within the 100ms feedback window without the old opacity dip.
+      transform: pressed && !off ? [{ scale: 0.98 }] : undefined,
       alignSelf: full ? 'stretch' : 'flex-start',
     },
     flush === 'start' && { marginLeft: pull },

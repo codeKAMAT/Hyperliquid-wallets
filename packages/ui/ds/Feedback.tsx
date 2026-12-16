@@ -1,16 +1,32 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, type DimensionValue, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, type DimensionValue, Platform, StyleSheet, Text, View } from 'react-native';
 import { Icon, type IconName } from '../components';
-import { useReducedMotion } from '../motion';
+import { enter, useReducedMotion } from '../motion';
 import { useTheme } from '../ThemeProvider';
 import { font, radius, space } from '../theme';
 import { Button, type ButtonProps } from './Button';
 
+type SkeletonProps = { w?: DimensionValue; h?: number; r?: number };
+
 /**
  * Placeholder with the shape of the content that is loading, so the layout does not jump when
- * data arrives. Pulses unless the user prefers reduced motion.
+ * data arrives. On the web it waits 150ms before fading in, so a fast load shows nothing rather
+ * than a flash, then breathes in CSS (no JavaScript per frame, however many are on screen).
  */
-export function Skeleton({ w = '100%', h = 14, r = 6 }: { w?: DimensionValue; h?: number; r?: number }) {
+export function Skeleton(props: SkeletonProps) {
+  return Platform.OS === 'web' ? <WebSkeleton {...props} /> : <NativeSkeleton {...props} />;
+}
+
+function WebSkeleton({ w = '100%', h = 14, r = 6 }: SkeletonProps) {
+  const t = useTheme();
+  return (
+    <View style={[{ width: w, height: h }, enter.appear]}>
+      <View style={[StyleSheet.absoluteFill, { borderRadius: r, backgroundColor: t.palette.raised }, enter.pulse]} />
+    </View>
+  );
+}
+
+function NativeSkeleton({ w = '100%', h = 14, r = 6 }: SkeletonProps) {
   const t = useTheme();
   const reduced = useReducedMotion();
   const [o] = useState(() => new Animated.Value(0.55));

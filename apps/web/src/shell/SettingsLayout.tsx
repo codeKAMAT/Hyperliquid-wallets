@@ -28,7 +28,7 @@ export function SettingsLayout({ children }: { children: React.ReactNode }) {
 
   if (!atLeast('md')) {
     return (
-      <View style={{ flex: 1 }}>
+      <View style={[{ flex: 1 }, t.common.screen]}>
         <View style={styles.jump}>
           <Select
             label="Settings section"
@@ -80,7 +80,8 @@ export function SettingsLayout({ children }: { children: React.ReactNode }) {
 const useStyles = makeStyles((t) => {
   const p = t.palette;
   return {
-    frame: { flex: 1, flexDirection: 'row' },
+    // Opaque, so the shell's route placeholder never shows through the settings frame.
+    frame: { flex: 1, flexDirection: 'row', backgroundColor: p.bg },
     nav: { flexGrow: 0, width: 232, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: p.border },
     navContent: { paddingVertical: space.xl, paddingHorizontal: space.md, gap: space.lg },
     sectionTitle: { ...t.type.section, paddingHorizontal: space.md, marginBottom: 4 },

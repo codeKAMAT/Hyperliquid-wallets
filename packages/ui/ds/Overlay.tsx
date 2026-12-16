@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon, type IconName } from '../components';
-import { useReducedMotion } from '../motion';
+import { enter, useReducedMotion } from '../motion';
 import { makeStyles, useTheme } from '../ThemeProvider';
 import { useBreakpoint } from '../responsive';
 import { font, radius, space } from '../theme';
@@ -39,7 +39,7 @@ export function Dialog({
     <Modal visible={open} transparent animationType={sheet ? 'slide' : 'fade'} onRequestClose={onClose}>
       <View style={[styles.backdrop, sheet && { justifyContent: 'flex-end', padding: 0 }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={dismissable ? onClose : undefined} accessibilityLabel="Close dialog" />
-        <View style={[styles.dialog, sheet ? styles.sheet : { width, maxWidth: '100%' }]} accessibilityViewIsModal aria-modal role="dialog" aria-label={title}>
+        <View style={[styles.dialog, sheet ? styles.sheet : [{ width, maxWidth: '100%' }, enter.pop]]} accessibilityViewIsModal aria-modal role="dialog" aria-label={title}>
           <View style={styles.header}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={t.type.h3} accessibilityRole="header">
@@ -93,7 +93,7 @@ export function Menu({ trigger, items, align = 'right', width = 220 }: { trigger
       <Modal visible={!!pos} transparent animationType="fade" onRequestClose={() => setPos(null)}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => setPos(null)} accessibilityLabel="Close menu" />
         {pos ? (
-          <View style={[styles.menu, { left: Math.max(8, pos.x), top: pos.y, width }]} accessibilityRole="menu">
+          <View style={[styles.menu, { left: Math.max(8, pos.x), top: pos.y, width }, enter.drop]} accessibilityRole="menu">
             {items.map((it, i) =>
               it === 'divider' ? (
                 <View key={`d${i}`} style={styles.menuDivider} />
