@@ -17,12 +17,12 @@ import { TextField } from '../ds/Field';
 import { Dialog } from '../ds/Overlay';
 import { PressableLink } from '../ds/PressableLink';
 import { VisuallyHidden } from '../ds/VisuallyHidden';
-import { AreaChart, Donut } from '../ds/charts';
+import { AreaChart, Donut, useFillHeight } from '../ds/charts';
 import { EmptyState, Skeleton, SkeletonRows, Stat } from '../ds/Feedback';
-import { Card, Grid, PageHeader } from '../ds/Surface';
+import { Card, CardFill, Grid, PageHeader } from '../ds/Surface';
 import { Pills } from '../ds/Tabs';
 import { useBreakpoint } from '../responsive';
-import { radius, seriesColors } from '../theme';
+import { radius, seriesColors, space } from '../theme';
 import { useTheme } from '../ThemeProvider';
 import { Page, useNav } from './Page';
 import { CoinGlyph, Money, SourceNote, WalletIdentity, walletName } from './parts';
@@ -52,8 +52,12 @@ export function Split({ children, ratio = [2, 1] }: { children: [React.ReactNode
   if (!atLeast('lg')) return <View style={{ gap: 20 }}>{children}</View>;
   return (
     <View style={{ flexDirection: 'row', gap: 20, alignItems: 'stretch' }}>
-      <View style={{ flex: ratio[0], minWidth: 0 }}>{children[0]}</View>
-      <View style={{ flex: ratio[1], minWidth: 0 }}>{children[1]}</View>
+      <View style={{ flex: ratio[0], minWidth: 0 }}>
+        <CardFill.Provider value>{children[0]}</CardFill.Provider>
+      </View>
+      <View style={{ flex: ratio[1], minWidth: 0 }}>
+        <CardFill.Provider value>{children[1]}</CardFill.Provider>
+      </View>
     </View>
   );
 }
@@ -122,7 +126,7 @@ export default function Dashboard() {
 
       <Split ratio={[3, 2]}>
         <LeadersCard />
-        <Card title="Alert coverage" subtitle="Click any wallet to configure its live alert rule" action={<Button label="Manage" size="sm" variant="ghost" href={nav.href('/alerts/rules')} />} padded={false}>
+        <Card title="Alert coverage" subtitle="Click any wallet to configure its live alert rule" action={<Button label="Manage" size="sm" variant="ghost" flush="end" href={nav.href('/alerts/rules')} />} padded={false}>
           <View>
             {WALLETS.map((w, idx) => {
               const r = alerts.rules[w.address];
@@ -231,6 +235,8 @@ function EquityCard() {
   const [who, setWho] = useState<'all' | string>('all');
   const [range, setRange] = useState<PortfolioWindow>('week');
   const [metric, setMetric] = useState<'pnl' | 'equity'>('pnl');
+  // The exposure card beside this one usually sets the row's height; the chart takes the extra.
+  const chart = useFillHeight(220);
   const singlePf = usePortfolio(who !== 'all' ? who : undefined);
   const deskPf = usePortfolios(who === 'all' ? LIVE_ADDRESSES : []);
   const points = useMemo(() => {
@@ -255,7 +261,7 @@ function EquityCard() {
       action={<Pills size="sm" options={RANGES} value={range} onChange={setRange} accessibilityLabel="Range" />}
       style={{ flex: 1 }}
     >
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: 14, flexGrow: 1 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between' }}>
           <Pills size="sm" scrollable options={walletOptions} value={who} onChange={setWho} accessibilityLabel="Wallet" />
           <Pills size="sm" options={METRICS} value={metric} onChange={setMetric} accessibilityLabel="Metric" />
@@ -269,13 +275,15 @@ function EquityCard() {
             </View>
           ) : null}
         </View>
-        {err && !ready ? (
-          <EmptyState compact icon="warning" title="Couldn’t load history" body={err} action={{ label: 'Retry', onPress: retry }} />
-        ) : points && points.length > 1 ? (
-          <AreaChart data={points} signed={pnl} label={pnl ? 'Trading PnL' : 'Account value'} timeFormat={range === 'day' ? 'hour' : 'day'} />
-        ) : (
-          <Skeleton h={220} r={12} />
-        )}
+        <View {...chart.box}>
+          {err && !ready ? (
+            <EmptyState compact icon="warning" title="Couldn’t load history" body={err} action={{ label: 'Retry', onPress: retry }} />
+          ) : points && points.length > 1 ? (
+            <AreaChart data={points} height={chart.height} signed={pnl} label={pnl ? 'Trading PnL' : 'Account value'} timeFormat={range === 'day' ? 'hour' : 'day'} />
+          ) : (
+            <Skeleton h={chart.height} r={12} />
+          )}
+        </View>
       </View>
     </Card>
   );
@@ -335,41 +343,43 @@ function ActivityCard() {
   const { state } = useWorkspace();
   const { fills } = useLiveTape(60);
   return (
-    <Card title="Latest trades" subtitle="Every fill from the live desk, newest first" action={<Button label="Open tape" size="sm" variant="ghost" iconRight="arrowRight" href={nav.href('/live')} />} padded={false} style={{ flex: 1 }}>
+    <Card title="Latest trades" subtitle="Every fill from the live desk, newest first" action={<Button label="Open tape" size="sm" variant="ghost" flush="end" iconRight="arrowRight" href={nav.href('/live')} />} padded={false} style={{ flex: 1 }}>
       {fills.length === 0 ? (
         <View style={{ padding: 20 }}>
           <SkeletonRows rows={6} height={36} />
         </View>
       ) : (
-        fills.slice(0, 8).map((f) => {
-          const who = walletName(f.address, state.walletAliases);
-          return (
-            <PressableLink
-              key={`${f.address}${f.key}`}
-              href={nav.href(`/wallets/${f.address}`)}
-              style={({ hovered }: PressState) => ({ paddingHorizontal: 24, paddingVertical: 10, backgroundColor: hovered ? t.palette.board : 'transparent' })}
-            >
-              {/* One spoken sentence instead of a run of cells; the visual row is hidden from AT. */}
-              <VisuallyHidden>{`${who} ${f.side === 'B' ? 'bought' : 'sold'} ${f.coin} ${f.notionalText}, ${formatAgo(f.time, now)}`}</VisuallyHidden>
-              <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <SideTag side={f.side} />
-                <CoinGlyph coin={f.coin} size={24} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={1}>
-                    {f.coin} <Text style={t.type.meta}>· {who}</Text>
-                  </Text>
-                  <Text style={t.type.figureMeta} numberOfLines={1}>
-                    {f.sz} @ {fmtPrice(Number(f.px))}
-                  </Text>
+        <View style={{ paddingBottom: space.md }}>
+          {fills.slice(0, 8).map((f) => {
+            const who = walletName(f.address, state.walletAliases);
+            return (
+              <PressableLink
+                key={`${f.address}${f.key}`}
+                href={nav.href(`/wallets/${f.address}`)}
+                style={({ hovered }: PressState) => ({ paddingHorizontal: 24, paddingVertical: 10, backgroundColor: hovered ? t.palette.board : 'transparent' })}
+              >
+                {/* One spoken sentence instead of a run of cells; the visual row is hidden from AT. */}
+                <VisuallyHidden>{`${who} ${f.side === 'B' ? 'bought' : 'sold'} ${f.coin} ${f.notionalText}, ${formatAgo(f.time, now)}`}</VisuallyHidden>
+                <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <SideTag side={f.side} />
+                  <CoinGlyph coin={f.coin} size={24} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={1}>
+                      {f.coin} <Text style={t.type.meta}>· {who}</Text>
+                    </Text>
+                    <Text style={t.type.figureMeta} numberOfLines={1}>
+                      {f.sz} @ {fmtPrice(Number(f.px))}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={t.type.figure}>{f.notionalText}</Text>
+                    <Text style={t.type.figureMeta}>{formatAgo(f.time, now)}</Text>
+                  </View>
                 </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={t.type.figure}>{f.notionalText}</Text>
-                  <Text style={t.type.figureMeta}>{formatAgo(f.time, now)}</Text>
-                </View>
-              </View>
-            </PressableLink>
-          );
-        })
+              </PressableLink>
+            );
+          })}
+        </View>
       )}
     </Card>
   );
@@ -382,7 +392,7 @@ function MoversCard() {
   const [mode, setMode] = useState<'gainers' | 'losers'>('gainers');
   const rows = useMemo(() => {
     const liquid = (q.data ?? []).filter((m) => m.volume24h > 2_000_000);
-    return liquid.sort((a, b) => (mode === 'gainers' ? b.change24h - a.change24h : a.change24h - b.change24h)).slice(0, 6);
+    return liquid.sort((a, b) => (mode === 'gainers' ? b.change24h - a.change24h : a.change24h - b.change24h)).slice(0, 8);
   }, [q.data, mode]);
   return (
     <Card
@@ -402,9 +412,9 @@ function MoversCard() {
       style={{ flex: 1 }}
     >
       {!q.data ? (
-        <SkeletonRows rows={6} height={30} />
+        <SkeletonRows rows={8} height={30} />
       ) : (
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: 4, flexGrow: 1, justifyContent: 'space-between' }}>
           {rows.map((m) => (
             <Pressable
               key={m.coin}
@@ -431,8 +441,8 @@ function LeadersCard() {
   const nav = useNav();
   const rows = LEADERBOARD.rows.slice(0, 5);
   return (
-    <Card title="Smart money this month" subtitle="Top Hyperliquid accounts by 30-day PnL" action={<Button label="Discover" size="sm" variant="ghost" iconRight="arrowRight" href={nav.href('/discover')} />} style={{ flex: 1 }}>
-      <View style={{ gap: 6 }}>
+    <Card title="Smart money this month" subtitle="Top Hyperliquid accounts by 30-day PnL" action={<Button label="Discover" size="sm" variant="ghost" flush="end" iconRight="arrowRight" href={nav.href('/discover')} />} style={{ flex: 1 }}>
+      <View style={{ gap: 6, flexGrow: 1, justifyContent: 'space-between' }}>
         {rows.map((r) => (
           <Pressable
             key={r.address}

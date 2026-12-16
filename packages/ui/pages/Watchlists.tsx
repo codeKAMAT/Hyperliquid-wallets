@@ -91,28 +91,33 @@ function WatchlistCard({ list, onOpen }: { list: Watchlist; onOpen: () => void }
       {({ hovered }: PressState) => (
         <Spoken text={`${list.name}, ${list.addresses.length} wallet${list.addresses.length === 1 ? '' : 's'}${list.live ? ', live' : ''}`}>
           <Card style={[{ minHeight: 180 }, hovered && { borderColor: t.palette.faint }]}>
-            <View style={{ gap: 12 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color }} />
-                <Text style={[t.type.title, { flex: 1 }]} numberOfLines={1}>
-                  {list.name}
+            {/* What the list is at the top, who is in it along the bottom edge, whatever the description's length. */}
+            <View style={{ flexGrow: 1, justifyContent: 'space-between', gap: 20 }}>
+              <View style={{ gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color }} />
+                  <Text style={[t.type.title, { flex: 1 }]} numberOfLines={1}>
+                    {list.name}
+                  </Text>
+                  {list.live ? <Badge label="Live" tone="up" dot /> : list.shared ? <Badge label="Shared" tone="brand" /> : <Badge label="Private" />}
+                </View>
+                <Text style={t.type.meta} numberOfLines={2}>
+                  {list.description || 'No description'}
                 </Text>
-                {list.live ? <Badge label="Live" tone="up" dot /> : list.shared ? <Badge label="Shared" tone="brand" /> : <Badge label="Private" />}
               </View>
-              <Text style={t.type.meta} numberOfLines={2}>
-                {list.description || 'No description'}
-              </Text>
-              <View style={{ flexDirection: 'row' }}>
-                {list.addresses.slice(0, 6).map((a, i) => (
-                  <View key={a} style={{ marginLeft: i ? -8 : 0, borderRadius: 16, borderWidth: 2, borderColor: t.palette.surface }}>
-                    <AddressAvatar address={a} size={28} />
-                  </View>
-                ))}
-                {list.addresses.length > 6 ? <Text style={[t.type.figureMeta, { alignSelf: 'center', marginLeft: 8 }]}>+{list.addresses.length - 6}</Text> : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                  {list.addresses.slice(0, 6).map((a, i) => (
+                    <View key={a} style={{ marginLeft: i ? -8 : 0, borderRadius: 16, borderWidth: 2, borderColor: t.palette.surface }}>
+                      <AddressAvatar address={a} size={28} />
+                    </View>
+                  ))}
+                  {list.addresses.length > 6 ? <Text style={[t.type.figureMeta, { marginLeft: 8 }]}>+{list.addresses.length - 6}</Text> : null}
+                </View>
+                <Text style={t.type.small}>
+                  {list.addresses.length} wallet{list.addresses.length === 1 ? '' : 's'}
+                </Text>
               </View>
-              <Text style={t.type.small}>
-                {list.addresses.length} wallet{list.addresses.length === 1 ? '' : 's'}
-              </Text>
             </View>
           </Card>
         </Spoken>

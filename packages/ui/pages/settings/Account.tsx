@@ -53,7 +53,7 @@ export function ProfileSettings() {
     <Page width={980}>
       <PageHeader eyebrow="Settings" title="Profile" description="How you appear to teammates in notes, the audit log and invites." />
       <Card>
-        <FormSection title="Photo" description="Initials are used until you upload one.">
+        <FormSection title="Photo" description="Initials are used until you upload one." first>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <Avatar name={name || '?'} size={64} />
             <Button label="Upload photo" variant="secondary" icon="upload" onPress={() => toast.show({ title: 'Uploads are disabled in the demo', tone: 'idle' })} />
@@ -70,7 +70,7 @@ export function ProfileSettings() {
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
-            hint={email !== u.email ? 'We’ll send a link to confirm the new address.' : u.emailVerified ? 'Verified' : 'Not verified yet'}
+            hint={email !== u.email ? 'We’ll send a link to confirm the new address.' : u.emailVerified ? undefined : 'Not verified yet'}
             suffix={u.emailVerified && email === u.email ? <Badge label="Verified" tone="up" icon="check" /> : null}
           />
           <TextField label="Job title" value={title} onChangeText={setTitle} optional />
@@ -166,7 +166,7 @@ export function SecuritySettings() {
     <Page width={980}>
       <PageHeader eyebrow="Settings" title="Security" description="Password, two-factor authentication and the devices signed in to your account." />
       <Card>
-        <FormSection title="Password" description="At least 10 characters. You’ll stay signed in on this device.">
+        <FormSection title="Password" description="At least 10 characters. You’ll stay signed in on this device." first>
           <TextField label="Current password" value={current} onChangeText={setCurrent} secure autoComplete="current-password" />
           <TextField label="New password" value={next} onChangeText={setNext} onBlur={() => setTouched(true)} secure autoComplete="new-password" error={pwErr} />
           <StrengthMeter password={next} />
@@ -300,7 +300,7 @@ export function NotificationSettings() {
                 {c.connected ? c.target : 'Connect to route alerts here.'}
               </Text>
               {c.id === 'inapp' ? null : c.connected ? (
-                <Button label="Disconnect" size="sm" variant="ghost" onPress={() => (ws.disconnectChannel(c.id), toast.show({ title: `${c.name} disconnected` }))} />
+                <Button label="Disconnect" size="sm" variant="ghost" flush="start" onPress={() => (ws.disconnectChannel(c.id), toast.show({ title: `${c.name} disconnected` }))} />
               ) : (
                 <Button label="Connect" size="sm" variant="secondary" onPress={() => (setConnecting(c.id), setTarget(''))} />
               )}
@@ -347,7 +347,7 @@ export function NotificationSettings() {
         ))}
       </Card>
       <Card>
-        <FormSection title="Digest" description="A summary email of the biggest moves across your watchlists.">
+        <FormSection title="Digest" description="A summary email of the biggest moves across your watchlists." first>
           <RadioCards
             columns={atLeast('md') ? 3 : 1}
             value={state.prefs.digest}
@@ -390,7 +390,7 @@ export function AppearanceSettings() {
     <Page width={980}>
       <PageHeader eyebrow="Settings" title="Appearance" description="Changes apply instantly and are saved on this device." />
       <Card>
-        <FormSection title="Theme" description="System follows your OS setting and switches at sunset if it does.">
+        <FormSection title="Theme" description="System follows your OS setting and switches at sunset if it does." first>
           <RadioCards
             columns={atLeast('md') ? 3 : 1}
             value={preference}

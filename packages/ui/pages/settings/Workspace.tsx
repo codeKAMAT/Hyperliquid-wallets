@@ -37,7 +37,7 @@ export function WorkspaceSettings() {
     <Page width={980}>
       <PageHeader eyebrow="Settings" title="Workspace" description="Shared by everyone on your team." />
       <Card>
-        <FormSection title="Name & URL" description="The URL is used in shared watchlist links.">
+        <FormSection title="Name & URL" description="The URL is used in shared watchlist links." first>
           <TextField label="Workspace name" value={name} onChangeText={(v) => (setName(v), slug === slugify(name) && setSlug(slugify(v)))} error={!name.trim() ? 'A workspace needs a name.' : null} />
           <TextField label="URL" value={slug} onChangeText={(v) => setSlug(v.toLowerCase())} mono autoCapitalize="none" hint={`wake.app/${slug || '…'}`} error={slug && !slugOk ? 'Use 3–32 lowercase letters, numbers or dashes.' : null} />
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
@@ -87,8 +87,14 @@ export function TeamSettings() {
           <Meter label="Members with 2FA" used={[me, ...state.members].filter((m) => m.twoFactor).length} limit={state.members.length + 1} />
         </Card>
         <Card>
-          <Text style={t.type.section}>Pending invites</Text>
-          <Text style={[t.type.figureLarge, { marginTop: 6 }]}>{state.invites.length}</Text>
+          {/* Same anatomy as the two meters beside it: label and figure on one line, then a note. */}
+          <View style={{ gap: 7 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <Text style={t.type.label}>Pending invites</Text>
+              <Text style={[t.type.figureMeta, { color: t.palette.fg }]}>{state.invites.length}</Text>
+            </View>
+            <Text style={t.type.small}>{state.invites.length ? 'Each holds a seat until it is accepted or revoked' : 'No invites waiting'}</Text>
+          </View>
         </Card>
       </Grid>
       <Card title="Members" padded={false}>
@@ -120,7 +126,7 @@ export function TeamSettings() {
                 'you' in m && m.you ? (
                   <Badge label="Owner" tone="brand" />
                 ) : (
-                  <Select value={m.role} onChange={(r) => (ws.setRole(m.id, r), toast.show({ title: `${m.name} is now ${r}` }))} options={ROLES.filter((r) => r.id !== 'owner').map((r) => ({ value: r.id, label: r.name, description: r.description }))} />
+                  <Select size="sm" value={m.role} onChange={(r) => (ws.setRole(m.id, r), toast.show({ title: `${m.name} is now ${r}` }))} options={ROLES.filter((r) => r.id !== 'owner').map((r) => ({ value: r.id, label: r.name, description: r.description }))} />
                 ),
             },
             { key: '2', header: '2FA', hideBelow: 'md', width: 70, render: (m) => (m.twoFactor ? <Badge label="On" tone="up" /> : <Badge label="Off" tone="warn" />) },
@@ -136,6 +142,7 @@ export function TeamSettings() {
                     label="Remove"
                     size="sm"
                     variant="ghost"
+                    flush="end"
                     onPress={() => void confirmDestructive({ title: `Remove ${m.name}?`, message: 'They lose access immediately. Their notes and rules stay.', confirmLabel: 'Remove' }).then((ok) => ok && (ws.removeMember(m.id), toast.show({ title: `${m.name} removed` })))}
                   />
                 ),
@@ -160,7 +167,7 @@ export function TeamSettings() {
               render: (i) => (
                 <View style={{ flexDirection: 'row', gap: 4 }}>
                   <Button label="Resend" size="sm" variant="ghost" onPress={() => (ws.resendInvite(i.id), toast.show({ title: 'Invite resent', body: i.email }))} />
-                  <Button label="Revoke" size="sm" variant="ghost" onPress={() => (ws.revokeInvite(i.id), toast.show({ title: 'Invite revoked', body: i.email }))} />
+                  <Button label="Revoke" size="sm" variant="ghost" flush="end" onPress={() => (ws.revokeInvite(i.id), toast.show({ title: 'Invite revoked', body: i.email }))} />
                 </View>
               ),
             },
@@ -637,7 +644,7 @@ export function DangerSettings() {
     <Page width={900}>
       <PageHeader eyebrow="Settings" title="Danger zone" description="Actions here are permanent. Each one asks before it does anything." />
       <Card>
-        <FormSection title="Export workspace data" description="Everything: members, watchlists, notes, rules, audit log — as JSON.">
+        <FormSection title="Export workspace data" description="Everything: members, watchlists, notes, rules, audit log — as JSON." first>
           <Button label="Download export" icon="download" variant="secondary" onPress={exportAll} />
         </FormSection>
         <FormSection title="Reset demo data" description="Restore the seeded team, invoices and watchlists. Your live alert rules are kept.">

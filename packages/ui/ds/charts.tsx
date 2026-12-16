@@ -1,5 +1,5 @@
 import React, { useCallback, useId, useMemo, useState } from 'react';
-import { type LayoutChangeEvent, Platform, Text, View } from 'react-native';
+import { type LayoutChangeEvent, Platform, Text, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { fmtCompact, fmtDay, fmtHour, fmtUsd } from '@wallet-monitor/core/saas/format';
 import { niceTicks } from '@wallet-monitor/core/saas/scale';
@@ -21,6 +21,25 @@ export function useLayoutWidth(initial = 0): [number, (e: LayoutChangeEvent) => 
   const [w, setW] = useState(initial);
   const onLayout = useCallback((e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width)), []);
   return [w, onLayout];
+}
+
+/**
+ * Height for a chart that should take whatever room its card is given. In a row of cards (Grid,
+ * Split) the tallest neighbour sets the row's height; the chart grows into it instead of leaving
+ * a gap under its axis, and never drops below `min`. Spread `box` on the View that wraps the
+ * chart, and pass `height` to the chart. The box has no basis of its own, so the chart's height
+ * never feeds back into the row's.
+ */
+export function useFillHeight(min: number): { height: number; box: { style: ViewStyle; onLayout: (e: LayoutChangeEvent) => void } } {
+  const [height, setHeight] = useState(min);
+  const onLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      const next = Math.max(min, Math.floor(e.nativeEvent.layout.height));
+      setHeight((prev) => (Math.abs(prev - next) > 1 ? next : prev));
+    },
+    [min],
+  );
+  return { height, box: { style: { flexGrow: 1, flexBasis: 0, minHeight: min, justifyContent: 'center' }, onLayout } };
 }
 
 function extent(values: readonly number[]): [number, number] {

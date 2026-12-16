@@ -11,12 +11,13 @@ import { Text, View } from 'react-native';
 import { SideTag } from '../components';
 import { Badge, Delta } from '../ds/Badge';
 import { Button } from '../ds/Button';
-import { BarChart, CandleChart } from '../ds/charts';
+import { BarChart, CandleChart, useFillHeight } from '../ds/charts';
 import { EmptyState, Skeleton, SkeletonRows } from '../ds/Feedback';
 import { useToast } from '../ds/Overlay';
 import { Card, KeyValue, PageHeader } from '../ds/Surface';
 import { Cell, DataTable } from '../ds/Table';
 import { Pills } from '../ds/Tabs';
+import { space } from '../theme';
 import { useTheme } from '../ThemeProvider';
 import { Split } from './Dashboard';
 import { Page, useNav } from './Page';
@@ -40,6 +41,8 @@ export default function MarketDetail() {
   const funding = useFundingHistory(market ? coin : undefined);
   const accounts = useAccountStates(LIVE_ADDRESSES);
   const { fills } = useLiveTape(500);
+  // The positions table beside it sets the row's height; the funding bars take the extra.
+  const fundingChart = useFillHeight(160);
 
   const quickCoins = useMemo(
     () => [...new Set([coin, ...state.favoriteMarkets, 'BTC', 'ETH', 'SOL', 'HYPE'].filter(Boolean))].slice(0, 8),
@@ -150,13 +153,15 @@ export default function MarketDetail() {
           title="Funding history · 48h"
           subtitle={avgFunding !== null ? `7d avg ${fmtPct(avgFunding, { dp: 4, sign: true })}/hr (${fmtPct(avgFunding * 24 * 365, { dp: 1, sign: true })} APR)` : 'Hourly funding rate'}
         >
-          {funding.error && !funding.data ? (
-            <EmptyState compact icon="warning" title="Couldn’t load funding" body={funding.error} action={{ label: 'Retry', onPress: funding.refetch }} />
-          ) : fundingBars.length > 0 ? (
-            <BarChart data={fundingBars} height={160} format={(v) => fmtPct(v, { dp: 4, sign: true })} label={`${coin} hourly funding rate`} />
-          ) : (
-            <Skeleton h={160} r={12} />
-          )}
+          <View {...fundingChart.box}>
+            {funding.error && !funding.data ? (
+              <EmptyState compact icon="warning" title="Couldn’t load funding" body={funding.error} action={{ label: 'Retry', onPress: funding.refetch }} />
+            ) : fundingBars.length > 0 ? (
+              <BarChart data={fundingBars} height={fundingChart.height} format={(v) => fmtPct(v, { dp: 4, sign: true })} label={`${coin} hourly funding rate`} />
+            ) : (
+              <Skeleton h={fundingChart.height} r={12} />
+            )}
+          </View>
         </Card>
         <Card title="Live desk positions" subtitle={`Who on your live desk holds ${coin} right now`} padded={false}>
           {!accounts.data ? (
@@ -234,28 +239,28 @@ function OrderBookCard({
           <SkeletonRows rows={8} height={24} />
         </View>
       ) : (
-        <View>
-          <View style={{ flexDirection: 'row', paddingHorizontal: 20, paddingVertical: 8, backgroundColor: t.palette.board }}>
+        <View style={{ paddingBottom: space.sm }}>
+          <View style={{ flexDirection: 'row', paddingHorizontal: space.xl, paddingVertical: 8, backgroundColor: t.palette.board }}>
             <Text style={[t.type.section, { flex: 1 }]}>Price</Text>
             <Text style={[t.type.section, { flex: 1, textAlign: 'right' }]}>Size ({coin})</Text>
             <Text style={[t.type.section, { flex: 1, textAlign: 'right' }]}>Cum. USD</Text>
           </View>
           {asks.map((l) => (
-            <View key={`a${l.px}`} style={{ position: 'relative', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 5 }}>
+            <View key={`a${l.px}`} style={{ position: 'relative', flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xl, paddingVertical: 5 }}>
               <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: `${Math.min(100, (l.totalNotional / maxDepth) * 100)}%`, backgroundColor: t.palette.downTint }} />
               <Text style={[t.type.figureMeta, { flex: 1, color: t.palette.downText }]}>{fmtPrice(l.px)}</Text>
               <Text style={[t.type.figureMeta, { flex: 1, textAlign: 'right', color: t.palette.fg }]}>{l.sz.toLocaleString('en-US', { maximumFractionDigits: 4 })}</Text>
               <Text style={[t.type.figureMeta, { flex: 1, textAlign: 'right' }]}>${fmtCompact(l.totalNotional)}</Text>
             </View>
           ))}
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 7, backgroundColor: t.palette.board, borderTopWidth: 1, borderBottomWidth: 1, borderColor: t.palette.line }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.xl, paddingVertical: 7, backgroundColor: t.palette.board, borderTopWidth: 1, borderBottomWidth: 1, borderColor: t.palette.line }}>
             <Text style={t.type.small}>Spread</Text>
             <Text style={[t.type.figureMeta, { color: t.palette.fg }]}>
               {fmtPrice(book.spread)} · {fmtPct(book.spreadPct, { dp: 3 })}
             </Text>
           </View>
           {bids.map((l) => (
-            <View key={`b${l.px}`} style={{ position: 'relative', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 5 }}>
+            <View key={`b${l.px}`} style={{ position: 'relative', flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xl, paddingVertical: 5 }}>
               <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: `${Math.min(100, (l.totalNotional / maxDepth) * 100)}%`, backgroundColor: t.palette.upTint }} />
               <Text style={[t.type.figureMeta, { flex: 1, color: t.palette.upText }]}>{fmtPrice(l.px)}</Text>
               <Text style={[t.type.figureMeta, { flex: 1, textAlign: 'right', color: t.palette.fg }]}>{l.sz.toLocaleString('en-US', { maximumFractionDigits: 4 })}</Text>
