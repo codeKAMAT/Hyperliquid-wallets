@@ -69,20 +69,22 @@ export function Sparkline({ values, width = 96, height = 28, color, fill = true 
   const c = color ?? (values[values.length - 1] >= values[0] ? t.palette.up : t.palette.down);
   const d = linePath(xs, ys);
   return (
-    <Svg width={width} height={height} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {fill ? (
-        <>
-          <Defs>
-            <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={c} stopOpacity={0.25} />
-              <Stop offset="1" stopColor={c} stopOpacity={0} />
-            </LinearGradient>
-          </Defs>
-          <Path d={`${d} L${width} ${height} L0 ${height} Z`} fill={`url(#${id})`} />
-        </>
-      ) : null}
-      <Path d={d} stroke={c} strokeWidth={1.6} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-    </Svg>
+    <View aria-hidden style={{ width, height }}>
+      <Svg width={width} height={height}>
+        {fill ? (
+          <>
+            <Defs>
+              <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={c} stopOpacity={0.25} />
+                <Stop offset="1" stopColor={c} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Path d={`${d} L${width} ${height} L0 ${height} Z`} fill={`url(#${id})`} />
+          </>
+        ) : null}
+        <Path d={d} stroke={c} strokeWidth={1.6} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+      </Svg>
+    </View>
   );
 }
 
@@ -316,7 +318,7 @@ export function Donut({ slices, size = 160, thickness = 18, center, centerLabel,
       <View style={{ width: size, height: size }}>
         <Svg width={size} height={size}>
           <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.palette.board} strokeWidth={thickness} fill="none" />
-          <G rotation={-90} origin={`${size / 2}, ${size / 2}`}>
+          <G transform={`rotate(-90 ${size / 2} ${size / 2})`}>
             {arcs.map(({ s, len, off }) => (
               <Circle key={s.label} cx={size / 2} cy={size / 2} r={r} stroke={s.color} strokeWidth={thickness} fill="none" strokeDasharray={`${Math.max(0, len - 2)} ${c}`} strokeDashoffset={-off} />
             ))}
