@@ -18,18 +18,21 @@ import { LogoMark } from '@wallet-monitor/ui/ds/Logo';
 import { Dialog, Menu } from '@wallet-monitor/ui/ds/Overlay';
 import { Card, KeyValue } from '@wallet-monitor/ui/ds/Surface';
 import { useWalletName } from '@wallet-monitor/ui/pages/parts';
+import { enter } from '@wallet-monitor/ui/motion';
 import { useBreakpoint } from '@wallet-monitor/ui/responsive';
 import { makeStyles, useAppearance, useTheme } from '@wallet-monitor/ui/ThemeProvider';
 import { font, radius, space } from '@wallet-monitor/ui/theme';
-import { PressableLink } from '@wallet-monitor/ui/ds/PressableLink';
+import { LinkIntent, PressableLink } from '@wallet-monitor/ui/ds/PressableLink';
 import { VisuallyHidden } from '@wallet-monitor/ui/ds/VisuallyHidden';
 import { PageErrorBoundary } from '@wallet-monitor/ui/pages/ErrorViews';
 import { PaperEngineHost } from '@wallet-monitor/ui/pages/trade/PaperEngineHost';
 import { type Href, usePathname, useRouter } from 'expo-router';
-import React, { memo, useEffect, useState } from 'react';
+import React, { memo, useCallback, useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CommandPalette } from './CommandPalette';
 import { NAV, type NavItem, isActive } from './nav';
+import { prefetchRoute, prefetchWhenIdle } from './prefetch';
+import { RoutePlaceholder } from './RoutePlaceholder';
 
 type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
 
@@ -66,13 +69,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
+  // Load the sidebar's destinations in the background once the first page has settled.
+  useEffect(() => prefetchWhenIdle(NAV.flatMap((section) => section.items.map((item) => item.path))), []);
+  // Any in-app link warms its page on hover or focus.
+  const onLinkIntent = useCallback(
+    (href: string) => {
+      const inApp = paths.strip(href.split(/[?#]/)[0]);
+      if (inApp) prefetchRoute(inApp);
+    },
+    [paths],
+  );
+
   return (
+    <LinkIntent.Provider value={onLinkIntent}>
     <View style={[t.common.screen, styles.frame]}>
       {wide ? <Sidebar onOpenTelemetry={() => setTelemetryOpen(true)} /> : null}
       <View style={styles.main}>
         <TopBar onSearch={() => setPaletteOpen(true)} onOpenTelemetry={() => setTelemetryOpen(true)} onMenu={wide ? undefined : () => setDrawer(true)} />
         <ConnectionBanner banner={connection.banner} onRetry={connection.retryNow} />
         <View style={{ flex: 1 }}>
+          <RoutePlaceholder key={pathname} />
           <PageErrorBoundary resetKey={pathname} homeHref={paths.home}>
             {children}
           </PageErrorBoundary>
@@ -82,7 +98,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Modal visible={drawer} transparent animationType="fade" onRequestClose={() => setDrawer(false)}>
           <View style={styles.drawerBackdrop}>
             <Pressable style={StyleSheet.absoluteFill} onPress={() => setDrawer(false)} accessibilityLabel="Close menu" />
-            <View style={styles.drawer}>
+            <View style={[styles.drawer, enter.slideIn]}>
               <Sidebar onClose={() => setDrawer(false)} onOpenTelemetry={() => (setDrawer(false), setTelemetryOpen(true))} />
             </View>
           </View>
@@ -92,6 +108,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <PaperEngineHost />
       <TelemetryDialog open={telemetryOpen} onClose={() => setTelemetryOpen(false)} />
     </View>
+    </LinkIntent.Provider>
   );
 }
 
