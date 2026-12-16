@@ -71,6 +71,12 @@ describe('parseMarkets', () => {
     expect(m[0].maxLeverage).toBe(40);
   });
 
+  it('tags markets with their venue and isolated-only flag', () => {
+    expect(parseMarkets(raw)![0]).toMatchObject({ dex: '', onlyIsolated: false });
+    const stocks = parseMarkets([{ universe: [{ name: 'xyz:NVDA', szDecimals: 3, maxLeverage: 10, onlyIsolated: true }] }, [{ markPx: '121.5', prevDayPx: '123' }]], 'xyz')!;
+    expect(stocks[0]).toMatchObject({ coin: 'xyz:NVDA', dex: 'xyz', onlyIsolated: true, maxLeverage: 10 });
+  });
+
   it('rejects malformed payloads', () => {
     expect(parseMarkets([{}, []])).toBeNull();
     expect(parseMarkets('nope')).toBeNull();
