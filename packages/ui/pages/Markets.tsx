@@ -15,6 +15,7 @@ import { useToast } from '../ds/Overlay';
 import { Card, Grid, PageHeader } from '../ds/Surface';
 import { Cell, DataTable, type SortState } from '../ds/Table';
 import { Pills } from '../ds/Tabs';
+import { space } from '../theme';
 import { useTheme } from '../ThemeProvider';
 import { Page, useNav } from './Page';
 import { CoinGlyph, SourceNote } from './parts';
@@ -77,9 +78,11 @@ export default function Markets() {
       </Grid>
 
       <Card padded={false}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center', padding: 16 }}>
-          <TextField value={query} onChangeText={setQuery} placeholder="Search markets" icon="search" autoCapitalize="characters" style={{ flex: 1, minWidth: 200, maxWidth: 320 }} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', paddingHorizontal: space.xl, paddingVertical: space.lg }}>
+          <TextField size="sm" value={query} onChangeText={setQuery} placeholder="Search markets" icon="search" autoCapitalize="characters" style={{ flex: 1, minWidth: 200, maxWidth: 320 }} />
           <Pills
+            size="sm"
+            scrollable
             options={[
               { value: 'all', label: 'All' },
               { value: 'pinned', label: `Pinned (${state.favoriteMarkets.length})` },

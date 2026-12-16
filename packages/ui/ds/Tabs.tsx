@@ -48,7 +48,9 @@ export function Tabs<T extends string>({ tabs, value, onChange, accessibilityLab
 /**
  * Compact pill switcher for ranges and small option sets (1D / 1W / 1M). `scrollable` puts a
  * longer set (five wallets) on a horizontal rail, so it scrolls on a phone instead of overflowing
- * its card; every option stays visible rather than folding into a menu.
+ * its card; every option stays visible rather than folding into a menu. Heights are fixed, not
+ * left to font metrics: sm is 32 and md is 36, so a row of filters lines up with an sm TextField
+ * and sm Buttons.
  */
 export function Pills<T extends string>({
   options,
@@ -80,13 +82,15 @@ export function Pills<T extends string>({
             aria-checked={selected}
             style={({ hovered, focused }: PressState) => [
               styles.pill,
-              size === 'sm' && { paddingHorizontal: 9, paddingVertical: 4 },
+              size === 'sm' && styles.pillSm,
               selected && styles.pillSelected,
               hovered && !selected && { backgroundColor: t.palette.raised },
               focused && styles.focus,
             ]}
           >
-            <Text style={[styles.pillText, size === 'sm' && { fontSize: 12 }, selected && { color: t.palette.fg }]}>{o.label}</Text>
+            <Text style={[styles.pillText, size === 'sm' && styles.pillTextSm, selected && { color: t.palette.fg }]} numberOfLines={1}>
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -114,7 +118,8 @@ const useStyles = makeStyles((t) => {
     focus: { outlineColor: p.brand, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: 2 },
     pills: { flexDirection: 'row', backgroundColor: p.board, borderRadius: radius.md, padding: 3, alignSelf: 'flex-start' },
     pillsRail: { flexGrow: 0, flexShrink: 1, maxWidth: '100%' },
-    pill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 7 },
+    pill: { height: 30, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 7 },
+    pillSm: { height: 26, paddingHorizontal: 10, borderRadius: 6 },
     pillSelected: {
       backgroundColor: t.scheme === 'dark' ? p.raised : p.surface,
       shadowColor: p.shadow,
@@ -122,6 +127,7 @@ const useStyles = makeStyles((t) => {
       shadowRadius: 2,
       shadowOffset: { width: 0, height: 1 },
     },
-    pillText: { fontFamily: font.sans, fontSize: 13, fontWeight: '500', color: p.muted },
+    pillText: { fontFamily: font.sans, fontSize: 13, lineHeight: 18, fontWeight: '500', color: p.muted },
+    pillTextSm: { fontSize: 12.5, lineHeight: 16 },
   };
 });

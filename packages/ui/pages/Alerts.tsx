@@ -326,7 +326,7 @@ export function AlertBuilder() {
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
-              <Button label={step === 0 ? 'Cancel' : 'Back'} variant="ghost" onPress={() => (step === 0 ? nav.back('/alerts/rules') : setStep(step - 1))} />
+              <Button label={step === 0 ? 'Cancel' : 'Back'} variant="ghost" flush="start" onPress={() => (step === 0 ? nav.back('/alerts/rules') : setStep(step - 1))} />
               {step < STEPS.length - 1 ? <Button label="Continue" iconRight="arrowRight" disabled={!canNext} onPress={() => (setTouched(true), canNext && setStep(step + 1))} /> : <Button label="Create rule" icon="check" disabled={!canNext} onPress={save} />}
             </View>
           </View>

@@ -23,6 +23,11 @@ export interface TextFieldProps extends Pick<
   readonly rows?: number;
   readonly mono?: boolean;
   readonly optional?: boolean;
+  /**
+   * md (44, the default) for forms: a comfortable touch target. sm (32) for a filter in a
+   * toolbar, where it lines up with sm Pills and sm Buttons.
+   */
+  readonly size?: 'sm' | 'md';
   readonly style?: StyleProp<ViewStyle>;
   readonly testID?: string;
 }
@@ -31,7 +36,7 @@ export interface TextFieldProps extends Pick<
  * Labelled text input with hint and inline error (shown on blur or submit, not on every
  * keystroke). Passwords get a show/hide toggle instead of a "confirm password" field.
  */
-export function TextField({ label, hint, error, secure, icon, suffix, multiline, rows = 4, mono, optional, style, testID, onBlur, ...input }: TextFieldProps) {
+export function TextField({ label, hint, error, secure, icon, suffix, multiline, rows = 4, mono, optional, size = 'md', style, testID, onBlur, ...input }: TextFieldProps) {
   const t = useTheme();
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
@@ -48,8 +53,8 @@ export function TextField({ label, hint, error, secure, icon, suffix, multiline,
           {optional ? <Text style={t.type.small}>Optional</Text> : null}
         </View>
       ) : null}
-      <View style={[styles.inputWrap, { borderColor: border, minHeight: multiline ? rows * 22 + 20 : 44 }, focused && { boxShadow: `0 0 0 3px ${t.palette.accentTint}` }]}>
-        {icon ? <Icon name={icon} size={18} color={t.palette.muted} /> : null}
+      <View style={[styles.inputWrap, { borderColor: border, minHeight: multiline ? rows * 22 + 20 : size === 'sm' ? 32 : 44 }, size === 'sm' && styles.inputWrapSm, focused && { boxShadow: `0 0 0 3px ${t.palette.accentTint}` }]}>
+        {icon ? <Icon name={icon} size={size === 'sm' ? 15 : 18} color={t.palette.muted} /> : null}
         <TextInput
           {...input}
           testID={testID}
@@ -66,14 +71,14 @@ export function TextField({ label, hint, error, secure, icon, suffix, multiline,
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.input, mono && styles.mono, multiline && { textAlignVertical: 'top', paddingTop: 10 }]}
+          style={[styles.input, size === 'sm' && styles.inputSm, mono && styles.mono, multiline && { textAlignVertical: 'top', paddingTop: 10 }]}
         />
         {secure ? (
           <Pressable onPress={() => setReveal((r) => !r)} accessibilityRole="button" accessibilityLabel={reveal ? 'Hide password' : 'Show password'} hitSlop={8}>
             <Icon name={reveal ? 'eyeOff' : 'eye'} size={18} color={t.palette.muted} />
           </Pressable>
         ) : null}
-        {suffix}
+        {suffix ? <View style={{ alignSelf: 'center' }}>{suffix}</View> : null}
       </View>
       {error ? (
         <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
@@ -225,6 +230,7 @@ export function Select<T extends string>({
   options,
   onChange,
   placeholder = 'Select…',
+  size = 'md',
   style,
 }: {
   label?: string;
@@ -232,6 +238,8 @@ export function Select<T extends string>({
   options: readonly { value: T; label: string; description?: string }[];
   onChange: (v: T) => void;
   placeholder?: string;
+  /** sm (32) inside a table row; md (44) in a form. */
+  size?: 'sm' | 'md';
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
@@ -250,14 +258,14 @@ export function Select<T extends string>({
         ref={anchor}
         onPress={show}
         accessibilityRole="button"
-        style={({ hovered, focused }: PressState) => [styles.inputWrap, { minHeight: 44 }, hovered && { borderColor: t.palette.faint }, focused && styles.focusRing]}
+        style={({ hovered, focused }: PressState) => [styles.inputWrap, { minHeight: size === 'sm' ? 32 : 44 }, size === 'sm' && styles.inputWrapSm, hovered && { borderColor: t.palette.faint }, focused && styles.focusRing]}
       >
         {/* Spoken "Team size: 11–50"; the visible value stays the tail of the name (Label in Name). */}
         <VisuallyHidden>{`${label ?? 'Select'}: `}</VisuallyHidden>
-        <Text style={[styles.input, { paddingVertical: 11 }, !current && { color: t.palette.muted }]} numberOfLines={1}>
+        <Text style={[styles.input, size === 'sm' ? styles.inputSm : { paddingVertical: 11 }, !current && { color: t.palette.muted }]} numberOfLines={1}>
           {current?.label ?? placeholder}
         </Text>
-        <Icon name="chevronDown" size={18} color={t.palette.muted} />
+        <Icon name="chevronDown" size={size === 'sm' ? 15 : 18} color={t.palette.muted} />
       </Pressable>
       <Modal visible={!!open} transparent animationType="fade" onRequestClose={() => setOpen(null)}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(null)} accessibilityLabel="Close" />
@@ -344,6 +352,8 @@ const useStyles = makeStyles((t) => {
       borderColor: p.border,
     },
     input: { flex: 1, minWidth: 0, fontFamily: font.sans, fontSize: 15, color: p.fg, paddingVertical: 10, outlineStyle: 'none' } as never,
+    inputWrapSm: { paddingHorizontal: 10, gap: 6, borderRadius: radius.md - 2 },
+    inputSm: { fontSize: 13.5, lineHeight: 18, paddingVertical: 6 },
     mono: { fontFamily: font.mono, fontSize: 14 },
     error: { fontFamily: font.sans, fontSize: 12, lineHeight: 16, color: p.downText },
     choice: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: 4, borderRadius: radius.sm },
