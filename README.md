@@ -14,7 +14,7 @@ It started as a take-home brief: a live monitor for five wallets. That version i
 | **Design system** | 40+ components, 7 chart types, 17 type roles, 96 icons, warm light and dark themes carried over from v1 (mocha, Source Serif headlines), documented on [`/design-system`](apps/web/src/site/DesignSystem.tsx) |
 | **Tests** | 246 unit · 64 end-to-end journeys (desktop and phone) · 110 accessibility audits (WCAG 2.2 AA, every page, both themes) |
 | **CI** | typecheck → lint → unit → production build with a first-visit JavaScript budget → Playwright and axe against that exact build |
-| **Decisions** | 11 [architecture decision records](docs/adr/README.md) |
+| **Decisions** | 12 [architecture decision records](docs/adr/README.md) |
 | **Data** | Live from Hyperliquid's public API, including its builder-deployed equities venue. Everything a backend or exchange account would own is simulated on the device and labelled as such |
 
 ---
@@ -219,6 +219,10 @@ UX principles are applied where they solve a specific problem, not as decoration
 | Lessons get read and forgotten | Each lesson ends with one question (the first answer counts) and a link to try it on paper | Testing effect · Learning by doing |
 | A course and a rewards tier both feel endless | A resume card names the next lesson and the two after; points list what earns more, with a link, and the tier ladder shows the next perk | Goal-gradient effect · Zeigarnik effect |
 | Errors shown mid-keystroke read as scolding; errors shown only on submit come too late | Each sign-up field validates when it loses focus, and the message says how to fix it ("Use at least 10 characters, or mix in numbers and symbols") | Inline validation |
+| Every click blanked the screen, and pages appeared out of nothing | Links navigate inside the router (they used to reload the page), pages fade up in 320ms, a page-shaped skeleton covers a route that is still loading, and routes load on hover or when the browser is idle | Continuity · Doherty threshold |
+| Grey placeholders flashed on fast loads, then the layout jumped | Skeletons appear only after 150ms and take the shape of what they replace: a table keeps its header and draws a row per column | Perceived performance · Layout stability |
+| Motion can slow experts down or make people unwell | Three durations (150 / 220 / 320ms), opacity and transform only, and none at all with "reduce motion" | Purposeful motion · Accessibility |
+| Page headers looked different from page to page | Each page names its sidebar section above the title, and header actions share one midline | Consistency and standards · Law of common region |
 
 ---
 
