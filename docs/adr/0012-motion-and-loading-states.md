@@ -35,6 +35,14 @@ The palette, type scale and tokens were not to change.
   - interactive roles ease colour changes over 150ms;
   - focus rings show for keyboard focus only (`:focus-visible`).
 
+## Update: tactile surface craft, interactive charts and SVG schematics (December 2026)
+
+Follow-up polish extended the motion layer without adding external animation libraries or altering colour tokens:
+
+- **Tactile card surfaces:** `SpotlightSurface` in [`motion.tsx`](../../packages/ui/motion.tsx) and CSS custom properties in [`index.html`](../../apps/web/public/index.html) add a subtle top specular bevel and pointer-tracked border spotlight (`requestAnimationFrame` updating `--wake-mx`/`--wake-my` with zero React re-renders per move). `ThemeProvider` sets `data-wake-scheme` so light and dark tokens stay in sync.
+- **Gliding indicators and numeric interpolation:** `Tabs` and `Pills` measure tab geometry via `onLayout` and glide a shared indicator across selections. `AnimatedNumber` interpolates numeric transitions in `rAF` (snapping immediately under `prefers-reduced-motion`).
+- **Live telemetry and SVG schematics:** `LiveBeacon` and `SignalWave` mark active WebSocket streams; `AreaChart`, `Donut`, `BarChart`, `Heatmap` and `Sparkline` add compositor reveals and live hover readouts; route-local SVG schematics (`HowItWorks`, `AssetClasses`, `Copy`, `Academy`, `Trade` liquidation buffer, `CaseStudy`) illustrate streaming, scaling and risk buffers without inflating `__common`.
+
 ## Consequences
 
 - Clicking from Markets to another page used to show 350ms of black and reconnect the socket. Now the next page fades up within about 100ms on a warm route, and the socket stays connected.

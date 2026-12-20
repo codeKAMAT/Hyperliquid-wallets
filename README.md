@@ -222,6 +222,7 @@ UX principles are applied where they solve a specific problem, not as decoration
 | Every click blanked the screen, and pages appeared out of nothing | Links navigate inside the router (they used to reload the page), pages fade up in 320ms, a page-shaped skeleton covers a route that is still loading, and routes load on hover or when the browser is idle | Continuity · Doherty threshold |
 | Grey placeholders flashed on fast loads, then the layout jumped | Skeletons appear only after 150ms and take the shape of what they replace: a table keeps its header and draws a row per column | Perceived performance · Layout stability |
 | Motion can slow experts down or make people unwell | Three durations (150 / 220 / 320ms), opacity and transform only, and none at all with "reduce motion" | Purposeful motion · Accessibility |
+| Static flat cards and abrupt state switches hid live depth and hierarchy | Double-bezel spotlight cards (rAF CSS custom properties), gliding tab/pill indicators, animated numeric transitions, interactive chart hovers, live stream waveforms and domain SVG schematics | Aesthetic–usability · Feedforward · Visibility of system status |
 | Page headers looked different from page to page | Each page names its sidebar section above the title, and header actions share one midline | Consistency and standards · Law of common region |
 
 ---
