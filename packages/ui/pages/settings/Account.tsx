@@ -54,7 +54,7 @@ export function ProfileSettings() {
       <PageHeader eyebrow="Settings" title="Profile" description="How you appear to teammates in notes, the audit log and invites." />
       <Card>
         <FormSection title="Photo" description="Initials are used until you upload one." first>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
             <Avatar name={name || '?'} size={64} />
             <Button label="Upload photo" variant="secondary" icon="upload" style={{ alignSelf: 'center' }} onPress={() => toast.show({ title: 'Uploads are disabled in the demo', tone: 'idle' })} />
           </View>
@@ -200,9 +200,9 @@ export function SecuritySettings() {
           {!state.security.twoFactor ? <Callout tone="warn" title="Recommended for every account with API keys" body="Admins can require 2FA for the whole workspace on the Team page." /> : null}
         </FormSection>
         <FormSection title="Passkeys" description="Sign in with Face ID, Touch ID or a security key instead of a password.">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <Icon name="fingerprint" size={22} color={t.palette.muted} />
-            <Text style={[t.type.meta, { flex: 1 }]}>No passkeys yet.</Text>
+            <Text style={[t.type.meta, { flex: 1, minWidth: 120 }]}>No passkeys yet.</Text>
             <Button label="Add passkey" variant="secondary" onPress={() => toast.show({ title: 'Passkeys need a real backend', body: 'WebAuthn registration is disabled in this static demo.', tone: 'idle' })} />
           </View>
         </FormSection>
@@ -216,18 +216,18 @@ export function SecuritySettings() {
                 header: 'Device',
                 flex: 1.6,
                 render: (s) => (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 }}>
                     <Icon name={(/iPhone|Pixel/.test(s.device) ? 'phone' : 'desktop') as IconName} size={18} color={t.palette.muted} />
-                    <View>
+                    <View style={{ minWidth: 0, flexShrink: 1 }}>
                       <Cell strong>{s.device}</Cell>
-                      <Text style={t.type.small}>{s.client}</Text>
+                      <Text style={t.type.small} numberOfLines={1}>{s.client}</Text>
                     </View>
                   </View>
                 ),
               },
               { key: 'l', header: 'Location', hideBelow: 'md', render: (s) => <Cell muted>{`${s.location} · ${s.ip}`}</Cell> },
               { key: 'a', header: 'Active', render: (s) => (s.current ? <Badge label="This device" tone="up" dot /> : <Cell mono muted>{formatAgo(s.lastActive, now)}</Cell>) },
-              { key: 'x', header: '', width: 90, align: 'right', render: (s) => (s.current ? null : <Button label="Revoke" size="sm" variant="ghost" onPress={() => (ws.revokeSession(s.id), toast.show({ title: `Signed out ${s.device}` }))} />) },
+              { key: 'x', header: '', width: 78, align: 'right', render: (s) => (s.current ? null : <Button label="Revoke" size="sm" variant="ghost" onPress={() => (ws.revokeSession(s.id), toast.show({ title: `Signed out ${s.device}` }))} />) },
             ]}
           />
           <View style={{ alignItems: 'flex-end' }}>
@@ -309,7 +309,7 @@ export function NotificationSettings() {
         </View>
       </Card>
       <Card title="Routing" subtitle="Tick where each kind of event should go. Security emails can’t be turned off." padded={false}>
-        <View style={{ flexDirection: 'row', paddingHorizontal: 24, paddingVertical: 10, backgroundColor: t.palette.board }}>
+        <View style={{ flexDirection: 'row', paddingHorizontal: atLeast('sm') ? 24 : 16, paddingVertical: 10, backgroundColor: t.palette.board }}>
           <Text style={[t.type.section, { flex: 2 }]}>Event</Text>
           {routable.map((c) => (
             <Text key={c.id} style={[t.type.section, { flex: 1, textAlign: 'center' }]} numberOfLines={1}>
@@ -318,8 +318,8 @@ export function NotificationSettings() {
           ))}
         </View>
         {NOTIFY_EVENTS.map((e) => (
-          <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.palette.line }}>
-            <View style={{ flex: 2, gap: 2, paddingRight: 12 }}>
+          <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: atLeast('sm') ? 24 : 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.palette.line }}>
+            <View style={{ flex: 2, minWidth: 0, gap: 2, paddingRight: 12 }}>
               <Text style={[t.type.label, { color: t.palette.fg }]}>{e.label}</Text>
               {atLeast('md') ? <Text style={t.type.small}>{e.hint}</Text> : null}
             </View>

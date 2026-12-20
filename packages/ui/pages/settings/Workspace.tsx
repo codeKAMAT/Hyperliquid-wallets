@@ -121,7 +121,8 @@ export function TeamSettings() {
             {
               key: 'r',
               header: 'Role',
-              width: 150,
+              width: 140,
+              hideBelow: 'sm',
               render: (m) =>
                 'you' in m && m.you ? (
                   <Badge label="Owner" tone="brand" />
@@ -134,7 +135,7 @@ export function TeamSettings() {
             {
               key: 'x',
               header: '',
-              width: 90,
+              width: 82,
               align: 'right',
               render: (m) =>
                 'you' in m && m.you ? null : (
@@ -157,12 +158,12 @@ export function TeamSettings() {
           empty={<EmptyState compact icon="mail" title="No pending invites" />}
           columns={[
             { key: 'e', header: 'Email', flex: 2, render: (i) => <Cell strong>{i.email}</Cell> },
-            { key: 'r', header: 'Role', render: (i) => <Badge label={ROLES.find((r) => r.id === i.role)?.name ?? i.role} /> },
+            { key: 'r', header: 'Role', hideBelow: 'sm', render: (i) => <Badge label={ROLES.find((r) => r.id === i.role)?.name ?? i.role} /> },
             { key: 's', header: 'Sent', hideBelow: 'sm', render: (i) => <Cell mono muted>{`${formatAgo(i.sentAt, now)} · ${i.invitedBy}`}</Cell> },
             {
               key: 'x',
               header: '',
-              width: 170,
+              width: 154,
               align: 'right',
               render: (i) => (
                 <View style={{ flexDirection: 'row', gap: 4 }}>
@@ -415,8 +416,10 @@ export function PlansSettings() {
 export function PlanGrid({ cycle, current, currentCycle, onChoose, ctaFor }: { cycle: BillingCycle; current?: PlanId; currentCycle?: BillingCycle; onChoose: (id: PlanId) => void; ctaFor?: (id: PlanId) => string }) {
   const t = useTheme();
   const { atLeast } = useBreakpoint();
+  // Keep 4 columns only when >= 1024px of actual pane width is available; wrap 2x2 from md..lg-1, stack on phones.
+  const cols = atLeast('lg') ? 4 : atLeast('sm') ? 2 : 1;
   return (
-    <View style={{ flexDirection: atLeast('lg') ? 'row' : 'column', gap: 16, flexWrap: atLeast('md') && !atLeast('lg') ? 'wrap' : 'nowrap' }}>
+    <View style={{ flexDirection: cols === 1 ? 'column' : 'row', gap: 16, flexWrap: cols === 2 ? 'wrap' : 'nowrap' }}>
       {PLANS.map((p) => {
         const price = planPrice(p, cycle);
         const isCurrent = current === p.id && currentCycle === cycle;
@@ -425,16 +428,16 @@ export function PlanGrid({ cycle, current, currentCycle, onChoose, ctaFor }: { c
             key={p.id}
             style={[
               t.common.panel,
-              { flex: 1, minWidth: atLeast('md') && !atLeast('lg') ? '45%' : undefined, padding: 24, gap: 14 },
+              { flex: 1, minWidth: cols === 2 ? '45%' : 0, padding: 24, gap: 14 },
               p.highlight && { borderColor: t.palette.brand, borderWidth: 1.5 },
             ]}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
               <Text style={t.type.h3}>{p.name}</Text>
               {isCurrent ? <Badge label="Current" tone="up" dot /> : p.highlight ? <Badge label="Most popular" tone="brand" /> : null}
             </View>
             <Text style={[t.type.meta, { minHeight: 36 }]}>{p.tagline}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 4 }}>
               <Text style={[t.type.h1, { fontSize: 34 }]}>{price === null ? 'Custom' : `$${price}`}</Text>
               {price !== null ? <Text style={t.type.meta}>/ month{price > 0 && cycle === 'yearly' ? ', billed yearly' : ''}</Text> : null}
             </View>
@@ -521,7 +524,7 @@ export function InvoiceDetail() {
                 <Text style={[t.type.figureMeta, { flex: 1, textAlign: 'right', color: t.palette.fg }]}>{fmtUsd(l.unit * l.quantity)}</Text>
               </View>
             ))}
-            <View style={{ alignSelf: 'flex-end', width: 280, marginTop: 12 }}>
+            <View style={{ alignSelf: 'flex-end', width: 280, maxWidth: '100%', marginTop: 12 }}>
               <KeyValue label="Subtotal" value={fmtUsd(subtotal)} mono />
               <KeyValue label="GST 18%" value={fmtUsd(tax)} mono />
               <KeyValue label="Total" value={fmtUsd(subtotal + tax)} mono />
@@ -584,6 +587,7 @@ export function AuditLogSettings() {
         <TextField value={q} onChangeText={setQ} placeholder="Search actor, action or target" icon="search" style={{ flex: 1, minWidth: 220, maxWidth: 360 }} />
         <Pills
           size="sm"
+          scrollable
           value={cat}
           onChange={setCat}
           options={[

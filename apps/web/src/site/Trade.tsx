@@ -10,12 +10,14 @@ import { Icon, type IconName } from '@wallet-monitor/ui/components';
 import { AddressAvatar, Badge, Delta } from '@wallet-monitor/ui/ds/Badge';
 import { Button } from '@wallet-monitor/ui/ds/Button';
 import { Skeleton } from '@wallet-monitor/ui/ds/Feedback';
+import { LiveBeacon, SpotlightSurface, enter, staggerStyle, wakeTag } from '@wallet-monitor/ui/motion';
 import { OUTLINE } from '@wallet-monitor/ui/pages/learn/outline';
 import { useBreakpoint } from '@wallet-monitor/ui/responsive';
 import { makeStyles, useTheme } from '@wallet-monitor/ui/ThemeProvider';
 import { radius, space } from '@wallet-monitor/ui/theme';
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Columns, Container, PageHero, Section, Tick, useGutter, usePageTitle } from './ui';
 
 /** Markets shown in the live ticker: a spread across every asset class. */
@@ -79,22 +81,69 @@ function Ticker() {
           const m = byCoin.get(coin);
           const info = assetInfo(coin);
           return (
-            <View key={coin} style={styles.tick}>
+            <SpotlightSurface key={coin} style={styles.tick}>
+              <View {...wakeTag('card')} style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden />
               <View style={{ gap: 2 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View style={{ width: 6, height: 6, alignItems: 'center', justifyContent: 'center' }} aria-hidden>
+                    {m ? <LiveBeacon color={m.change24h >= 0 ? t.palette.up : t.palette.down} size={5} /> : null}
+                    <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: m ? (m.change24h >= 0 ? t.palette.up : t.palette.down) : t.palette.muted }} />
+                  </View>
                   <Text style={[t.type.label, { color: t.palette.fg, fontWeight: '600' }]}>{displaySymbol(coin)}</Text>
                   <Text style={[t.type.small, { fontSize: 11 }]}>{info.kind}</Text>
                 </View>
                 {m ? <Text style={t.type.figure}>${fmtPrice(m.markPx)}</Text> : <Skeleton w={72} h={18} />}
               </View>
               {m ? <Delta value={m.change24h} size={12} /> : null}
-            </View>
+            </SpotlightSurface>
           );
         })}
       </ScrollView>
       <Container>
         <Text style={[t.type.small, { marginTop: space.md }]}>Live marks from Hyperliquid, including its builder-deployed equities venue. 24h change.</Text>
       </Container>
+    </View>
+  );
+}
+
+/** Compact animated SVG motif representing each asset class inside its bento tile. */
+function AssetClassMotif({ cls }: { cls: AssetClass }) {
+  const t = useTheme();
+  const uid = useId().replace(/:/g, '');
+  const p = t.palette;
+  return (
+    <View {...wakeTag('svg-flow')} style={{ width: 52, height: 32 }} aria-hidden>
+      <Svg width={52} height={32} viewBox="0 0 52 32">
+        {cls === 'crypto' ? (
+          <>
+            <Circle id={`${uid}-orbit`} cx={26} cy={16} r={12} stroke={p.brand} strokeWidth={1.2} strokeDasharray="3 4" fill="none" />
+            <Circle cx={26} cy={16} r={4} fill={p.accentTint} stroke={p.brand} strokeWidth={1.2} />
+          </>
+        ) : cls === 'stock' ? (
+          <>
+            <Rect x={8} y={14} width={5} height={10} rx={1.5} fill={p.up} opacity={0.7} />
+            <Rect x={18} y={8} width={5} height={16} rx={1.5} fill={p.up} />
+            <Rect x={28} y={12} width={5} height={11} rx={1.5} fill={p.down} opacity={0.75} />
+            <Rect x={38} y={5} width={5} height={18} rx={1.5} fill={p.up} />
+          </>
+        ) : cls === 'index' ? (
+          <>
+            <Path d="M4 25 L16 19 L28 21 L48 8" stroke={p.cyan} strokeWidth={1.8} fill="none" strokeLinecap="round" />
+            <Path id={`${uid}-flow`} d="M4 25 L16 19 L28 21 L48 8" stroke={p.fg} strokeWidth={1.8} strokeDasharray="4 10" fill="none" strokeLinecap="round" />
+          </>
+        ) : cls === 'commodity' ? (
+          <>
+            <Path d="M4 22 Q16 8, 28 18 T48 10" stroke={p.gold} strokeWidth={1.8} fill="none" strokeLinecap="round" />
+            <Circle id={`${uid}-pulse`} cx={48} cy={10} r={3} fill={p.gold} opacity={0.5} />
+            <Circle cx={48} cy={10} r={2.5} fill={p.gold} />
+          </>
+        ) : (
+          <>
+            <Path id={`${uid}-flow`} d="M8 11 L44 11" stroke={p.brand} strokeWidth={1.6} strokeDasharray="4 6" strokeLinecap="round" />
+            <Path id={`${uid}-flow-2`} d="M44 21 L8 21" stroke={p.up} strokeWidth={1.6} strokeDasharray="4 6" strokeLinecap="round" />
+          </>
+        )}
+      </Svg>
     </View>
   );
 }
@@ -110,19 +159,39 @@ function AssetClasses() {
   return (
     <Section eyebrow="Markets" title="One account, every market" lede="Margin in USDC, long or short, with leverage set per market. The terminal shows the order book, funding and US session for whatever you pick.">
       <Columns cols={3}>
-        {ASSET_CLASSES.map((cls) => {
+        {ASSET_CLASSES.map((cls, idx) => {
           const list = counts[cls];
           const top = [...list].sort((a, b) => b.volume24h - a.volume24h).slice(0, 3);
           const maxLev = list.reduce((mx, m) => Math.max(mx, m.maxLeverage), 0);
           return (
-            <View key={cls} style={{ flexGrow: 1, padding: space.xl, gap: space.md, borderRadius: radius.lg, backgroundColor: t.palette.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: t.palette.border }}>
+            <SpotlightSurface
+              key={cls}
+              lift
+              style={[
+                {
+                  flexGrow: 1,
+                  padding: space.xl,
+                  gap: space.md,
+                  borderRadius: radius.lg,
+                  backgroundColor: t.palette.surface,
+                  borderWidth: StyleSheet.hairlineWidth,
+                  borderColor: t.palette.border,
+                  overflow: 'hidden',
+                },
+                staggerStyle(idx),
+              ]}
+            >
+              <View {...wakeTag('card-lift')} style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden />
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <View style={{ width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: t.palette.accentTint }}>
+                <View style={{ width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: t.palette.accentTint, borderWidth: StyleSheet.hairlineWidth, borderColor: t.palette.line }}>
                   <Icon name={CLASS_ICON[cls]} size={20} color={t.palette.accentText} />
                 </View>
-                {list.length ? <Badge label={`${list.length} markets · up to ${maxLev}×`} /> : <Skeleton w={120} h={20} />}
+                <AssetClassMotif cls={cls} />
               </View>
-              <Text style={t.type.h3}>{ASSET_CLASS_LABEL[cls]}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <Text style={t.type.h3}>{ASSET_CLASS_LABEL[cls]}</Text>
+                {list.length ? <Badge label={`${list.length} · ${maxLev}×`} /> : <Skeleton w={76} h={20} />}
+              </View>
               <Text style={[t.type.body, { color: t.palette.muted }]}>{CLASS_BLURB[cls]}</Text>
               <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
                 {top.map((m) => (
@@ -131,14 +200,14 @@ function AssetClasses() {
                   </Text>
                 ))}
               </View>
-            </View>
+            </SpotlightSurface>
           );
         })}
-        <View style={{ flexGrow: 1, padding: space.xl, gap: space.md, borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: t.palette.border, justifyContent: 'center' }}>
+        <SpotlightSurface style={[{ flexGrow: 1, padding: space.xl, gap: space.md, borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: t.palette.border, justifyContent: 'center', overflow: 'hidden' }, staggerStyle(5)]}>
           <Text style={t.type.h3}>Picked a market?</Text>
           <Text style={[t.type.body, { color: t.palette.muted }]}>Place a market or limit order with a take profit and stop loss. Wake fills it against the live order book and shows your liquidation price before you confirm.</Text>
           <Button label="Open the terminal" iconRight="arrowRight" href="/sign-in" style={{ alignSelf: 'flex-start' }} />
-        </View>
+        </SpotlightSurface>
       </Columns>
     </Section>
   );
@@ -177,7 +246,8 @@ function CopySection() {
             </View>
           ))}
         </View>
-        <View style={[styles.panel, { flex: 1.1 }]}>
+        <SpotlightSurface style={[styles.panel, { flex: 1.1 }]}>
+          <View {...wakeTag('card')} style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <AddressAvatar address={leader.address} size={36} />
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -232,7 +302,7 @@ function CopySection() {
           <Text style={t.type.small}>
             Their largest open positions, read live from Hyperliquid{all.length > positions.length ? ` (${all.length} in all)` : ''}. Sizes are notional; {fit < 1 ? `the copy is scaled down to stay within ${cap}× your allocation, and ` : ''}positions that would scale below {fmtUsd(MIN_COPY_POSITION_USD, { dp: 0 })} are skipped.
           </Text>
-        </View>
+        </SpotlightSurface>
       </View>
     </Section>
   );
@@ -343,15 +413,24 @@ function TradeFaq() {
     <>
       <Section eyebrow="Questions" title="Before you place a trade">
         <View style={{ maxWidth: 820, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.palette.border }}>
-          {TRADE_FAQS.map((f, i) => (
-            <View key={f.q} style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.palette.border }}>
-              <Pressable onPress={() => setOpen(open === i ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: open === i }} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.lg }}>
-                <Text style={[t.type.h3, { flex: 1 }]}>{f.q}</Text>
-                <Icon name={open === i ? 'chevronDown' : 'chevronRight'} size={18} color={t.palette.muted} />
-              </Pressable>
-              {open === i ? <Text style={[t.type.body, { color: t.palette.muted, paddingBottom: space.lg, maxWidth: 680 }]}>{f.a}</Text> : null}
-            </View>
-          ))}
+          {TRADE_FAQS.map((f, i) => {
+            const isOpen = open === i;
+            return (
+              <View key={f.q} style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.palette.border }}>
+                <Pressable onPress={() => setOpen(isOpen ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.lg }}>
+                  <Text style={[t.type.h3, { flex: 1 }]}>{f.q}</Text>
+                  <View style={{ transform: [{ rotate: isOpen ? '90deg' : '0deg' }] }}>
+                    <Icon name="chevronRight" size={18} color={isOpen ? t.palette.accentText : t.palette.muted} />
+                  </View>
+                </Pressable>
+                {isOpen ? (
+                  <View style={enter.reveal}>
+                    <Text style={[t.type.body, { color: t.palette.muted, paddingBottom: space.lg, maxWidth: 680 }]}>{f.a}</Text>
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
         </View>
       </Section>
       <Container style={{ paddingBottom: 104 }}>

@@ -1,12 +1,14 @@
 import { Icon, type IconName } from '@wallet-monitor/ui/components';
 import { Badge } from '@wallet-monitor/ui/ds/Badge';
 import { Button } from '@wallet-monitor/ui/ds/Button';
+import { SpotlightSurface, wakeTag } from '@wallet-monitor/ui/motion';
 import { useBreakpoint } from '@wallet-monitor/ui/responsive';
 import { useTheme } from '@wallet-monitor/ui/ThemeProvider';
 import { radius, space } from '@wallet-monitor/ui/theme';
 import type { Href } from 'expo-router';
-import React from 'react';
+import React, { useId } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { UX_LAWS } from './DesignSystem';
 import { Columns, Container, Section, Tick, usePageTitle } from './ui';
 
@@ -283,23 +285,34 @@ export default function CaseStudyPage() {
 function Box({ title, items, tone }: { title: string; items: readonly string[]; tone: string }) {
   const t = useTheme();
   return (
-    <View style={{ flex: 1, minWidth: 220, padding: space.lg, gap: 8, borderRadius: radius.lg, borderWidth: 1.5, borderColor: tone, backgroundColor: t.palette.surface }}>
+    <SpotlightSurface style={{ flex: 1, minWidth: 220, padding: space.lg, gap: 8, borderRadius: radius.lg, borderWidth: 1.5, borderColor: tone, backgroundColor: t.palette.surface, overflow: 'hidden' }}>
+      <View {...wakeTag('card')} style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden />
       <Text style={t.type.h3}>{title}</Text>
       {items.map((i) => (
         <Text key={i} style={t.type.meta}>
           {i}
         </Text>
       ))}
-    </View>
+    </SpotlightSurface>
   );
 }
 
 function Arrow({ label }: { label: string }) {
   const t = useTheme();
+  const uid = useId().replace(/:/g, '');
   const { atLeast } = useBreakpoint();
+  const horiz = atLeast('lg');
   return (
-    <View style={{ alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4 }}>
-      <Icon name={atLeast('lg') ? 'arrowRight' : 'arrowDown'} size={20} color={t.palette.muted} />
+    <View {...wakeTag('svg-flow')} style={{ alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4 }}>
+      {horiz ? (
+        <Svg width={48} height={18} viewBox="0 0 48 18" aria-hidden>
+          <Path d="M4 9 L40 9" stroke={t.palette.border} strokeWidth={1.5} />
+          <Path id={`${uid}-flow`} d="M4 9 L40 9" stroke={t.palette.brand} strokeWidth={1.8} strokeDasharray="4 8" strokeLinecap="round" />
+          <Path d="M36 4.5 L42 9 L36 13.5" stroke={t.palette.accentText} strokeWidth={1.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      ) : (
+        <Icon name="arrowDown" size={20} color={t.palette.muted} />
+      )}
       <Text style={[t.type.small, { textAlign: 'center' }]}>{label}</Text>
     </View>
   );

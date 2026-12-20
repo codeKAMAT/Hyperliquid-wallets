@@ -23,6 +23,7 @@ import { Dialog, Menu, useToast } from '../ds/Overlay';
 import { Card, Grid, Split } from '../ds/Surface';
 import { Cell, DataTable } from '../ds/Table';
 import { Pills, Tabs } from '../ds/Tabs';
+import { wakeTag } from '../motion';
 import { useBreakpoint } from '../responsive';
 import { seriesColors, space } from '../theme';
 import { useTheme } from '../ThemeProvider';
@@ -85,7 +86,7 @@ function Profile({ address }: { address: string }) {
 
   const header = (
     <View style={{ gap: space.lg }}>
-      <View style={{ flexDirection: atLeast('md') ? 'row' : 'column', gap: space.lg, alignItems: atLeast('md') ? 'center' : 'flex-start' }}>
+      <View style={{ flexDirection: atLeast('lg') ? 'row' : 'column', gap: space.lg, alignItems: atLeast('lg') ? 'center' : 'flex-start' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1, minWidth: 0 }}>
           <AddressAvatar address={address} size={52} />
           <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
@@ -521,8 +522,8 @@ function ActivityTab({ address }: { address: string }) {
                   ${fmtCompact(c.usd)} · {c.count} fills
                 </Text>
               </View>
-              <View style={{ height: 6, borderRadius: 3, backgroundColor: t.palette.raised }}>
-                <View style={{ width: `${(c.usd / maxUsd) * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.palette.brand }} />
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: t.palette.raised, overflow: 'hidden' }}>
+                <View {...wakeTag('bar-fill')} style={{ width: `${(c.usd / maxUsd) * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.palette.brand }} />
               </View>
             </View>
           ))}

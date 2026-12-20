@@ -23,6 +23,7 @@ import { VisuallyHidden } from '../../ds/VisuallyHidden';
 import { Card, Split } from '../../ds/Surface';
 import { Cell, DataTable } from '../../ds/Table';
 import { Pills } from '../../ds/Tabs';
+import { AnimatedNumber, SignalWave, wakeTag } from '../../motion';
 import { useBreakpoint } from '../../responsive';
 import { radius, space } from '../../theme';
 import { useTheme } from '../../ThemeProvider';
@@ -126,9 +127,12 @@ export default function Trade() {
           </Pressable>
           {market ? (
             <View style={{ gap: 2 }}>
-              <Text style={[t.type.figureLarge, { fontSize: 28, lineHeight: 34 }]} accessibilityLabel={`Mark price ${fmtPrice(market.markPx)}`}>
-                {fmtPrice(market.markPx)}
-              </Text>
+              <AnimatedNumber
+                value={market.markPx}
+                format={(v) => fmtPrice(v)}
+                style={[t.type.figureLarge, { fontSize: 28, lineHeight: 34 }]}
+                accessibilityLabel={`Mark price ${fmtPrice(market.markPx)}`}
+              />
               <Delta value={market.change24h} />
             </View>
           ) : (
@@ -136,7 +140,11 @@ export default function Trade() {
           )}
           <View style={{ flex: 1 }} />
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-            {hasMarketHours(coin) ? <SessionBadge /> : <Badge label="Trades 24/7" tone="neutral" icon="clock" />}
+            {hasMarketHours(coin) ? (
+              <SessionBadge />
+            ) : (
+              <Badge label="Trades 24/7" tone="neutral" icon="clock" />
+            )}
             <PaperBadge />
           </View>
         </View>
@@ -150,7 +158,7 @@ export default function Trade() {
             <Text style={[t.type.title]} accessibilityRole="header">
               {`${a.symbol} chart`}
             </Text>
-            <Pills size="sm" options={INTERVALS} value={interval} onChange={setInterval_} accessibilityLabel="Candle interval" />
+            <Pills size="sm" scrollable options={INTERVALS} value={interval} onChange={setInterval_} accessibilityLabel="Candle interval" />
           </View>
           <View style={{ flexGrow: 1, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.lg }}>
             <View {...chart.box}>
@@ -219,7 +227,7 @@ function StatsStrip({ market }: { market: Market }) {
       {item('24h volume', `$${fmtCompact(market.volume24h)}`)}
       {item('Open interest', `$${fmtCompact(market.openInterest)}`)}
       {item('Funding / 1h', fmtPct(market.funding, { dp: 4, sign: true }), market.funding >= 0 ? t.palette.upText : t.palette.downText)}
-      {item('Next funding', <FundingCountdown />)}
+      {item('Next funding', <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><SignalWave color={t.palette.brand} height={10} /><Text style={[t.type.figure, { fontSize: 13.5 }]}><FundingCountdown /></Text></View>)}
       {item('Max leverage', `${market.maxLeverage}×${market.onlyIsolated ? ' · isolated' : ''}`)}
     </View>
   );
@@ -345,6 +353,8 @@ function OrderTicket({ coin, market, book, preset, onAddFunds }: { coin: string;
           </View>
         ) : null}
 
+        {q ? <LiquidationTrack side={side} entry={q.entryPx} liq={q.liquidationPx} distance={liqDistance} tp={tpv} sl={slv} /> : null}
+
         <View style={{ borderRadius: radius.lg, backgroundColor: t.palette.board, paddingHorizontal: space.lg, paddingVertical: space.sm }}>
           <SummaryRow label="Position value" value={q ? fmtUsd(q.notional) : '—'} />
           <SummaryRow label="Size" value={q ? `${q.size.toPrecision(5)} ${symbol}` : '—'} />
@@ -363,6 +373,48 @@ function OrderTicket({ coin, market, book, preset, onAddFunds }: { coin: string;
         <Text style={[t.type.small, { textAlign: 'center' }]}>Simulated against live Hyperliquid prices. Not investment advice.</Text>
       </View>
     </Card>
+  );
+}
+
+/** Visual risk bar inside the order ticket showing entry vs liquidation buffer dynamically. */
+function LiquidationTrack({ side, entry, liq, distance, tp, sl }: { side: Side; entry: number; liq: number; distance: number; tp: number | null; sl: number | null }) {
+  const t = useTheme();
+  const safePct = Math.min(92, Math.max(8, Math.round(distance * 100 * 1.4)));
+  const dangerPct = 100 - safePct;
+  const riskTone = distance < 0.05 ? t.palette.downText : distance < 0.12 ? t.palette.gold : t.palette.upText;
+  return (
+    <View style={{ gap: 6, padding: space.md, borderRadius: radius.md, backgroundColor: t.palette.board, borderWidth: 1, borderColor: t.palette.line }} accessible accessibilityLabel={`Liquidation buffer ${fmtPct(distance, { dp: 1 })} from entry`}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={t.type.section}>Liquidation buffer</Text>
+        <Text style={[t.type.figureMeta, { color: riskTone, fontWeight: '600' }]}>{`${fmtPct(distance, { dp: 1 })} away`}</Text>
+      </View>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: t.palette.raised, flexDirection: 'row', overflow: 'hidden' }}>
+        {side === 'long' ? (
+          <>
+            <View {...wakeTag('bar-fill')} style={{ width: `${dangerPct}%`, backgroundColor: t.palette.downTint }} />
+            <View {...wakeTag('bar-fill')} style={{ width: `${safePct}%`, backgroundColor: riskTone }} />
+          </>
+        ) : (
+          <>
+            <View {...wakeTag('bar-fill')} style={{ width: `${safePct}%`, backgroundColor: riskTone }} />
+            <View {...wakeTag('bar-fill')} style={{ width: `${dangerPct}%`, backgroundColor: t.palette.downTint }} />
+          </>
+        )}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
+        <Text style={t.type.small} numberOfLines={1}>
+          {side === 'long' ? `Liq ${fmtPrice(liq)}` : `Entry ${fmtPrice(entry)}`}
+        </Text>
+        {sl || tp ? (
+          <Text style={[t.type.small, { color: t.palette.accentText }]} numberOfLines={1}>
+            {sl ? `SL ${fmtPrice(sl)}` : ''}{sl && tp ? ' · ' : ''}{tp ? `TP ${fmtPrice(tp)}` : ''}
+          </Text>
+        ) : null}
+        <Text style={t.type.small} numberOfLines={1}>
+          {side === 'long' ? `Entry ${fmtPrice(entry)}` : `Liq ${fmtPrice(liq)}`}
+        </Text>
+      </View>
+    </View>
   );
 }
 
@@ -419,7 +471,7 @@ function SmartMoneyCard({ coin }: { coin: string }) {
               <Text style={[t.type.figureMeta, { color: t.palette.downText }]}>{`${fmtUsd(shortUsd, { compact: true })} · ${fmtPct(1 - longShare, { dp: 0 })} Short`}</Text>
             </View>
             <View style={{ height: 8, borderRadius: 4, overflow: 'hidden', flexDirection: 'row', backgroundColor: t.palette.downTint }}>
-              <View style={{ width: `${longShare * 100}%`, backgroundColor: t.palette.up }} />
+              <View {...wakeTag('bar-fill')} style={{ width: `${longShare * 100}%`, backgroundColor: t.palette.up }} />
             </View>
           </View>
           <DataTable

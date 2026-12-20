@@ -1,6 +1,7 @@
 import { academy, useAcademyProgress } from '@wallet-monitor/core/saas/academy';
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { Icon } from '../../components';
 import { Badge } from '../../ds/Badge';
 import { Button } from '../../ds/Button';
@@ -11,6 +12,8 @@ import { Menu } from '../../ds/Overlay';
 import { type LinkPressState, PressableLink } from '../../ds/PressableLink';
 import { VisuallyHidden } from '../../ds/VisuallyHidden';
 import { Card, Grid, PageHeader, Split } from '../../ds/Surface';
+import { AnimatedNumber, wakeTag } from '../../motion';
+import { useBreakpoint } from '../../responsive';
 import { radius, space } from '../../theme';
 import { useTheme } from '../../ThemeProvider';
 import { Page, useNav } from '../Page';
@@ -62,7 +65,7 @@ export default function Academy() {
       />
 
       <Split ratio={[3, 2]}>
-        <Card>
+        <Card tone="brand">
           <View style={{ gap: space.md }}>
             <Text style={t.type.section}>{next ? (doneCount ? 'Continue where you left off' : 'Start here') : 'Course complete'}</Text>
             {next ? (
@@ -98,12 +101,16 @@ export default function Academy() {
         </Card>
         <Card title="Your progress" subtitle={`${totalMinutes} minutes in total`}>
           <View style={{ gap: space.lg }}>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md }}>
-              <Text style={[t.type.h1, t.common.mono, { fontSize: 40, lineHeight: 44 }]}>{Math.round(pct * 100)}%</Text>
-              <Text style={[t.type.meta, { paddingBottom: 6 }]}>
-                {doneCount} of {LESSONS.length} lessons
-                {minutesLeft && doneCount ? ` · about ${minutesLeft} min left` : ''}
-              </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+              <MasteryRing pct={pct} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={[t.type.label, { color: t.palette.fg }]}>
+                  {doneCount} of {LESSONS.length} lessons
+                </Text>
+                <Text style={t.type.meta}>
+                  {minutesLeft && doneCount ? `About ${minutesLeft} min remaining` : doneCount === LESSONS.length ? 'All modules unlocked' : 'Start with module 1'}
+                </Text>
+              </View>
             </View>
             <View
               style={{ height: 8, borderRadius: radius.pill, backgroundColor: t.palette.raised, overflow: 'hidden' }}
@@ -111,7 +118,7 @@ export default function Academy() {
               accessibilityLabel="Course progress"
               accessibilityValue={{ min: 0, max: LESSONS.length, now: doneCount }}
             >
-              <View style={{ width: `${pct * 100}%`, height: '100%', backgroundColor: t.palette.brand, borderRadius: radius.pill }} />
+              <View {...wakeTag('bar-fill')} style={{ width: `${pct * 100}%`, height: '100%', backgroundColor: t.palette.brand, borderRadius: radius.pill }} />
             </View>
             <View style={{ gap: space.sm }}>
               {MODULES.map((m) => {
@@ -131,7 +138,7 @@ export default function Academy() {
         </Card>
       </Split>
 
-      <Grid cols={2} min={1}>
+      <Grid cols={2} min={1} stagger>
         {MODULES.map((m, i) => (
           <ModuleCard key={m.id} module={m} n={i + 1} done={done} current={next?.slug ?? null} />
         ))}
@@ -176,6 +183,7 @@ export default function Academy() {
 function UpNext({ after, done }: { after: number; done: ReadonlySet<string> }) {
   const t = useTheme();
   const nav = useNav();
+  const { atLeast } = useBreakpoint();
   const { LESSONS } = useCourse();
   const upcoming = LESSONS.slice(after + 1).filter((l) => !done.has(l.slug)).slice(0, 2);
   if (!upcoming.length) return null;
@@ -199,14 +207,45 @@ function UpNext({ after, done }: { after: number; done: ReadonlySet<string> }) {
           })}
         >
           <Text style={[t.type.small, t.common.mono, { width: 18 }]}>{l.index + 1}</Text>
-          <Text style={[t.type.label, { flex: 1, color: t.palette.fg }]} numberOfLines={1}>
+          <Text style={[t.type.label, { flex: 1, minWidth: 0, color: t.palette.fg }]} numberOfLines={1}>
             {l.title}
           </Text>
-          <Text style={t.type.small}>
-            {l.module.title} · {l.minutes} min
+          <Text style={[t.type.small, { flexShrink: 0 }]}>
+            {atLeast('sm') ? `${l.module.title} · ` : ''}{l.minutes} min
           </Text>
         </PressableLink>
       ))}
+    </View>
+  );
+}
+
+function MasteryRing({ pct }: { pct: number }) {
+  const t = useTheme();
+  const uid = useId().replace(/:/g, '');
+  const size = 84;
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  const dash = c * Math.max(0, Math.min(1, pct));
+  return (
+    <View {...wakeTag('svg-flow')} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} aria-hidden>
+      <Svg width={size} height={size} viewBox="0 0 84 84">
+        <Circle id={`${uid}-orbit`} cx={42} cy={42} r={40} stroke={t.palette.line} strokeWidth={1} strokeDasharray="3 5" fill="none" />
+        <Circle cx={42} cy={42} r={r} stroke={t.palette.raised} strokeWidth={7} fill="none" />
+        <Circle
+          cx={42}
+          cy={42}
+          r={r}
+          stroke={pct >= 1 ? t.palette.up : t.palette.brand}
+          strokeWidth={7}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${dash} ${c}`}
+          transform="rotate(-90 42 42)"
+        />
+      </Svg>
+      <View style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center' }}>
+        <AnimatedNumber value={Math.round(pct * 100)} format={(v) => `${Math.round(v)}%`} style={[t.type.figure, { fontSize: 18, fontWeight: '600' }]} />
+      </View>
     </View>
   );
 }
@@ -225,6 +264,8 @@ function ModuleDots({ total, done }: { total: number; done: number }) {
 function ModuleCard({ module: m, n, done, current }: { module: Module; n: number; done: ReadonlySet<string>; current: string | null }) {
   const t = useTheme();
   const nav = useNav();
+  const { atLeast } = useBreakpoint();
+  const padX = atLeast('sm') ? space.xl : space.lg;
   const { LESSONS } = useCourse();
   const count = m.lessons.filter((l) => done.has(l.slug)).length;
   const minutes = m.lessons.reduce((s, l) => s + l.minutes, 0);
@@ -236,7 +277,7 @@ function ModuleCard({ module: m, n, done, current }: { module: Module; n: number
       action={complete ? <Badge label="Done" tone="up" icon="check" /> : count ? <Badge label={`${count}/${m.lessons.length}`} tone="brand" /> : null}
       padded={false}
     >
-      <Text style={[t.type.meta, { paddingHorizontal: space.xl, paddingBottom: space.md }]}>{m.blurb}</Text>
+      <Text style={[t.type.meta, { paddingHorizontal: padX, paddingBottom: space.md }]}>{m.blurb}</Text>
       {m.lessons.map((l) => {
         const finished = done.has(l.slug);
         const isNext = l.slug === current;
@@ -248,7 +289,7 @@ function ModuleCard({ module: m, n, done, current }: { module: Module; n: number
               flexDirection: 'row',
               alignItems: 'center',
               gap: space.md,
-              paddingHorizontal: space.xl,
+              paddingHorizontal: padX,
               paddingVertical: space.md,
               borderTopWidth: 1,
               borderTopColor: t.palette.line,
@@ -273,14 +314,14 @@ function ModuleCard({ module: m, n, done, current }: { module: Module; n: number
               )}
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={1}>
+              <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={2}>
                 {l.title}
               </Text>
-              <Text style={t.type.small} numberOfLines={1}>
+              <Text style={t.type.small} numberOfLines={2}>
                 {l.summary}
               </Text>
             </View>
-            {isNext ? <Badge label="Up next" tone="brand" /> : <Text style={[t.type.small, t.common.mono]}>{l.minutes} min</Text>}
+            {isNext ? <Badge label="Up next" tone="brand" /> : <Text style={[t.type.small, t.common.mono, { flexShrink: 0 }]}>{l.minutes} min</Text>}
             {finished ? <VisuallyHidden>, finished</VisuallyHidden> : null}
           </PressableLink>
         );
@@ -291,6 +332,7 @@ function ModuleCard({ module: m, n, done, current }: { module: Module; n: number
 
 function Glossary() {
   const t = useTheme();
+  const { atLeast } = useBreakpoint();
   const { GLOSSARY } = useCourse();
   const [q, setQ] = useState('');
   const terms = useMemo(() => {
@@ -302,7 +344,7 @@ function Glossary() {
       title="Glossary"
       subtitle={`${GLOSSARY.length} terms, in plain English`}
       action={
-        <View style={{ width: 240, maxWidth: '100%' }}>
+        <View style={{ width: atLeast('sm') ? 240 : '100%', maxWidth: '100%' }}>
           <TextField value={q} onChangeText={setQ} placeholder="Search terms" icon="search" size="sm" />
         </View>
       }

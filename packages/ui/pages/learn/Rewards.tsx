@@ -42,6 +42,8 @@ import { BarChart, useFillHeight } from '../../ds/charts';
 import { Card, Grid, PageHeader, Split } from '../../ds/Surface';
 import { Cell, type Column, DataTable } from '../../ds/Table';
 import { Pills } from '../../ds/Tabs';
+import { AnimatedNumber, wakeTag } from '../../motion';
+import { useBreakpoint } from '../../responsive';
 import { radius, space } from '../../theme';
 import { useTheme } from '../../ThemeProvider';
 import { Page, useNav } from '../Page';
@@ -110,11 +112,19 @@ export default function Rewards() {
         }
       />
 
-      <Grid cols={4} min={2}>
-        <Stat label="Earned to date" value={fmtUsd(summary.earned)} caption={`${fmtUsd(summary.paidOut)} paid out so far`} icon="coins" />
-        <Stat label="Next payout" value={fmtUsd(summary.pending)} caption={summary.pending >= MIN_PAYOUT ? `On ${fmtDayYear(nextPayoutDate(now))}` : `Paid once it reaches ${fmtUsd(MIN_PAYOUT, { dp: 0 })}`} icon="bank" />
-        <Stat label="Subscribers" value={String(summary.subscribed)} caption={`${summary.invited} invited · ${summary.trialing} on trial`} icon="team" />
-        <Stat label="Your tier" value={`${level.tier.name} · ${fmtPct(level.tier.share, { dp: 0 })}`} caption={`${fmtNum(points.total, 0)} points`} icon="trophy" />
+      <Grid cols={4} min={2} stagger>
+        <Card tone="up">
+          <Stat label="Earned to date" value={fmtUsd(summary.earned)} numeric={{ value: summary.earned, format: (v) => fmtUsd(v) }} caption={`${fmtUsd(summary.paidOut)} paid out so far`} icon="coins" />
+        </Card>
+        <Card>
+          <Stat label="Next payout" value={fmtUsd(summary.pending)} numeric={{ value: summary.pending, format: (v) => fmtUsd(v) }} caption={summary.pending >= MIN_PAYOUT ? `On ${fmtDayYear(nextPayoutDate(now))}` : `Paid once it reaches ${fmtUsd(MIN_PAYOUT, { dp: 0 })}`} icon="bank" />
+        </Card>
+        <Card>
+          <Stat label="Subscribers" value={String(summary.subscribed)} numeric={{ value: summary.subscribed, format: (v) => String(Math.round(v)) }} caption={`${summary.invited} invited · ${summary.trialing} on trial`} icon="team" />
+        </Card>
+        <Card tone="brand">
+          <Stat label="Your tier" value={`${level.tier.name} · ${fmtPct(level.tier.share, { dp: 0 })}`} caption={`${fmtNum(points.total, 0)} points`} icon="trophy" />
+        </Card>
       </Grid>
 
       <Split ratio={[3, 2]}>
@@ -215,12 +225,13 @@ function InviteCard({
 
   return (
     <Card
+      tone="brand"
       title="Your invite link"
       subtitle={custom ? 'Custom code' : 'Based on your workspace name'}
       footer={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md }}>
           <Icon name="bank" size={16} color={payoutAddress ? t.palette.upText : t.palette.gold} />
-          <Text style={[t.type.meta, { flex: 1 }]} numberOfLines={2}>
+          <Text style={[t.type.meta, { flex: 1, minWidth: 180 }]} numberOfLines={2}>
             {payoutAddress ? `Payouts go to ${payoutAddress.slice(0, 6)}…${payoutAddress.slice(-4)} on Hyperliquid.` : `Add a payout address to receive your ${fmtUsd(pending)} pending.`}
           </Text>
           <Button label={payoutAddress ? 'Change' : 'Add address'} size="sm" variant={payoutAddress ? 'ghost' : 'secondary'} flush={payoutAddress ? 'end' : undefined} onPress={onPayout} />
@@ -322,7 +333,7 @@ function TierCard({ total, level }: { total: number; level: ReturnType<typeof ti
             accessibilityLabel={level.next ? `Progress to ${level.next.name}` : 'Top tier reached'}
             accessibilityValue={{ min: 0, max: 100, now: Math.round(level.progress * 100) }}
           >
-            <View style={{ width: `${level.progress * 100}%`, height: '100%', backgroundColor: t.palette.brand, borderRadius: radius.pill }} />
+            <View {...wakeTag('bar-fill')} style={{ width: `${level.progress * 100}%`, height: '100%', backgroundColor: t.palette.brand, borderRadius: radius.pill }} />
           </View>
         </View>
         <View>
@@ -367,6 +378,8 @@ function TierCard({ total, level }: { total: number; level: ReturnType<typeof ti
 function PointsCard({ rows, total }: { rows: ReturnType<typeof pointsFor>['rows']; total: number }) {
   const t = useTheme();
   const nav = useNav();
+  const { atLeast } = useBreakpoint();
+  const padX = atLeast('sm') ? space.xl : space.lg;
   return (
     <Card title="Earn points" subtitle={`${fmtNum(total, 0)} so far, counted from this browser`} padded={false}>
       {rows.map((r) => {
@@ -375,7 +388,7 @@ function PointsCard({ rows, total }: { rows: ReturnType<typeof pointsFor>['rows'
         const content = (
           <>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={1}>
+              <Text style={[t.type.label, { color: t.palette.fg }]} numberOfLines={2}>
                 {r.label}
               </Text>
               <Text style={t.type.small}>
@@ -386,7 +399,7 @@ function PointsCard({ rows, total }: { rows: ReturnType<typeof pointsFor>['rows'
             {r.id === 'joined' || maxed ? <Icon name="check" size={15} color={t.palette.upText} /> : <Icon name="chevronRight" size={15} color={t.palette.muted} />}
           </>
         );
-        const row = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.md, paddingHorizontal: space.xl, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: t.palette.line };
+        const row = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.md, paddingHorizontal: padX, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: t.palette.line };
         return r.id === 'joined' || maxed ? (
           <View key={r.id} style={row}>
             {content}
@@ -458,11 +471,11 @@ function Calculator({ share, tierName }: { share: number; tierName: string }) {
         <View style={{ flexDirection: 'row', gap: space.md, flexWrap: 'wrap' }}>
           <View style={{ flex: 1, minWidth: 150, padding: space.lg, borderRadius: radius.md, backgroundColor: t.palette.board, gap: 4 }}>
             <Text style={t.type.section}>Each month</Text>
-            <Text style={[t.type.h2, t.common.mono, { fontSize: 26 }]}>{fmtUsd(est.monthly, { dp: 0 })}</Text>
+            <AnimatedNumber value={est.monthly} format={(v) => fmtUsd(v, { dp: 0 })} style={[t.type.h2, t.common.mono, { fontSize: 26 }]} />
           </View>
           <View style={{ flex: 1, minWidth: 150, padding: space.lg, borderRadius: radius.md, backgroundColor: t.palette.accentTint, gap: 4 }}>
             <Text style={t.type.section}>Over {REWARD_MONTHS} months</Text>
-            <Text style={[t.type.h2, t.common.mono, { fontSize: 26, color: t.palette.accentText }]}>{fmtUsd(est.total, { dp: 0 })}</Text>
+            <AnimatedNumber value={est.total} format={(v) => fmtUsd(v, { dp: 0 })} style={[t.type.h2, t.common.mono, { fontSize: 26, color: t.palette.accentText }]} />
           </View>
         </View>
         <Text style={[t.type.small, t.common.mono]}>
@@ -476,9 +489,10 @@ function Calculator({ share, tierName }: { share: number; tierName: string }) {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   const t = useTheme();
+  const { atLeast } = useBreakpoint();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
-      <Text style={[t.type.label, { width: 160 }]}>{label}</Text>
+    <View style={{ flexDirection: atLeast('sm') ? 'row' : 'column', alignItems: atLeast('sm') ? 'center' : 'flex-start', gap: atLeast('sm') ? space.md : 6 }}>
+      <Text style={[t.type.label, atLeast('sm') && { width: 160 }]}>{label}</Text>
       {children}
     </View>
   );
@@ -486,6 +500,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Leaderboard({ myPoints, myInvited, me }: { myPoints: number; myInvited: number; me: string }) {
   const t = useTheme();
+  const { atLeast } = useBreakpoint();
   const rows = [...TOP_REFERRERS.map((r) => ({ ...r, you: false })), { name: me, points: myPoints, invited: myInvited, you: true }].sort((a, b) => b.points - a.points);
   return (
     <Card title="Top referrers" subtitle="This month, across Wake" padded={false}>
@@ -496,7 +511,7 @@ function Leaderboard({ myPoints, myInvited, me }: { myPoints: number; myInvited:
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.md,
-            paddingHorizontal: space.xl,
+            paddingHorizontal: atLeast('sm') ? space.xl : space.lg,
             paddingVertical: 10,
             borderTopWidth: 1,
             borderTopColor: t.palette.line,

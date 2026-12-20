@@ -11,8 +11,9 @@ import { useMarks } from '@wallet-monitor/core/trade/engine';
 import { summarize, unrealizedPnl } from '@wallet-monitor/core/trade/paper';
 import { usePaper } from '@wallet-monitor/core/trade/store';
 import { useLocalSearchParams } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { Icon } from '../../components';
 import { Badge } from '../../ds/Badge';
 import { Button } from '../../ds/Button';
@@ -22,6 +23,8 @@ import { Dialog, Menu, useToast } from '../../ds/Overlay';
 import { Card, Grid, PageHeader, Split } from '../../ds/Surface';
 import { Cell, DataTable } from '../../ds/Table';
 import { Pills } from '../../ds/Tabs';
+import { LiveBeacon, wakeTag } from '../../motion';
+import { useBreakpoint } from '../../responsive';
 import { radius, space } from '../../theme';
 import { useTheme } from '../../ThemeProvider';
 import { Page, useNav } from '../Page';
@@ -80,18 +83,18 @@ export default function CopyTrading() {
         }
       />
 
-      <Grid cols={4} min={2}>
-        <Card>
-          <Stat label="Running copies" value={String(running.length)} caption={`${state.copies.length - running.length} stopped`} />
+      <Grid cols={4} min={2} stagger>
+        <Card tone={running.length > 0 ? 'brand' : 'default'}>
+          <Stat label="Running copies" icon="copyTrade" live={running.length > 0} value={String(running.length)} numeric={{ value: running.length, format: (v) => String(Math.round(v)) }} caption={`${state.copies.length - running.length} stopped`} />
         </Card>
         <Card>
-          <Stat label="Allocated" value={fmtUsd(allocated, { compact: true })} caption={`of ${fmtUsd(summarize(state.account, marks).equity, { compact: true })} equity`} loading={!ready} />
+          <Stat label="Allocated" icon="wallet" value={fmtUsd(allocated, { compact: true })} numeric={{ value: allocated, format: (v) => fmtUsd(v, { compact: true }) }} caption={`of ${fmtUsd(summarize(state.account, marks).equity, { compact: true })} equity`} loading={!ready} />
         </Card>
-        <Card>
-          <Stat label="Running PnL" value={fmtUsd(runningPnl, { sign: true })} tone={toneOf(runningPnl)} caption={`${mirrored} mirrored positions`} loading={!ready} />
+        <Card tone={toneOf(runningPnl) ?? 'default'}>
+          <Stat label="Running PnL" icon="trendUp" value={fmtUsd(runningPnl, { sign: true })} numeric={{ value: runningPnl, format: (v) => fmtUsd(v, { sign: true }) }} tone={toneOf(runningPnl)} caption={`${mirrored} mirrored positions`} loading={!ready} />
         </Card>
-        <Card>
-          <Stat label="Lifetime copy PnL" value={fmtUsd(lifetime, { sign: true })} tone={toneOf(lifetime)} caption="realized + open, after funding" loading={!ready} />
+        <Card tone={toneOf(lifetime) ?? 'default'}>
+          <Stat label="Lifetime copy PnL" icon="trophy" value={fmtUsd(lifetime, { sign: true })} numeric={{ value: lifetime, format: (v) => fmtUsd(v, { sign: true }) }} tone={toneOf(lifetime)} caption="realized + open, after funding" loading={!ready} />
         </Card>
       </Grid>
 
@@ -119,6 +122,7 @@ export default function CopyTrading() {
       )}
 
       <Card title="How copying works" subtitle="Simple rules, applied the same way every sync">
+        <CopyMirrorSchematic />
         <Grid cols={3} min={1} gap="lg">
           {[
             { icon: 'explore' as const, title: '1 · Pick a trader', body: 'Any address on Hyperliquid: your live desk, the leaderboard, or one you paste. Wake reads their open positions live.' },
@@ -161,6 +165,113 @@ export default function CopyTrading() {
   );
 }
 
+/** Bespoke animated SVG schematic showing how leader positions scale through risk caps into the paper account. */
+function CopyMirrorSchematic() {
+  const t = useTheme();
+  const wide = useBreakpoint().atLeast('md');
+  const uid = useId().replace(/:/g, '');
+  const p = t.palette;
+
+  const nodeStyle = {
+    flex: wide ? 1 : undefined,
+    minWidth: 0,
+    backgroundColor: p.surface,
+    borderWidth: 1,
+    borderColor: p.border,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm + 2,
+    gap: 4,
+  } as const;
+
+  const connector = (id: string, color: string) =>
+    wide ? (
+      <View style={{ width: 48, height: 24, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={48} height={24} viewBox="0 0 48 24">
+          <Path d="M2 12 L40 12" stroke={p.border} strokeWidth={1.5} strokeLinecap="round" />
+          <Path id={id} d="M2 12 L40 12" stroke={color} strokeWidth={2} strokeDasharray="5 8" strokeLinecap="round" />
+          <Path d="M36 7 L43 12 L36 17" stroke={color} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>
+      </View>
+    ) : (
+      <View style={{ height: 24, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={24} height={24} viewBox="0 0 24 24">
+          <Path d="M12 2 L12 18" stroke={p.border} strokeWidth={1.5} strokeLinecap="round" />
+          <Path id={id} d="M12 2 L12 18" stroke={color} strokeWidth={2} strokeDasharray="5 8" strokeLinecap="round" />
+          <Path d="M7 14 L12 20 L17 14" stroke={color} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>
+      </View>
+    );
+
+  return (
+    <View
+      {...wakeTag('svg-flow')}
+      style={{
+        marginBottom: space.xl,
+        padding: space.md,
+        borderRadius: radius.lg,
+        backgroundColor: p.board,
+        borderWidth: 1,
+        borderColor: p.line,
+        flexDirection: wide ? 'row' : 'column',
+        alignItems: wide ? 'center' : 'stretch',
+      }}
+      aria-hidden
+    >
+      <View style={nodeStyle}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <View style={{ width: 8, height: 8, alignItems: 'center', justifyContent: 'center' }}>
+            <LiveBeacon color={p.brand} size={8} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: p.brand }} />
+          </View>
+          <Text style={[t.type.label, { color: p.fg }]} numberOfLines={1}>
+            Leader wallet
+          </Text>
+        </View>
+        <Text style={[t.type.figureMeta, { color: p.muted }]} numberOfLines={1}>
+          Live positions &amp; fills
+        </Text>
+      </View>
+
+      {connector(`${uid}-flow-1`, p.brand)}
+
+      <View style={nodeStyle}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+          <Icon name="rules" size={14} color={p.accentText} />
+          <Text style={[t.type.label, { color: p.fg }]} numberOfLines={1}>
+            Scale &amp; risk cap
+          </Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' }}>
+          <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.sm, backgroundColor: p.accentTint }}>
+            <Text style={[t.type.figureMeta, { color: p.accentText }]}>≤ cap · ≥ $50</Text>
+          </View>
+          <Text style={[t.type.figureMeta, { color: p.muted }]} numberOfLines={1}>
+            SL guard
+          </Text>
+        </View>
+      </View>
+
+      {connector(`${uid}-flow-2`, p.up)}
+
+      <View style={nodeStyle}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <View style={{ width: 8, height: 8, alignItems: 'center', justifyContent: 'center' }}>
+            <LiveBeacon color={p.up} size={8} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: p.up }} />
+          </View>
+          <Text style={[t.type.label, { color: p.fg }]} numberOfLines={1}>
+            Paper account
+          </Text>
+        </View>
+        <Text style={[t.type.figureMeta, { color: p.upText }]} numberOfLines={1}>
+          30s sync · isolated
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 // ------------------------------------------------------------------ one running copy
 
 function CopyCard({ copy, now, onEdit }: { copy: Copy; now: number; onEdit: () => void }) {
@@ -181,6 +292,7 @@ function CopyCard({ copy, now, onEdit }: { copy: Copy; now: number; onEdit: () =
 
   return (
     <Card
+      tone={paused ? 'gold' : 'up'}
       title={copy.label}
       subtitle={`Since ${new Date(copy.startedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · ${fmtUsd(copy.settings.allocation, { compact: true })} at up to ${copy.settings.maxLeverage}×${copy.settings.copyExisting ? '' : ' · new trades only'}`}
       action={
@@ -312,7 +424,7 @@ function Suggestions({ onCopy, copying }: { onCopy: (address: string) => void; c
         />
       )}
       <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', padding: space.xl, borderTopWidth: 1, borderColor: t.palette.line, flexWrap: 'wrap' }}>
-        <TextField size="sm" value={paste} onChangeText={setPaste} placeholder="Or paste any Hyperliquid address (0x…)" icon="search" mono autoCapitalize="none" style={{ flex: 1, minWidth: 240 }} />
+        <TextField size="sm" value={paste} onChangeText={setPaste} placeholder="Or paste any Hyperliquid address (0x…)" icon="search" mono autoCapitalize="none" style={{ flex: 1, minWidth: 200 }} />
         <Button label="Copy address" size="sm" disabled={!pasteOk} onPress={() => onCopy(paste.trim().toLowerCase())} />
       </View>
     </Card>
@@ -398,7 +510,7 @@ function CopySetupDialog({ address, edit, onClose }: { address: string; edit?: C
 
         <View style={{ gap: 6 }}>
           <Text style={t.type.label}>Leverage cap</Text>
-          <Pills size="sm" options={LEVERAGE_CAPS.map((x) => ({ value: String(x), label: `${x}×` }))} value={cap} onChange={setCap} accessibilityLabel="Leverage cap" />
+          <Pills size="sm" scrollable options={LEVERAGE_CAPS.map((x) => ({ value: String(x), label: `${x}×` }))} value={cap} onChange={setCap} accessibilityLabel="Leverage cap" />
           <Text style={t.type.small}>Positions above this are copied at the cap, with less exposure.</Text>
         </View>
 

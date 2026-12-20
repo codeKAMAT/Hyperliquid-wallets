@@ -16,6 +16,7 @@ import { Callout, Stepper } from '../ds/Feedback';
 import { RadioCards, Switch, TextField } from '../ds/Field';
 import { Logo } from '../ds/Logo';
 import { useToast } from '../ds/Overlay';
+import { enter } from '../motion';
 import { useBreakpoint } from '../responsive';
 import { makeStyles, useTheme } from '../ThemeProvider';
 import { radius, space } from '../theme';
@@ -87,7 +88,7 @@ export default function Onboarding() {
           {atLeast('sm') ? <Stepper steps={STEPS} current={step} /> : <Text style={t.type.section}>{`STEP ${step + 1} OF ${STEPS.length} · ${STEPS[step].toUpperCase()}`}</Text>}
 
           {step === 0 ? (
-            <View style={styles.block}>
+            <View key="step-0" style={[styles.block, enter.reveal]}>
               <Heading title="Welcome to Wake" body="Let’s set up your workspace. Everything here can be changed later in Settings." />
               <TextField label="Workspace name" value={name} onChangeText={setName} error={nameError} autoFocus />
               <Text style={t.type.label}>What best describes you?</Text>
@@ -106,7 +107,7 @@ export default function Onboarding() {
           ) : null}
 
           {step === 1 ? (
-            <View style={styles.block}>
+            <View key="step-1" style={[styles.block, enter.reveal]}>
               <Heading title="Pick wallets to follow" body="The live desk streams every fill in real time. Leaderboard traders refresh every 20 seconds." />
               <Text style={t.type.section}>LIVE DESK · STREAMING</Text>
               {WALLETS.map((w) => (
@@ -128,7 +129,7 @@ export default function Onboarding() {
           ) : null}
 
           {step === 2 ? (
-            <View style={styles.block}>
+            <View key="step-2" style={[styles.block, enter.reveal]}>
               <Heading title="Set your first alert" body={liveSelected.length ? `Get told when any of your ${liveSelected.length} live desk wallets makes a single trade at or above this size.` : 'Alerts work on live desk wallets. You didn’t pick any, so you can skip this step.'} />
               <RadioCards
                 columns={atLeast('sm') ? 3 : 1}
@@ -142,7 +143,7 @@ export default function Onboarding() {
           ) : null}
 
           {step === 3 ? (
-            <View style={styles.block}>
+            <View key="step-3" style={[styles.block, enter.reveal]}>
               <Heading title="Where should alerts reach you?" body="In-app alerts are always on. Add the places your team actually looks." />
               <View style={styles.channels}>
                 <Switch value disabled onChange={() => undefined} label="In-app" description="Inbox and toasts while Wake is open" />

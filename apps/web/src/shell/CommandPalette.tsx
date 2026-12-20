@@ -13,7 +13,7 @@ import { makeStyles, useAppearance, useTheme } from '@wallet-monitor/ui/ThemePro
 import { font, radius, space } from '@wallet-monitor/ui/theme';
 import { type Href, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
 import { NAV, SETTINGS_NAV } from './nav';
 
 type PressState = { pressed: boolean; hovered?: boolean };
@@ -179,7 +179,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 const useStyles = makeStyles((t) => {
   const p = t.palette;
   return {
-    backdrop: { flex: 1, backgroundColor: '#05070bb3', alignItems: 'center', paddingTop: '12%', paddingHorizontal: space.lg },
+    backdrop: {
+      flex: 1,
+      backgroundColor: '#05070bb3',
+      alignItems: 'center',
+      paddingTop: '12%',
+      paddingHorizontal: space.lg,
+      ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(8px)' } as unknown as ViewStyle) : null),
+    },
     panel: {
       width: 640,
       maxWidth: '100%',

@@ -6,7 +6,7 @@ import { maxDrawdown, returnSeries, useAccountStates, usePortfolios } from '@wal
 import { useWorkspace } from '@wallet-monitor/core/saas/workspace';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Icon } from '../components';
 import { AddressAvatar } from '../ds/Badge';
 import { Button } from '../ds/Button';
@@ -16,6 +16,7 @@ import { TextField } from '../ds/Field';
 import { Dialog } from '../ds/Overlay';
 import { Card, PageHeader } from '../ds/Surface';
 import { Pills } from '../ds/Tabs';
+import { useBreakpoint } from '../responsive';
 import { useTheme } from '../ThemeProvider';
 import { radius, seriesColors } from '../theme';
 import { Page, useNav } from './Page';
@@ -32,6 +33,8 @@ const RANGES: readonly { value: PortfolioWindow; label: string }[] = [
 export default function Compare() {
   const t = useTheme();
   const nav = useNav();
+  const { atLeast } = useBreakpoint();
+  const padX = atLeast('sm') ? 24 : 16;
   const { state } = useWorkspace();
   const params = useLocalSearchParams<{ w?: string }>();
   const initial = useMemo(() => {
@@ -115,32 +118,34 @@ export default function Compare() {
             {pf.data ? <LinesChart series={series} label="Return comparison" /> : <Skeleton h={260} r={12} />}
           </Card>
           <Card title="Side by side" padded={false}>
-            <View>
-              <View style={{ flexDirection: 'row', paddingHorizontal: 24, paddingVertical: 10, backgroundColor: t.palette.board }}>
-                <Text style={[t.type.section, { flex: 1.2 }]}>Metric</Text>
-                {picked.map((a, i) => (
-                  <View key={a} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
-                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors[i % colors.length] }} />
-                    <Text style={[t.type.section, { color: t.palette.fg }]} numberOfLines={1}>
-                      {walletName(a, state.walletAliases)}
-                    </Text>
+            <ScrollView horizontal={!atLeast('sm')} showsHorizontalScrollIndicator={false} focusable={!atLeast('sm')} role={!atLeast('sm') ? 'region' : undefined} aria-label={!atLeast('sm') ? 'Side by side comparison' : undefined}>
+              <View style={{ minWidth: atLeast('sm') ? '100%' : Math.max(420, 140 + picked.length * 90) }}>
+                <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: padX, paddingVertical: 10, backgroundColor: t.palette.board }}>
+                  <Text style={[t.type.section, { flex: 1.2 }]}>Metric</Text>
+                  {picked.map((a, i) => (
+                    <View key={a} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, minWidth: 0 }}>
+                      <View style={{ width: 8, height: 8, borderRadius: 4, flexShrink: 0, backgroundColor: colors[i % colors.length] }} />
+                      <Text style={[t.type.section, { color: t.palette.fg }]} numberOfLines={1}>
+                        {walletName(a, state.walletAliases)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+                {metrics.map((m) => (
+                  <View key={m.label} style={{ flexDirection: 'row', gap: 12, paddingHorizontal: padX, paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.palette.line }}>
+                    <Text style={[t.type.meta, { flex: 1.2 }]}>{m.label}</Text>
+                    {picked.map((a) => {
+                      const v = m.tone?.(a) ?? 0;
+                      return (
+                        <Text key={a} style={[t.type.figure, { flex: 1, textAlign: 'right', fontSize: 14, color: m.tone ? (v > 0 ? t.palette.upText : v < 0 ? t.palette.downText : t.palette.fg) : t.palette.fg }]} numberOfLines={1}>
+                          {m.value(a)}
+                        </Text>
+                      );
+                    })}
                   </View>
                 ))}
               </View>
-              {metrics.map((m) => (
-                <View key={m.label} style={{ flexDirection: 'row', paddingHorizontal: 24, paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.palette.line }}>
-                  <Text style={[t.type.meta, { flex: 1.2 }]}>{m.label}</Text>
-                  {picked.map((a) => {
-                    const v = m.tone?.(a) ?? 0;
-                    return (
-                      <Text key={a} style={[t.type.figure, { flex: 1, textAlign: 'right', fontSize: 14, color: m.tone ? (v > 0 ? t.palette.upText : v < 0 ? t.palette.downText : t.palette.fg) : t.palette.fg }]} numberOfLines={1}>
-                        {m.value(a)}
-                      </Text>
-                    );
-                  })}
-                </View>
-              ))}
-            </View>
+            </ScrollView>
           </Card>
           <Card title="Overlapping positions" subtitle="Markets held by two or more of these wallets right now">
             {shared.length === 0 ? (

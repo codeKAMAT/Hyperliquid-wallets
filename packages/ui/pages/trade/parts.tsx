@@ -18,6 +18,7 @@ import { Card, KeyValue } from '../../ds/Surface';
 import { Cell, DataTable } from '../../ds/Table';
 import { Pills, Tabs } from '../../ds/Tabs';
 import { font, radius, space } from '../../theme';
+import { useBreakpoint } from '../../responsive';
 import { useTheme } from '../../ThemeProvider';
 import { CoinGlyph, Money } from '../parts';
 
@@ -248,6 +249,7 @@ export function PositionsPanel({ onOpenMarket, highlight, initialTab = 'position
   const t = useTheme();
   const toast = useToast();
   const now = useNow();
+  const { atLeast } = useBreakpoint();
   const { state, paper } = usePaper();
   const { marks } = useMarks();
   const [tab, setTab] = useState<PanelTab>(initialTab);
@@ -264,7 +266,7 @@ export function PositionsPanel({ onOpenMarket, highlight, initialTab = 'position
 
   return (
     <Card padded={false}>
-      <View style={{ paddingHorizontal: space.xl, paddingTop: space.sm }}>
+      <View style={{ paddingHorizontal: atLeast('sm') ? space.xl : space.lg, paddingTop: space.sm }}>
         <Tabs
           tabs={[
             { value: 'positions', label: 'Positions', count: a.positions.length },
@@ -360,7 +362,7 @@ export function PositionsPanel({ onOpenMarket, highlight, initialTab = 'position
             {
               key: 'x',
               header: '',
-              width: 108,
+              width: 102,
               align: 'right',
               interactive: true,
               render: (p) => (
@@ -387,8 +389,8 @@ export function PositionsPanel({ onOpenMarket, highlight, initialTab = 'position
           empty={<EmptyState compact icon="list" title="No open orders" body="Limit orders rest here until the market reaches your price." />}
           columns={[
             { key: 'm', header: 'Market', flex: 1.3, render: (o) => <MarketTitle coin={o.coin} size={24} badge={false} /> },
-            { key: 's', header: 'Side', width: 70, render: (o) => <Text style={[t.type.label, { color: o.side === 'long' ? t.palette.upText : t.palette.downText, fontWeight: '600' }]}>{o.side === 'long' ? 'Buy' : 'Sell'}</Text> },
-            { key: 'z', header: 'Size', align: 'right', render: (o) => <Cell mono>{sizeText(o.size, o.coin)}</Cell> },
+            { key: 's', header: 'Side', width: 52, render: (o) => <Text style={[t.type.label, { color: o.side === 'long' ? t.palette.upText : t.palette.downText, fontWeight: '600' }]}>{o.side === 'long' ? 'Buy' : 'Sell'}</Text> },
+            { key: 'z', header: 'Size', align: 'right', hideBelow: 'sm', render: (o) => <Cell mono>{sizeText(o.size, o.coin)}</Cell> },
             { key: 'p', header: 'Limit', align: 'right', render: (o) => <Cell mono strong>{fmtPrice(o.limitPx)}</Cell> },
             { key: 'g', header: 'Margin', align: 'right', hideBelow: 'sm', render: (o) => <Cell mono>{`${fmtUsd(o.margin)} · ${o.leverage}×`}</Cell> },
             {
@@ -405,7 +407,7 @@ export function PositionsPanel({ onOpenMarket, highlight, initialTab = 'position
             {
               key: 'x',
               header: '',
-              width: 92,
+              width: 78,
               align: 'right',
               interactive: true,
               render: (o) => (

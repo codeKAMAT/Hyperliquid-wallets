@@ -16,6 +16,7 @@ import { Menu, useToast } from '../../ds/Overlay';
 import { Card, Grid, KeyValue, PageHeader, Split } from '../../ds/Surface';
 import { Cell, DataTable } from '../../ds/Table';
 import { Pills } from '../../ds/Tabs';
+import { wakeTag } from '../../motion';
 import { confirmDestructive } from '../../confirm';
 import { space } from '../../theme';
 import { useTheme } from '../../ThemeProvider';
@@ -130,18 +131,18 @@ export default function Portfolio() {
         }
       />
 
-      <Grid cols={4} min={2}>
-        <Card>
-          <Stat label="Equity" value={fmtUsd(s.equity)} delta={dayChange} caption="24h" loading={!ready} />
+      <Grid cols={4} min={2} stagger>
+        <Card tone="brand">
+          <Stat label="Equity" icon="wallet" value={fmtUsd(s.equity)} numeric={{ value: s.equity, format: (v) => fmtUsd(v) }} delta={dayChange} caption="24h" loading={!ready} />
         </Card>
         <Card>
-          <Stat label="Available to trade" value={fmtUsd(s.available)} caption={`${fmtUsd(s.marginUsed + s.reserved, { compact: true })} in margin`} loading={!ready} />
+          <Stat label="Available to trade" icon="coins" value={fmtUsd(s.available)} numeric={{ value: s.available, format: (v) => fmtUsd(v) }} caption={`${fmtUsd(s.marginUsed + s.reserved, { compact: true })} in margin`} loading={!ready} />
+        </Card>
+        <Card tone={s.unrealized > 0 ? 'up' : s.unrealized < 0 ? 'down' : 'default'}>
+          <Stat label="Unrealized PnL" icon="trendUp" value={fmtUsd(s.unrealized, { sign: true })} numeric={{ value: s.unrealized, format: (v) => fmtUsd(v, { sign: true }) }} tone={s.unrealized > 0 ? 'up' : s.unrealized < 0 ? 'down' : undefined} caption={`${a.positions.length} open`} loading={!ready} />
         </Card>
         <Card>
-          <Stat label="Unrealized PnL" value={fmtUsd(s.unrealized, { sign: true })} tone={s.unrealized > 0 ? 'up' : s.unrealized < 0 ? 'down' : undefined} caption={`${a.positions.length} open`} loading={!ready} />
-        </Card>
-        <Card>
-          <Stat label="Total return" value={fmtPct(totalReturn, { sign: true })} tone={totalReturn > 0 ? 'up' : totalReturn < 0 ? 'down' : undefined} caption={`on ${fmtUsd(s.deposited, { compact: true })} deposited`} loading={!ready} />
+          <Stat label="Total return" icon="percent" value={fmtPct(totalReturn, { sign: true })} numeric={{ value: totalReturn, format: (v) => fmtPct(v, { sign: true }) }} tone={totalReturn > 0 ? 'up' : totalReturn < 0 ? 'down' : undefined} caption={`on ${fmtUsd(s.deposited, { compact: true })} deposited`} loading={!ready} />
         </Card>
       </Grid>
 
@@ -159,7 +160,7 @@ export default function Portfolio() {
                   <Text style={[t.type.figureMeta, { color: t.palette.downText }]}>{`Short ${fmtUsd(s.notional - longUsd, { compact: true })}`}</Text>
                 </View>
                 <View style={{ height: 8, borderRadius: 4, overflow: 'hidden', flexDirection: 'row', backgroundColor: t.palette.downTint }}>
-                  <View style={{ width: `${s.notional ? (longUsd / s.notional) * 100 : 0}%`, backgroundColor: t.palette.up }} />
+                  <View {...wakeTag('bar-fill')} style={{ width: `${s.notional ? (longUsd / s.notional) * 100 : 0}%`, backgroundColor: t.palette.up }} />
                 </View>
               </View>
             </View>

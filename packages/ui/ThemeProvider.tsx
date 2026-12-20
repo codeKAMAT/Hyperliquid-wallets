@@ -52,7 +52,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(theme.palette.bg).catch(() => {});
-  }, [theme]);
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.documentElement.dataset.wakeScheme = scheme;
+    }
+  }, [theme, scheme]);
 
   const setPreference = useCallback((p: AppearancePreference) => {
     setPreferenceState(p);

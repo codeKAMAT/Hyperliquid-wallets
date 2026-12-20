@@ -90,18 +90,18 @@ export default function Markets() {
         }}
         accessibilityLabel="Asset class"
       />
-      <Grid cols={4} min={2}>
+      <Grid cols={4} min={2} stagger>
         <Card>
-          <Stat label="24h volume" value={`$${fmtCompact(vol)}`} loading={!q.data} />
+          <Stat label="24h volume" icon="pulse" value={`$${fmtCompact(vol)}`} numeric={{ value: vol, format: (v) => `$${fmtCompact(v)}` }} loading={!q.data} />
         </Card>
         <Card>
-          <Stat label="Open interest" value={`$${fmtCompact(oi)}`} loading={!q.data} />
+          <Stat label="Open interest" icon="layers" value={`$${fmtCompact(oi)}`} numeric={{ value: oi, format: (v) => `$${fmtCompact(v)}` }} loading={!q.data} />
         </Card>
         <Card>
-          <Stat label="Markets" value={String(all.length)} caption={`${up} up · ${all.length - up} down`} loading={!q.data} />
+          <Stat label="Markets" icon="markets" value={String(all.length)} numeric={{ value: all.length, format: (v) => String(Math.round(v)) }} caption={`${up} up · ${all.length - up} down`} loading={!q.data} />
         </Card>
-        <Card>
-          <Stat label={assetInfo(BENCHMARK[cls]).name} value={fmtPrice(bench?.markPx ?? NaN)} delta={bench?.change24h} loading={!q.data} />
+        <Card tone="brand">
+          <Stat label={assetInfo(BENCHMARK[cls]).name} icon="trendUp" value={fmtPrice(bench?.markPx ?? NaN)} numeric={bench ? { value: bench.markPx, format: (v) => fmtPrice(v) } : undefined} delta={bench?.change24h} loading={!q.data} />
         </Card>
       </Grid>
 

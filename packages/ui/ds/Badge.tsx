@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { fmtPct, fmtUsd } from '@wallet-monitor/core/saas/format';
 import { Icon, type IconName } from '../components';
+import { LiveBeacon } from '../motion';
 import { makeStyles, useTheme } from '../ThemeProvider';
 import { font, inkFor, radius } from '../theme';
 
@@ -25,9 +26,15 @@ function useTone(tone: BadgeTone) {
 export function Badge({ label, tone = 'neutral', dot, icon }: { label: string; tone?: BadgeTone; dot?: boolean; icon?: IconName }) {
   const styles = useStyles();
   const c = useTone(tone);
+  const pulse = dot && (tone === 'up' || tone === 'brand');
   return (
     <View style={[styles.badge, { backgroundColor: c.bg }]}>
-      {dot ? <View style={[styles.dot, { backgroundColor: c.dot }]} /> : null}
+      {dot ? (
+        <View style={styles.dot}>
+          {pulse ? <LiveBeacon color={c.dot} size={6} /> : null}
+          <View style={[styles.dot, { backgroundColor: c.dot }]} />
+        </View>
+      ) : null}
       {icon ? <Icon name={icon} size={12} color={c.fg} /> : null}
       <Text style={[styles.badgeText, { color: c.fg }]} numberOfLines={1}>
         {label}

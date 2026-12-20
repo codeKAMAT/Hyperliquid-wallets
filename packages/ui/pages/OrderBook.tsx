@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Badge } from '../ds/Badge';
 import { EmptyState, SkeletonRows } from '../ds/Feedback';
 import { Card } from '../ds/Surface';
+import { wakeTag } from '../motion';
 import { space } from '../theme';
 import { useTheme } from '../ThemeProvider';
 
@@ -43,6 +44,7 @@ export function OrderBookCard({
     const content = (hovered?: boolean) => (
       <>
         <View
+          {...wakeTag('bar-fill')}
           style={{
             position: 'absolute',
             right: 0,

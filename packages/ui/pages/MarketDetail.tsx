@@ -193,10 +193,10 @@ export default function MarketDetail() {
             onRowPress={(f) => nav.go(`/wallets/${f.address}`)}
             dense
             columns={[
-              { key: 's', header: 'Side', width: 60, render: (f) => <SideTag side={f.side} /> },
-              { key: 'w', header: 'Wallet', render: (f) => <WalletIdentity address={f.address} size={22} /> },
-              { key: 'p', header: 'Size @ price', align: 'right', render: (f) => <Cell mono>{`${f.sz} @ ${fmtPrice(Number(f.px))}`}</Cell> },
-              { key: 'n', header: 'Notional', align: 'right', render: (f) => <Cell mono strong>{f.notionalText}</Cell> },
+              { key: 's', header: 'Side', width: 56, render: (f) => <SideTag side={f.side} /> },
+              { key: 'w', header: 'Wallet', flex: 1.4, render: (f) => <WalletIdentity address={f.address} size={22} /> },
+              { key: 'p', header: 'Size @ price', align: 'right', hideBelow: 'sm', render: (f) => <Cell mono>{`${f.sz} @ ${fmtPrice(Number(f.px))}`}</Cell> },
+              { key: 'n', header: 'Notional', align: 'right', flex: 0.9, render: (f) => <Cell mono strong>{f.notionalText}</Cell> },
               { key: 't', header: 'When', align: 'right', hideBelow: 'sm', render: (f) => <Cell mono muted>{formatAgo(f.time, now)}</Cell> },
             ]}
           />

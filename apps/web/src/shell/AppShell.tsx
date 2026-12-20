@@ -18,8 +18,8 @@ import { LogoMark } from '@wallet-monitor/ui/ds/Logo';
 import { Dialog, Menu } from '@wallet-monitor/ui/ds/Overlay';
 import { Card, KeyValue } from '@wallet-monitor/ui/ds/Surface';
 import { useWalletName } from '@wallet-monitor/ui/pages/parts';
-import { enter } from '@wallet-monitor/ui/motion';
-import { useBreakpoint } from '@wallet-monitor/ui/responsive';
+import { SignalWave, enter } from '@wallet-monitor/ui/motion';
+import { ContentWidthSubtract, useWindowBreakpoint } from '@wallet-monitor/ui/responsive';
 import { makeStyles, useAppearance, useTheme } from '@wallet-monitor/ui/ThemeProvider';
 import { font, radius, space } from '@wallet-monitor/ui/theme';
 import { LinkIntent, PressableLink } from '@wallet-monitor/ui/ds/PressableLink';
@@ -28,7 +28,7 @@ import { PageErrorBoundary } from '@wallet-monitor/ui/pages/ErrorViews';
 import { PaperEngineHost } from '@wallet-monitor/ui/pages/trade/PaperEngineHost';
 import { type Href, usePathname, useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { CommandPalette } from './CommandPalette';
 import { NAV, type NavItem, isActive } from './nav';
 import { prefetchRoute, prefetchWhenIdle } from './prefetch';
@@ -45,7 +45,7 @@ const SIDEBAR_W = 264;
 export function AppShell({ children }: { children: React.ReactNode }) {
   const t = useTheme();
   const styles = useStyles();
-  const { atLeast } = useBreakpoint();
+  const { atLeast } = useWindowBreakpoint();
   const wide = atLeast('lg');
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [telemetryOpen, setTelemetryOpen] = useState(false);
@@ -80,6 +80,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     [paths],
   );
 
+  const mainBody = (
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <RoutePlaceholder key={pathname} />
+      <PageErrorBoundary resetKey={pathname} homeHref={paths.home}>
+        {children}
+      </PageErrorBoundary>
+    </View>
+  );
+
   return (
     <LinkIntent.Provider value={onLinkIntent}>
     <View style={[t.common.screen, styles.frame]}>
@@ -87,12 +96,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <View style={styles.main}>
         <TopBar onSearch={() => setPaletteOpen(true)} onOpenTelemetry={() => setTelemetryOpen(true)} onMenu={wide ? undefined : () => setDrawer(true)} />
         <ConnectionBanner banner={connection.banner} onRetry={connection.retryNow} />
-        <View style={{ flex: 1 }}>
-          <RoutePlaceholder key={pathname} />
-          <PageErrorBoundary resetKey={pathname} homeHref={paths.home}>
-            {children}
-          </PageErrorBoundary>
-        </View>
+        {wide ? <ContentWidthSubtract subtract={SIDEBAR_W}>{mainBody}</ContentWidthSubtract> : mainBody}
       </View>
       {!wide ? (
         <Modal visible={drawer} transparent animationType="fade" onRequestClose={() => setDrawer(false)}>
@@ -217,7 +221,7 @@ function Sidebar({ onClose, onOpenTelemetry }: { onClose?: () => void; onOpenTel
         </View>
         {/* The visible text is the button's name (WCAG 2.5.3); this only adds what it does. */}
         <VisuallyHidden>, inspect telemetry</VisuallyHidden>
-        <Icon name="pulse" size={16} color={t.palette.muted} />
+        <SignalWave color={sock.state === 'open' ? t.palette.up : t.palette.gold} height={13} active={sock.state === 'open'} />
       </Pressable>
     </View>
   );
@@ -234,6 +238,7 @@ function NavLink({ item, active, count }: { item: NavItem; active: boolean; coun
         aria-current={active ? 'page' : undefined}
         style={({ hovered, focused }: PressState) => [styles.navItem, active && styles.navItemActive, hovered && !active && { backgroundColor: t.palette.board }, focused && styles.focus]}
       >
+        {active ? <View aria-hidden style={[styles.navAccent, { backgroundColor: t.palette.brand }]} /> : null}
         <Icon name={item.icon} size={18} color={active ? t.palette.accentText : t.palette.muted} />
         <Text style={[styles.navText, active && { color: t.palette.fg, fontWeight: '600' }]}>{item.label}</Text>
         {count ? <CountBadge count={count} /> : null}
@@ -280,7 +285,7 @@ function TopBar({ onSearch, onOpenTelemetry, onMenu }: { onSearch: () => void; o
   const session = useSession();
   const sock = useStore(session.socket.status);
   const notifications = unreadNotifications(state);
-  const { atLeast } = useBreakpoint();
+  const { atLeast } = useWindowBreakpoint();
   const live = sock.state === 'open';
   const go = (p: string) => router.push(paths.to(p) as Href);
 
@@ -320,8 +325,9 @@ function TopBar({ onSearch, onOpenTelemetry, onMenu }: { onSearch: () => void; o
             { backgroundColor: live ? t.tone.ok.bg : t.tone.warn.bg, opacity: hovered ? 0.85 : 1 },
           ]}
         >
-          <View aria-hidden>
+          <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <StatusDot tone={live ? 'ok' : 'warn'} label={live ? 'Live' : 'Reconnecting'} size={6} />
+            <SignalWave color={live ? t.tone.ok.fg : t.tone.warn.fg} height={10} active={live} />
           </View>
           <Text style={[styles.liveText, { color: live ? t.tone.ok.fg : t.tone.warn.fg }]}>{live ? 'Live' : 'Reconnecting'}</Text>
           <VisuallyHidden> stream telemetry</VisuallyHidden>
@@ -345,7 +351,7 @@ function TopBar({ onSearch, onOpenTelemetry, onMenu }: { onSearch: () => void; o
         {notifications ? <View style={styles.dot} /> : null}
       </Pressable>
       <Menu
-        width={240}
+        width={252}
         trigger={(open) => (
           <Pressable onPress={open} accessibilityRole="button" style={styles.avatarBtn}>
             <Avatar name={state.user.name} size={30} />
@@ -353,7 +359,7 @@ function TopBar({ onSearch, onOpenTelemetry, onMenu }: { onSearch: () => void; o
           </Pressable>
         )}
         items={[
-          { label: state.user.name, hint: state.user.email, icon: 'person', onPress: () => go('/settings/profile') },
+          { label: state.user.name, description: state.user.email, icon: 'person', onPress: () => go('/settings/profile') },
           { label: 'Settings', icon: 'settings', onPress: () => go('/settings') },
           { label: 'Diagnostics', icon: 'pulse', onPress: () => go('/settings/diagnostics') },
           { label: 'Billing', icon: 'card', onPress: () => go('/settings/billing') },
@@ -451,8 +457,9 @@ const useStyles = makeStyles((t) => {
     section: { paddingHorizontal: space.md, paddingTop: space.md, gap: 1 },
     sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 8 },
     sectionTitle: { ...t.type.section, fontSize: 10.5, paddingHorizontal: 10, paddingBottom: 6 },
-    navItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, height: 32, borderRadius: 8 },
+    navItem: { position: 'relative', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, height: 32, borderRadius: 8 },
     navItemActive: { backgroundColor: p.accentTint },
+    navAccent: { position: 'absolute', left: 0, top: 7, bottom: 7, width: 3, borderRadius: 2 },
     navText: { flex: 1, fontFamily: font.sans, fontSize: 14, color: p.fg2, fontWeight: '500' },
     focus: { outlineColor: p.brand, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: -2 },
     health: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: space.md, marginVertical: space.sm, paddingHorizontal: 10, paddingVertical: space.sm, borderRadius: radius.md },
@@ -465,7 +472,8 @@ const useStyles = makeStyles((t) => {
       paddingHorizontal: space.lg,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: p.border,
-      backgroundColor: t.scheme === 'dark' ? p.bg : p.surface,
+      backgroundColor: t.scheme === 'dark' ? `${p.bg}eb` : `${p.surface}eb`,
+      ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(12px)' } as unknown as ViewStyle) : null),
     },
     search: {
       maxWidth: 440,

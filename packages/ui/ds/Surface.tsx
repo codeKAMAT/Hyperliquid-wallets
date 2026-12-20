@@ -1,5 +1,6 @@
 import React from 'react';
-import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Platform, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { SpotlightSurface, staggerStyle, wakeTag } from '../motion';
 import { makeStyles, useTheme } from '../ThemeProvider';
 import { type Breakpoint, useBreakpoint } from '../responsive';
 import { font, radius, space } from '../theme';
@@ -50,11 +51,11 @@ export function Divider({ vertical, style }: { vertical?: boolean; style?: Style
  * A responsive grid: `cols` columns at lg+, fewer as the window narrows (never more than the
  * content can hold). Children are equal-width cells.
  */
-export function Grid({ children, cols = 3, gap = 'lg', min = 1 }: { children: React.ReactNode; cols?: number; gap?: Gap; min?: number }) {
+export function Grid({ children, cols = 3, gap = 'lg', min = 1, stagger }: { children: React.ReactNode; cols?: number; gap?: Gap; min?: number; stagger?: boolean }) {
   const { bp } = useBreakpoint();
   const n = bp === 'xs' ? min : bp === 'sm' ? Math.min(cols, Math.max(min, 2)) : bp === 'md' ? Math.min(cols, Math.max(min, 2)) : cols;
   const items = React.Children.toArray(children);
-  const g = gapOf(gap);
+  const g = bp === 'xs' && n >= 2 && gap === 'lg' ? space.md : gapOf(gap);
   const rows: React.ReactNode[][] = [];
   for (let i = 0; i < items.length; i += n) rows.push(items.slice(i, i + n));
   return (
@@ -62,7 +63,7 @@ export function Grid({ children, cols = 3, gap = 'lg', min = 1 }: { children: Re
       {rows.map((r, ri) => (
         <View key={ri} style={{ flexDirection: 'row', gap: g }}>
           {r.map((c, ci) => (
-            <View key={ci} style={{ flex: 1, minWidth: 0 }}>
+            <View key={ci} style={[{ flex: 1, minWidth: 0 }, stagger ? staggerStyle(ri * n + ci) : null]}>
               <CardFill.Provider value>{c}</CardFill.Provider>
             </View>
           ))}
@@ -73,12 +74,6 @@ export function Grid({ children, cols = 3, gap = 'lg', min = 1 }: { children: Re
   );
 }
 
-/**
- * The basic container. Header is optional; `padded={false}` for tables that run edge to edge.
- * Content sits 20 from the top and 24 from the sides and bottom, with or without a header, so
- * text never hugs an edge. In a Grid or Split cell the card fills the cell, and its body takes
- * the extra height.
- */
 /**
  * Two columns from `at` up (lg by default), stacked below it. Each column tells its Card to
  * fill the row's height, so neighbours line up whatever their content.
@@ -98,6 +93,10 @@ export function Split({ children, ratio = [2, 1], at = 'lg' }: { children: [Reac
   );
 }
 
+/**
+ * The basic container. Header is optional; `padded={false}` for tables that run edge to edge.
+ * On the web it carries a subtle specular top bevel and cursor-tracking border spotlight.
+ */
 export function Card({
   title,
   subtitle,
@@ -106,6 +105,10 @@ export function Card({
   padded = true,
   style,
   footer,
+  spotlight = true,
+  lift = false,
+  tone = 'default',
+  stagger,
 }: {
   title?: string;
   subtitle?: string;
@@ -114,32 +117,66 @@ export function Card({
   padded?: boolean;
   style?: StyleProp<ViewStyle>;
   footer?: React.ReactNode;
+  spotlight?: boolean;
+  lift?: boolean;
+  tone?: 'default' | 'brand' | 'up' | 'down' | 'gold';
+  stagger?: number;
 }) {
   const t = useTheme();
   const styles = useStyles();
+  const { atLeast } = useBreakpoint();
+  const pad = atLeast('sm') ? space.xl : space.lg;
   const fill = React.useContext(CardFill);
   const header = !!(title || action);
-  return (
-    <View style={[t.common.panel, styles.card, fill && styles.fill, style]}>
+  const accent =
+    tone === 'brand'
+      ? t.palette.brand
+      : tone === 'up'
+        ? t.palette.up
+        : tone === 'down'
+          ? t.palette.down
+          : tone === 'gold'
+            ? t.palette.gold
+            : null;
+  const cardBody = (
+    <SpotlightSurface
+      spotlight={spotlight}
+      lift={lift}
+      tag={lift ? 'card-lift' : 'card'}
+      style={[t.common.panel, styles.card, fill && styles.fill, stagger !== undefined && staggerStyle(stagger), style]}
+    >
+      <View {...wakeTag('card')} style={[StyleSheet.absoluteFill, { borderRadius: radius.lg }]} pointerEvents="none" aria-hidden />
+      {accent ? (
+        <View
+          pointerEvents="none"
+          aria-hidden
+          style={[
+            styles.topAccent,
+            { backgroundColor: accent },
+            Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(90deg, transparent, ${accent}, transparent)` } as unknown as ViewStyle) : null,
+          ]}
+        />
+      ) : null}
       {header ? (
-        <View style={styles.cardHeader}>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View style={[styles.cardHeader, { paddingHorizontal: pad }]}>
+          <View style={{ flexGrow: 1, flexShrink: 1, minWidth: action ? 150 : 0, gap: 2 }}>
             {title ? (
-              <Text style={styles.cardTitle} accessibilityRole="header" numberOfLines={1}>
+              <Text style={styles.cardTitle} accessibilityRole="header" numberOfLines={2}>
                 {title}
               </Text>
             ) : null}
             {subtitle ? <Text style={t.type.meta}>{subtitle}</Text> : null}
           </View>
-          {action}
+          {action ? <View style={{ flexShrink: 0, maxWidth: '100%' }}>{action}</View> : null}
         </View>
       ) : null}
-      <View style={[styles.body, padded && styles.cardBody, padded && !header && styles.cardBodyAlone]}>
+      <View style={[styles.body, padded && [styles.cardBody, { paddingHorizontal: pad, paddingBottom: pad }], padded && !header && { paddingTop: pad === space.lg ? 16 : 20 }]}>
         <CardFill.Provider value={false}>{children}</CardFill.Provider>
       </View>
-      {footer ? <View style={styles.cardFooter}>{footer}</View> : null}
-    </View>
+      {footer ? <View style={[styles.cardFooter, { paddingHorizontal: pad }]}>{footer}</View> : null}
+    </SpotlightSurface>
   );
+  return cardBody;
 }
 
 /**
@@ -211,10 +248,18 @@ export function FormSection({ title, description, children, first, last }: { tit
 export function KeyValue({ label, value, mono, children }: { label: string; value?: string; mono?: boolean; children?: React.ReactNode }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.lg, paddingVertical: 9 }}>
-      <Text style={t.type.meta}>{label}</Text>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.lg, rowGap: 4, paddingVertical: 9 }}>
+      <Text style={[t.type.meta, { flexShrink: 0 }]}>{label}</Text>
       {children ?? (
-        <Text style={[mono ? t.type.figureMeta : t.type.label, { color: t.palette.fg, fontSize: 13, textAlign: 'right', flexShrink: 1 }]} selectable numberOfLines={2}>
+        <Text
+          style={[
+            mono ? t.type.figureMeta : t.type.label,
+            { color: t.palette.fg, fontSize: 13, textAlign: 'right', flexShrink: 1, minWidth: 0, maxWidth: '100%' },
+            Platform.OS === 'web' ? ({ overflowWrap: 'anywhere' } as unknown as ViewStyle) : null,
+          ]}
+          selectable
+          numberOfLines={2}
+        >
           {value}
         </Text>
       )}
@@ -224,11 +269,15 @@ export function KeyValue({ label, value, mono, children }: { label: string; valu
 
 const useStyles = makeStyles((t) => ({
   card: { overflow: 'hidden' },
+  topAccent: { position: 'absolute', top: 0, left: 0, right: 0, height: 2, opacity: 0.9 },
   fill: { flexGrow: 1 },
   cardHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: space.md,
+    justifyContent: 'space-between',
+    columnGap: space.md,
+    rowGap: space.sm,
     paddingHorizontal: space.xl,
     paddingTop: 20,
     paddingBottom: space.md,

@@ -13,6 +13,7 @@ import { Callout } from '../../ds/Feedback';
 import { Checkbox, CodeInput, TextField } from '../../ds/Field';
 import { useToast } from '../../ds/Overlay';
 import { Divider } from '../../ds/Surface';
+import { SpotlightSurface, enter } from '../../motion';
 import { useTheme } from '../../ThemeProvider';
 import { radius, space } from '../../theme';
 import { StrengthMeter, passwordStrength } from '../settings/Account';
@@ -93,32 +94,33 @@ export function SignInPage() {
       <View style={{ gap: space.sm }}>
         <Text style={[t.type.section, { color: t.palette.accentText }]}>Instant demo access · real Hyperliquid data</Text>
         {vm.profiles.map((p, idx) => (
-          <Pressable
-            key={p.id}
-            onPress={() => vm.choose(p.id)}
-            disabled={vm.busy}
-            accessibilityRole="button"
-            style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: space.md,
-              padding: space.md,
-              borderRadius: radius.md,
-              borderWidth: idx === 0 ? 1.5 : 1,
-              borderColor: hovered || idx === 0 ? t.palette.brand : t.palette.border,
-              backgroundColor: idx === 0 ? t.palette.accentTint : t.palette.surface,
-              opacity: vm.busy ? 0.6 : 1,
-            })}
-          >
-            <Avatar name={p.name} size={36} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[t.type.label, { color: t.palette.fg, fontWeight: '600' }]}>{p.title}</Text>
-              <Text style={t.type.small}>
-                {idx === 0 ? 'Northwind Capital · Team plan · watchlists, alerts & live tape' : 'Isolated personal workspace stored on this device'}
-              </Text>
-            </View>
-            <Icon name="arrowRight" size={18} color={idx === 0 ? t.palette.accentText : t.palette.muted} />
-          </Pressable>
+          <SpotlightSurface key={p.id} spotlight={idx === 0} style={{ borderRadius: radius.md }}>
+            <Pressable
+              onPress={() => vm.choose(p.id)}
+              disabled={vm.busy}
+              accessibilityRole="button"
+              style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                padding: space.md,
+                borderRadius: radius.md,
+                borderWidth: idx === 0 ? 1.5 : 1,
+                borderColor: hovered || idx === 0 ? t.palette.brand : t.palette.border,
+                backgroundColor: idx === 0 ? t.palette.accentTint : t.palette.surface,
+                opacity: vm.busy ? 0.6 : 1,
+              })}
+            >
+              <Avatar name={p.name} size={36} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[t.type.label, { color: t.palette.fg, fontWeight: '600' }]}>{p.title}</Text>
+                <Text style={t.type.small}>
+                  {idx === 0 ? 'Northwind Capital · Team plan · watchlists, alerts & live tape' : 'Isolated personal workspace stored on this device'}
+                </Text>
+              </View>
+              <Icon name="arrowRight" size={18} color={idx === 0 ? t.palette.accentText : t.palette.muted} />
+            </Pressable>
+          </SpotlightSurface>
         ))}
       </View>
       <OrDivider label="or sign in with email / SSO" />
@@ -268,7 +270,7 @@ export function VerifyEmailPage() {
   }, [ws]);
   if (status === 'checking') return <AuthHeader icon="refresh" title="Verifying your email…" description="One moment." />;
   return (
-    <>
+    <View style={[enter.reveal, { gap: space.lg }]}>
       <AuthHeader icon="checkCircle" title="Email verified" description="Your workspace is ready. Two minutes of setup and you’ll be watching live flow." />
       <Button
         label="Set up my workspace"
@@ -281,7 +283,7 @@ export function VerifyEmailPage() {
           void signIn(DEMO_PROFILE).then(() => router.replace('/onboarding'));
         }}
       />
-    </>
+    </View>
   );
 }
 

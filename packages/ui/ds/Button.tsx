@@ -76,15 +76,24 @@ export function Button({
   const styleFn = ({ pressed, hovered, focused }: PressState): StyleProp<ViewStyle> => [
     styles.base,
     {
-      height: h,
+      minHeight: h,
+      maxWidth: '100%',
       paddingHorizontal: iconOnly ? 0 : PAD[size],
+      paddingVertical: iconOnly ? 0 : size === 'lg' ? 6 : 4,
       width: iconOnly ? h : undefined,
       backgroundColor: (hovered || pressed) && !off ? look.hover : look.bg,
-      borderColor: look.border,
+      borderColor: hovered && !off && variant === 'secondary' ? p.faint : look.border,
       opacity: off ? 0.5 : 1,
-      // A press sinks the button 2% (eased by the web shell's transition), so the tap is felt
-      // within the 100ms feedback window without the old opacity dip.
-      transform: pressed && !off ? [{ scale: 0.98 }] : undefined,
+      boxShadow:
+        !off && variant === 'primary'
+          ? hovered && !pressed
+            ? `inset 0 1px 0 rgba(255,255,255,0.28), 0 8px 20px -8px ${p.brand}99`
+            : `inset 0 1px 0 rgba(255,255,255,0.22), 0 1px 2px rgba(0,0,0,0.16)`
+          : !off && variant === 'secondary' && t.scheme === 'dark'
+            ? `inset 0 1px 0 rgba(241,240,239,0.05)`
+            : undefined,
+      // A press sinks the button 2% (eased by the web shell's transition); hover lifts primary slightly.
+      transform: pressed && !off ? [{ scale: 0.98 }] : hovered && !off && variant === 'primary' ? [{ translateY: -1 }] : undefined,
       alignSelf: full ? 'stretch' : 'flex-start',
     },
     flush === 'start' && { marginLeft: pull },
@@ -96,7 +105,7 @@ export function Button({
     <>
       {loading ? <ActivityIndicator size="small" color={look.fg} /> : icon ? <Icon name={icon} size={TEXT[size] + 3} color={look.fg} /> : null}
       {iconOnly ? null : (
-        <Text style={[styles.text, { color: look.fg, fontSize: TEXT[size] }]} numberOfLines={1}>
+        <Text style={[styles.text, { color: look.fg, fontSize: TEXT[size], lineHeight: TEXT[size] + 4 }]}>
           {label}
         </Text>
       )}
@@ -148,5 +157,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
   },
-  text: { fontFamily: font.sans, fontWeight: '600', letterSpacing: -0.1 },
+  text: { fontFamily: font.sans, fontWeight: '600', letterSpacing: -0.1, flexShrink: 1, textAlign: 'center' },
 });

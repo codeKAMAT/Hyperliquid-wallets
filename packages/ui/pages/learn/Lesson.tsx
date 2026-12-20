@@ -9,6 +9,7 @@ import { Callout, EmptyState } from '../../ds/Feedback';
 import { type LinkPressState, PressableLink } from '../../ds/PressableLink';
 import { Card, PageHeader, Split } from '../../ds/Surface';
 import { radius, space } from '../../theme';
+import { useBreakpoint } from '../../responsive';
 import { useTheme } from '../../ThemeProvider';
 import { Page, useNav } from '../Page';
 import type { Block, Quiz } from './content';
@@ -31,6 +32,7 @@ export default function LessonRoute() {
 function Lesson({ slug }: { slug: string }) {
   const t = useTheme();
   const nav = useNav();
+  const { atLeast } = useBreakpoint();
   const progress = useAcademyProgress();
   const { LESSONS, MODULES, findLesson } = useCourse();
   const lesson = findLesson(slug);
@@ -128,7 +130,7 @@ function Lesson({ slug }: { slug: string }) {
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: space.md,
-                    paddingHorizontal: space.xl,
+                    paddingHorizontal: atLeast('sm') ? space.xl : space.lg,
                     paddingVertical: space.md,
                     borderTopWidth: 1,
                     borderTopColor: t.palette.line,
@@ -156,6 +158,8 @@ function Lesson({ slug }: { slug: string }) {
 
 function BlockView({ block }: { block: Block }) {
   const t = useTheme();
+  const { atLeast } = useBreakpoint();
+  const stackRow = !atLeast('sm');
   const prose = [t.type.body, { fontSize: 16, lineHeight: 26, color: t.palette.fg2 }];
   switch (block.kind) {
     case 'p':
@@ -179,16 +183,26 @@ function BlockView({ block }: { block: Block }) {
       );
     case 'example':
       return (
-        <View style={{ borderRadius: radius.md, backgroundColor: t.palette.board, padding: space.lg, gap: space.md }}>
+        <View style={{ borderRadius: radius.md, backgroundColor: t.palette.board, padding: stackRow ? space.md : space.lg, gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <Icon name="note" size={15} color={t.palette.accentText} />
-            <Text style={t.type.section}>Worked example · {block.title}</Text>
+            <Text style={[t.type.section, { flex: 1, minWidth: 0 }]}>Worked example · {block.title}</Text>
           </View>
           <View>
             {block.rows.map(([k, v], i) => (
-              <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.lg, paddingVertical: space.sm, borderTopWidth: i ? 1 : 0, borderTopColor: t.palette.line }}>
+              <View
+                key={k}
+                style={{
+                  flexDirection: stackRow ? 'column' : 'row',
+                  justifyContent: 'space-between',
+                  gap: stackRow ? 2 : space.lg,
+                  paddingVertical: space.sm,
+                  borderTopWidth: i ? 1 : 0,
+                  borderTopColor: t.palette.line,
+                }}
+              >
                 <Text style={[t.type.meta, { flexShrink: 0 }]}>{k}</Text>
-                <Text style={[t.type.label, t.common.mono, { color: t.palette.fg, textAlign: 'right', flexShrink: 1 }]}>{v}</Text>
+                <Text style={[t.type.label, t.common.mono, { color: t.palette.fg, textAlign: stackRow ? 'left' : 'right', flexShrink: 1 }]}>{v}</Text>
               </View>
             ))}
           </View>
@@ -288,6 +302,7 @@ function PagerLink({ dir, title, path }: { dir: 'prev' | 'next'; title: string; 
         t.common.panel,
         {
           flex: 1,
+          minWidth: 0,
           padding: space.lg,
           gap: 4,
           alignItems: next ? 'flex-end' : 'flex-start',

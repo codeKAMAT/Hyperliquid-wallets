@@ -1,5 +1,5 @@
 import React, { useId, useRef, useState } from 'react';
-import { Modal, Pressable, type StyleProp, StyleSheet, Text, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
+import { Modal, Pressable, ScrollView, type StyleProp, StyleSheet, Text, TextInput, type TextInputProps, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import { Icon, type IconName } from '../components';
 import { makeStyles, useTheme } from '../ThemeProvider';
 import { font, radius, space } from '../theme';
@@ -244,12 +244,16 @@ export function Select<T extends string>({
 }) {
   const t = useTheme();
   const styles = useStyles();
+  const { width: winW, height: winH } = useWindowDimensions();
   const anchor = useRef<React.ComponentRef<typeof View>>(null);
   const [open, setOpen] = useState<{ x: number; y: number; w: number } | null>(null);
   const current = options.find((o) => o.value === value);
   const show = () =>
     anchor.current?.measureInWindow((x, y, w, h) => {
-      setOpen({ x, y: y + h + 4, w });
+      const menuW = Math.min(Math.max(w, 200), Math.max(180, winW - 16));
+      const clampedX = Math.max(8, Math.min(x, Math.max(8, winW - menuW - 8)));
+      const clampedY = Math.max(8, Math.min(y + h + 4, Math.max(8, winH - 160)));
+      setOpen({ x: clampedX, y: clampedY, w: menuW });
     });
   return (
     <View style={[styles.field, style]}>
@@ -270,28 +274,30 @@ export function Select<T extends string>({
       <Modal visible={!!open} transparent animationType="fade" onRequestClose={() => setOpen(null)}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(null)} accessibilityLabel="Close" />
         {open ? (
-          <View style={[styles.menu, { left: open.x, top: open.y, width: Math.max(open.w, 200) }]} accessibilityRole="menu">
-            {options.map((o) => {
-              const selected = o.value === value;
-              return (
-                <Pressable
-                  key={o.value}
-                  onPress={() => {
-                    onChange(o.value);
-                    setOpen(null);
-                  }}
-                  accessibilityRole="menuitem"
-                  accessibilityState={{ selected }}
-                  style={({ hovered }: PressState) => [styles.menuItem, hovered && { backgroundColor: t.palette.board }]}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.choiceLabel}>{o.label}</Text>
-                    {o.description ? <Text style={t.type.small}>{o.description}</Text> : null}
-                  </View>
-                  {selected ? <Icon name="check" size={16} color={t.palette.accentText} /> : null}
-                </Pressable>
-              );
-            })}
+          <View style={[styles.menu, { left: open.x, top: open.y, width: open.w, maxHeight: Math.min(360, Math.max(140, winH - open.y - 12)) }]} accessibilityRole="menu">
+            <ScrollView bounces={false}>
+              {options.map((o) => {
+                const selected = o.value === value;
+                return (
+                  <Pressable
+                    key={o.value}
+                    onPress={() => {
+                      onChange(o.value);
+                      setOpen(null);
+                    }}
+                    accessibilityRole="menuitem"
+                    accessibilityState={{ selected }}
+                    style={({ hovered }: PressState) => [styles.menuItem, hovered && { backgroundColor: t.palette.board }]}
+                  >
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={styles.choiceLabel} numberOfLines={1}>{o.label}</Text>
+                      {o.description ? <Text style={t.type.small}>{o.description}</Text> : null}
+                    </View>
+                    {selected ? <Icon name="check" size={16} color={t.palette.accentText} /> : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
           </View>
         ) : null}
       </Modal>

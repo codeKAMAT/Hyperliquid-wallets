@@ -21,6 +21,8 @@ import { Card, PageHeader, Split } from '../ds/Surface';
 import { Cell, DataTable } from '../ds/Table';
 import { Pills } from '../ds/Tabs';
 import { confirmDestructive } from '../confirm';
+import { enter } from '../motion';
+import { useBreakpoint } from '../responsive';
 import { useTheme } from '../ThemeProvider';
 import { radius } from '../theme';
 import { Page, useNav } from './Page';
@@ -32,6 +34,7 @@ type PressState = { pressed: boolean; hovered?: boolean };
 export function AlertsInbox() {
   const t = useTheme();
   const nav = useNav();
+  const { atLeast } = useBreakpoint();
   const vm = useAlertsInboxViewModel();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [who, setWho] = useState('all');
@@ -66,7 +69,7 @@ export function AlertsInbox() {
           value={filter}
           onChange={setFilter}
         />
-        <Pills size="sm" options={[{ value: 'all', label: 'Every wallet' }, ...WALLETS.map((w) => ({ value: w.address, label: w.label }))]} value={who} onChange={setWho} />
+        <Pills size="sm" scrollable options={[{ value: 'all', label: 'Every wallet' }, ...WALLETS.map((w) => ({ value: w.address, label: w.label }))]} value={who} onChange={setWho} accessibilityLabel="Wallet filter" />
       </View>
       <Card padded={false}>
         {rows.length === 0 ? (
@@ -83,7 +86,7 @@ export function AlertsInbox() {
               onPress={() => vm.open(r)}
               accessibilityRole="link"
               accessibilityLabel={r.accessibilityLabel}
-              style={({ hovered }: PressState) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 24, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: t.palette.line, backgroundColor: hovered ? t.palette.board : r.read ? 'transparent' : t.palette.accentTint })}
+              style={({ hovered }: PressState) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: atLeast('sm') ? 24 : 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: t.palette.line, backgroundColor: hovered ? t.palette.board : r.read ? 'transparent' : t.palette.accentTint })}
             >
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: r.read ? 'transparent' : t.palette.brand }} />
               <SideTag side={r.side} />
@@ -240,7 +243,7 @@ export function AlertBuilder() {
       <Stepper steps={STEPS} current={step} />
       <Split ratio={[3, 2]}>
         <Card>
-          <View style={{ gap: 16 }}>
+          <View key={step} style={[{ gap: 16 }, enter.reveal]}>
             {step === 0 ? (
               <RadioCards<'trade-size' | 'flip'>
                 accessibilityLabel="Trigger"

@@ -67,12 +67,12 @@ export default function Discover() {
           ) : undefined
         }
       />
-      <Grid cols={3} min={1}>
+      <Grid cols={3} min={1} stagger>
         {featured.map((r, i) => {
           const acct = live.data?.[r.address];
           const display = state.walletAliases[r.address] ?? leaderName(r);
           return (
-            <Card key={r.address}>
+            <Card key={r.address} lift tone={i === 0 ? 'gold' : i === 1 ? 'brand' : 'default'}>
               <Pressable onPress={() => nav.go(`/wallets/${r.address}`)} accessibilityRole="link">
                 <Spoken text={`${display}, number ${i + 1} by ${WINDOW_LABEL[window]} PnL`} style={{ gap: 14 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -100,11 +100,12 @@ export default function Discover() {
       </Grid>
 
       <Card padded={false}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', paddingHorizontal: space.xl, paddingVertical: space.lg }}>
-          <TextField size="sm" value={query} onChangeText={(v) => (setQuery(v), setLimit(PAGE))} placeholder="Search name or address" icon="search" style={{ flex: 1, minWidth: 200, maxWidth: 300 }} autoCapitalize="none" />
-          <Pills size="sm" options={LEADER_WINDOWS.map((w) => ({ value: w, label: WINDOW_LABEL[w] }))} value={window} onChange={setWindow} accessibilityLabel="Window" />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', paddingHorizontal: roomy ? space.xl : space.lg, paddingVertical: space.lg }}>
+          <TextField size="sm" value={query} onChangeText={(v) => (setQuery(v), setLimit(PAGE))} placeholder="Search name or address" icon="search" style={{ flex: 1, minWidth: 180, maxWidth: 300 }} autoCapitalize="none" />
+          <Pills size="sm" scrollable options={LEADER_WINDOWS.map((w) => ({ value: w, label: WINDOW_LABEL[w] }))} value={window} onChange={setWindow} accessibilityLabel="Window" />
           <Pills
             size="sm"
+            scrollable
             options={[
               { value: 'pnl', label: 'PnL' },
               { value: 'roi', label: 'ROI' },
@@ -117,6 +118,7 @@ export default function Discover() {
           />
           <Pills
             size="sm"
+            scrollable
             options={[
               { value: 'all', label: 'All' },
               { value: '1m', label: '$1M+' },
