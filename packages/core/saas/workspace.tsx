@@ -160,6 +160,17 @@ export function slugify(name: string): string {
   );
 }
 
+/**
+ * Canonical market id for storage: tickers upper-case ('doge' → 'DOGE'), but a builder venue
+ * prefix stays lower-case ('xyz:nvda' → 'xyz:NVDA') and the 1000× 'k' prefix survives ('kPEPE').
+ */
+export function normalizeCoin(coin: string): string {
+  const c = coin.trim();
+  const i = c.indexOf(':');
+  if (i > 0) return `${c.slice(0, i).toLowerCase()}:${c.slice(i + 1).toUpperCase()}`;
+  return /^k[A-Z0-9]{2,}$/.test(c) ? c : c.toUpperCase();
+}
+
 export class WorkspaceStore {
   readonly state: Store<WorkspaceState>;
   private writer: DebouncedWriter;
@@ -425,7 +436,7 @@ export class WorkspaceStore {
   }
 
   toggleFavoriteMarket(coin: string) {
-    const c = coin.trim().toUpperCase();
+    const c = normalizeCoin(coin);
     if (!c) return;
     const had = this.state.get().favoriteMarkets.includes(c);
     this.commit(

@@ -8,6 +8,7 @@ import { useWorkspace } from '@wallet-monitor/core/saas/workspace';
 import { useNow, useStore } from '@wallet-monitor/core/state/hooks';
 import { useSession } from '@wallet-monitor/core/state/SessionProvider';
 import { formatAgo, formatDateTime } from '@wallet-monitor/core/shared/format';
+import { usePaper } from '@wallet-monitor/core/trade/store';
 import { addressChunks } from '@wallet-monitor/core/viewmodels/presenters';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
@@ -19,14 +20,14 @@ import { AreaChart, BarChart, Donut, Heatmap } from '../ds/charts';
 import { EmptyState, Skeleton, SkeletonRows, Stat } from '../ds/Feedback';
 import { TextField } from '../ds/Field';
 import { Dialog, Menu, useToast } from '../ds/Overlay';
-import { Card, Grid } from '../ds/Surface';
+import { Card, Grid, Split } from '../ds/Surface';
 import { Cell, DataTable } from '../ds/Table';
 import { Pills, Tabs } from '../ds/Tabs';
+import { wakeTag } from '../motion';
 import { useBreakpoint } from '../responsive';
 import { seriesColors, space } from '../theme';
 import { useTheme } from '../ThemeProvider';
 import { WalletFeed } from '../WalletFeed';
-import { Split } from './Dashboard';
 import { Page, useNav } from './Page';
 import { CoinGlyph, CopyButton, Money, SideBadge, useWalletName } from './parts';
 
@@ -80,11 +81,12 @@ function Profile({ address }: { address: string }) {
   const pnl30 = pf.data?.month.pnl.at(-1)?.v;
   const pnlAll = pf.data?.allTime.pnl.at(-1)?.v;
   const rule = rules[address];
+  const copying = usePaper().state.copies.some((c) => c.status !== 'stopped' && c.leader === address);
   const hasAlias = !!state.walletAliases[address];
 
   const header = (
     <View style={{ gap: space.lg }}>
-      <View style={{ flexDirection: atLeast('md') ? 'row' : 'column', gap: space.lg, alignItems: atLeast('md') ? 'center' : 'flex-start' }}>
+      <View style={{ flexDirection: atLeast('lg') ? 'row' : 'column', gap: space.lg, alignItems: atLeast('lg') ? 'center' : 'flex-start' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1, minWidth: 0 }}>
           <AddressAvatar address={address} size={52} />
           <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
@@ -138,6 +140,11 @@ function Profile({ address }: { address: string }) {
           />
           {live ? <Button label={rule ? (rule.kind === 'flip' ? 'Alert · Flip' : `Alert ≥ $${fmtCompact(Number(rule.threshold))}`) : 'Set alert'} icon="bell" variant="secondary" href={nav.href(`/wallets/${address}/alert`)} /> : null}
           <Button label="Compare" icon="compare" variant="secondary" href={nav.href(`/compare?w=${address}`)} />
+          {copying ? (
+            <Button label="Copying" icon="check" variant="secondary" href={nav.href('/copy')} accessibilityHint="Open copy trading to manage this copy" />
+          ) : (
+            <Button label="Copy trader" icon="copyTrade" href={nav.href(`/copy?leader=${address}`)} accessibilityHint="Mirror this account's positions on your paper account" />
+          )}
         </View>
       </View>
       <Grid cols={5} min={2} gap="md">
@@ -515,8 +522,8 @@ function ActivityTab({ address }: { address: string }) {
                   ${fmtCompact(c.usd)} · {c.count} fills
                 </Text>
               </View>
-              <View style={{ height: 6, borderRadius: 3, backgroundColor: t.palette.board }}>
-                <View style={{ width: `${(c.usd / maxUsd) * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.palette.brand }} />
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: t.palette.raised, overflow: 'hidden' }}>
+                <View {...wakeTag('bar-fill')} style={{ width: `${(c.usd / maxUsd) * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.palette.brand }} />
               </View>
             </View>
           ))}

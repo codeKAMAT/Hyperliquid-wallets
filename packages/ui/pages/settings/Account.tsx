@@ -53,10 +53,10 @@ export function ProfileSettings() {
     <Page width={980}>
       <PageHeader eyebrow="Settings" title="Profile" description="How you appear to teammates in notes, the audit log and invites." />
       <Card>
-        <FormSection title="Photo" description="Initials are used until you upload one.">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <FormSection title="Photo" description="Initials are used until you upload one." first>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
             <Avatar name={name || '?'} size={64} />
-            <Button label="Upload photo" variant="secondary" icon="upload" onPress={() => toast.show({ title: 'Uploads are disabled in the demo', tone: 'idle' })} />
+            <Button label="Upload photo" variant="secondary" icon="upload" style={{ alignSelf: 'center' }} onPress={() => toast.show({ title: 'Uploads are disabled in the demo', tone: 'idle' })} />
           </View>
         </FormSection>
         <FormSection title="Personal details">
@@ -70,7 +70,7 @@ export function ProfileSettings() {
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
-            hint={email !== u.email ? 'We’ll send a link to confirm the new address.' : u.emailVerified ? 'Verified' : 'Not verified yet'}
+            hint={email !== u.email ? 'We’ll send a link to confirm the new address.' : u.emailVerified ? undefined : 'Not verified yet'}
             suffix={u.emailVerified && email === u.email ? <Badge label="Verified" tone="up" icon="check" /> : null}
           />
           <TextField label="Job title" value={title} onChangeText={setTitle} optional />
@@ -139,7 +139,7 @@ function FakeQr({ size = 148 }: { size?: number }) {
         const ly = y < 7 ? y : y - (n - 7);
         on = lx === 0 || ly === 0 || lx === 6 || ly === 6 || (lx >= 2 && lx <= 4 && ly >= 2 && ly <= 4);
       }
-      if (on) cells.push(<Rect key={`${x}-${y}`} x={x * cell} y={y * cell} width={cell} height={cell} fill="#0d1320" />);
+      if (on) cells.push(<Rect key={`${x}-${y}`} x={x * cell} y={y * cell} width={cell} height={cell} fill="#1d1916" />);
     }
   return (
     <View style={{ padding: 10, backgroundColor: '#ffffff', borderRadius: radius.md, alignSelf: 'flex-start', borderWidth: 1, borderColor: t.palette.border }} accessibilityLabel="QR code for your authenticator app">
@@ -166,7 +166,7 @@ export function SecuritySettings() {
     <Page width={980}>
       <PageHeader eyebrow="Settings" title="Security" description="Password, two-factor authentication and the devices signed in to your account." />
       <Card>
-        <FormSection title="Password" description="At least 10 characters. You’ll stay signed in on this device.">
+        <FormSection title="Password" description="At least 10 characters. You’ll stay signed in on this device." first>
           <TextField label="Current password" value={current} onChangeText={setCurrent} secure autoComplete="current-password" />
           <TextField label="New password" value={next} onChangeText={setNext} onBlur={() => setTouched(true)} secure autoComplete="new-password" error={pwErr} />
           <StrengthMeter password={next} />
@@ -200,9 +200,9 @@ export function SecuritySettings() {
           {!state.security.twoFactor ? <Callout tone="warn" title="Recommended for every account with API keys" body="Admins can require 2FA for the whole workspace on the Team page." /> : null}
         </FormSection>
         <FormSection title="Passkeys" description="Sign in with Face ID, Touch ID or a security key instead of a password.">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <Icon name="fingerprint" size={22} color={t.palette.muted} />
-            <Text style={[t.type.meta, { flex: 1 }]}>No passkeys yet.</Text>
+            <Text style={[t.type.meta, { flex: 1, minWidth: 120 }]}>No passkeys yet.</Text>
             <Button label="Add passkey" variant="secondary" onPress={() => toast.show({ title: 'Passkeys need a real backend', body: 'WebAuthn registration is disabled in this static demo.', tone: 'idle' })} />
           </View>
         </FormSection>
@@ -216,18 +216,18 @@ export function SecuritySettings() {
                 header: 'Device',
                 flex: 1.6,
                 render: (s) => (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 }}>
                     <Icon name={(/iPhone|Pixel/.test(s.device) ? 'phone' : 'desktop') as IconName} size={18} color={t.palette.muted} />
-                    <View>
+                    <View style={{ minWidth: 0, flexShrink: 1 }}>
                       <Cell strong>{s.device}</Cell>
-                      <Text style={t.type.small}>{s.client}</Text>
+                      <Text style={t.type.small} numberOfLines={1}>{s.client}</Text>
                     </View>
                   </View>
                 ),
               },
               { key: 'l', header: 'Location', hideBelow: 'md', render: (s) => <Cell muted>{`${s.location} · ${s.ip}`}</Cell> },
               { key: 'a', header: 'Active', render: (s) => (s.current ? <Badge label="This device" tone="up" dot /> : <Cell mono muted>{formatAgo(s.lastActive, now)}</Cell>) },
-              { key: 'x', header: '', width: 90, align: 'right', render: (s) => (s.current ? null : <Button label="Revoke" size="sm" variant="ghost" onPress={() => (ws.revokeSession(s.id), toast.show({ title: `Signed out ${s.device}` }))} />) },
+              { key: 'x', header: '', width: 78, align: 'right', render: (s) => (s.current ? null : <Button label="Revoke" size="sm" variant="ghost" onPress={() => (ws.revokeSession(s.id), toast.show({ title: `Signed out ${s.device}` }))} />) },
             ]}
           />
           <View style={{ alignItems: 'flex-end' }}>
@@ -300,7 +300,7 @@ export function NotificationSettings() {
                 {c.connected ? c.target : 'Connect to route alerts here.'}
               </Text>
               {c.id === 'inapp' ? null : c.connected ? (
-                <Button label="Disconnect" size="sm" variant="ghost" onPress={() => (ws.disconnectChannel(c.id), toast.show({ title: `${c.name} disconnected` }))} />
+                <Button label="Disconnect" size="sm" variant="ghost" flush="start" onPress={() => (ws.disconnectChannel(c.id), toast.show({ title: `${c.name} disconnected` }))} />
               ) : (
                 <Button label="Connect" size="sm" variant="secondary" onPress={() => (setConnecting(c.id), setTarget(''))} />
               )}
@@ -309,7 +309,7 @@ export function NotificationSettings() {
         </View>
       </Card>
       <Card title="Routing" subtitle="Tick where each kind of event should go. Security emails can’t be turned off." padded={false}>
-        <View style={{ flexDirection: 'row', paddingHorizontal: 24, paddingVertical: 10, backgroundColor: t.palette.board }}>
+        <View style={{ flexDirection: 'row', paddingHorizontal: atLeast('sm') ? 24 : 16, paddingVertical: 10, backgroundColor: t.palette.board }}>
           <Text style={[t.type.section, { flex: 2 }]}>Event</Text>
           {routable.map((c) => (
             <Text key={c.id} style={[t.type.section, { flex: 1, textAlign: 'center' }]} numberOfLines={1}>
@@ -318,8 +318,8 @@ export function NotificationSettings() {
           ))}
         </View>
         {NOTIFY_EVENTS.map((e) => (
-          <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.palette.line }}>
-            <View style={{ flex: 2, gap: 2, paddingRight: 12 }}>
+          <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: atLeast('sm') ? 24 : 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.palette.line }}>
+            <View style={{ flex: 2, minWidth: 0, gap: 2, paddingRight: 12 }}>
               <Text style={[t.type.label, { color: t.palette.fg }]}>{e.label}</Text>
               {atLeast('md') ? <Text style={t.type.small}>{e.hint}</Text> : null}
             </View>
@@ -347,7 +347,7 @@ export function NotificationSettings() {
         ))}
       </Card>
       <Card>
-        <FormSection title="Digest" description="A summary email of the biggest moves across your watchlists.">
+        <FormSection title="Digest" description="A summary email of the biggest moves across your watchlists." first>
           <RadioCards
             columns={atLeast('md') ? 3 : 1}
             value={state.prefs.digest}
@@ -390,7 +390,7 @@ export function AppearanceSettings() {
     <Page width={980}>
       <PageHeader eyebrow="Settings" title="Appearance" description="Changes apply instantly and are saved on this device." />
       <Card>
-        <FormSection title="Theme" description="System follows your OS setting and switches at sunset if it does.">
+        <FormSection title="Theme" description="System follows your OS setting and switches at sunset if it does." first>
           <RadioCards
             columns={atLeast('md') ? 3 : 1}
             value={preference}

@@ -16,6 +16,7 @@ import { Card, PageHeader } from '../ds/Surface';
 import { Cell, DataTable } from '../ds/Table';
 import { Tabs } from '../ds/Tabs';
 import { VisuallyHidden } from '../ds/VisuallyHidden';
+import { useBreakpoint } from '../responsive';
 import { useTheme } from '../ThemeProvider';
 import { Page, useNav } from './Page';
 import { downloadCsv, walletName } from './parts';
@@ -35,6 +36,8 @@ export function Notifications() {
   const t = useTheme();
   const nav = useNav();
   const now = useNow();
+  const { atLeast } = useBreakpoint();
+  const padX = atLeast('sm') ? 24 : 16;
   const { state, ws } = useWorkspace();
   const [tab, setTab] = useState<'all' | 'unread' | AppNotification['kind']>('all');
   const isRead = (n: AppNotification) => state.readNotifications.includes(n.id);
@@ -43,7 +46,7 @@ export function Notifications() {
   let last = '';
   return (
     <Page width={880}>
-      <PageHeader title="Notifications" description="Everything that happened in your workspace. Choose what reaches you, and where, in settings." actions={<><Button label="Mark all read" icon="check" variant="secondary" disabled={!unread} onPress={() => ws.markAllNotificationsRead()} /><Button label="Preferences" icon="settings" variant="ghost" href={nav.href('/settings/notifications')} /></>} />
+      <PageHeader eyebrow="Workspace" title="Notifications" description="Everything that happened in your workspace. Choose what reaches you, and where, in settings." actions={<><Button label="Mark all read" icon="check" variant="secondary" disabled={!unread} onPress={() => ws.markAllNotificationsRead()} /><Button label="Preferences" icon="settings" variant="ghost" href={nav.href('/settings/notifications')} /></>} />
       <Tabs
         value={tab}
         onChange={setTab}
@@ -67,19 +70,19 @@ export function Notifications() {
             const read = isRead(n);
             return (
               <View key={n.id}>
-                {header ? <Text style={[t.type.section, { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 6 }]}>{header}</Text> : null}
+                {header ? <Text style={[t.type.section, { paddingHorizontal: padX, paddingTop: 16, paddingBottom: 6 }]}>{header}</Text> : null}
                 <Pressable
                   onPress={() => {
                     ws.markNotificationRead(n.id);
                     if (n.href) nav.go(n.href);
                   }}
                   accessibilityRole="link"
-                  style={({ hovered }: PressState) => ({ flexDirection: 'row', gap: 14, paddingHorizontal: 24, paddingVertical: 14, backgroundColor: hovered ? t.palette.board : 'transparent' })}
+                  style={({ hovered }: PressState) => ({ flexDirection: 'row', gap: 14, paddingHorizontal: padX, paddingVertical: 14, backgroundColor: hovered ? t.palette.board : 'transparent' })}
                 >
                   <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: read ? t.palette.board : t.palette.accentTint }}>
                     <Icon name={KIND_ICON[n.kind]} size={17} color={read ? t.palette.muted : t.palette.accentText} />
                   </View>
-                  <View style={{ flex: 1, gap: 3 }}>
+                  <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                     {read ? null : <VisuallyHidden>Unread. </VisuallyHidden>}
                     <Text style={[t.type.label, { color: t.palette.fg, fontWeight: read ? '500' : '700' }]}>{n.title}</Text>
                     <Text style={t.type.meta}>{n.body}</Text>
@@ -136,6 +139,7 @@ export function Reports() {
   return (
     <Page>
       <PageHeader
+        eyebrow="Workspace"
         title="Reports & exports"
         description="Schedule PDF briefings and CSV exports for any watchlist, or export what’s loaded right now."
         actions={

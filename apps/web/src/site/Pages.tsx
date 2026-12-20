@@ -12,7 +12,7 @@ import { radius, space } from '@wallet-monitor/ui/theme';
 import { PressableLink } from '@wallet-monitor/ui/ds/PressableLink';
 import { type Href, Link, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CHANGELOG, DOCS, type Doc, FAQS, FEATURE_GROUPS, LEGAL, POSTS } from './content';
 import { Columns, Container, FeatureTile, PageHero, Prose, Section, usePageTitle } from './ui';
 
@@ -67,36 +67,38 @@ export function PricingPage() {
         <PlanGrid cycle={cycle} onChoose={(id) => router.push(id === 'enterprise' ? '/contact' : '/sign-up')} ctaFor={(id) => (id === 'enterprise' ? 'Talk to us' : id === 'free' ? 'Start free' : 'Start 14-day trial')} />
       </Container>
       <Section tinted eyebrow="Compare plans" title="Every limit, side by side">
-        <View style={{ borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: t.palette.border, overflow: 'hidden', backgroundColor: t.palette.bg }}>
-          <View style={[rowStyle(t), { backgroundColor: t.palette.board }]}>
-            <Text style={[t.type.label, { flex: 2 }]}>{atLeast('sm') ? 'Plan' : ''}</Text>
-            {PLANS.map((p) => (
-              <Text key={p.id} style={[t.type.label, { flex: 1, textAlign: 'center' }]} numberOfLines={1}>
-                {p.name}
-              </Text>
-            ))}
-          </View>
-          {LIMIT_ROWS.map((r) => (
-            <View key={r.label} style={rowStyle(t)}>
-              <Text style={[t.type.body, { flex: 2, color: t.palette.fg2 }]}>{r.label}</Text>
+        <ScrollView horizontal={!atLeast('sm')} showsHorizontalScrollIndicator={false} focusable={!atLeast('sm')} role={!atLeast('sm') ? 'region' : undefined} aria-label={!atLeast('sm') ? 'Plan comparison table' : undefined}>
+          <View style={{ minWidth: atLeast('sm') ? '100%' : 560, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: t.palette.border, overflow: 'hidden', backgroundColor: t.palette.bg }}>
+            <View style={[rowStyle(t), { backgroundColor: t.palette.board }]}>
+              <Text style={[t.type.label, { flex: 2 }]}>{atLeast('sm') ? 'Plan' : ''}</Text>
               {PLANS.map((p) => (
-                <Text key={p.id} style={[t.type.figure, { flex: 1, textAlign: 'center' }]}>
-                  {r.get(p)}
+                <Text key={p.id} style={[t.type.label, { flex: 1, textAlign: 'center' }]} numberOfLines={1}>
+                  {p.name}
                 </Text>
               ))}
             </View>
-          ))}
-          {FEATURE_ROWS.map((r) => (
-            <View key={r.label} style={rowStyle(t)}>
-              <Text style={[t.type.body, { flex: 2, color: t.palette.fg2 }]}>{r.label}</Text>
-              {PLANS.map((p, i) => (
-                <View key={p.id} style={{ flex: 1, alignItems: 'center' }} accessible accessibilityRole="image" accessibilityLabel={i >= r.from ? `${p.name}: included` : `${p.name}: not included`}>
-                  {i >= r.from ? <Icon name="check" size={17} color={t.palette.upText} /> : <Text style={t.type.meta}>—</Text>}
-                </View>
-              ))}
-            </View>
-          ))}
-        </View>
+            {LIMIT_ROWS.map((r) => (
+              <View key={r.label} style={rowStyle(t)}>
+                <Text style={[t.type.body, { flex: 2, color: t.palette.fg2 }]}>{r.label}</Text>
+                {PLANS.map((p) => (
+                  <Text key={p.id} style={[t.type.figure, { flex: 1, textAlign: 'center' }]}>
+                    {r.get(p)}
+                  </Text>
+                ))}
+              </View>
+            ))}
+            {FEATURE_ROWS.map((r) => (
+              <View key={r.label} style={rowStyle(t)}>
+                <Text style={[t.type.body, { flex: 2, color: t.palette.fg2 }]}>{r.label}</Text>
+                {PLANS.map((p, i) => (
+                  <View key={p.id} style={{ flex: 1, alignItems: 'center' }} accessible accessibilityRole="image" accessibilityLabel={i >= r.from ? `${p.name}: included` : `${p.name}: not included`}>
+                    {i >= r.from ? <Icon name="check" size={17} color={t.palette.upText} /> : <Text style={t.type.meta}>—</Text>}
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
+        </ScrollView>
       </Section>
       <Section eyebrow="FAQ" title="Billing questions">
         <Columns cols={2}>

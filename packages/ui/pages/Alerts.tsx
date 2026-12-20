@@ -17,13 +17,14 @@ import { Button } from '../ds/Button';
 import { Callout, EmptyState, Stepper } from '../ds/Feedback';
 import { Checkbox, RadioCards, Switch, TextField } from '../ds/Field';
 import { useToast } from '../ds/Overlay';
-import { Card, PageHeader } from '../ds/Surface';
+import { Card, PageHeader, Split } from '../ds/Surface';
 import { Cell, DataTable } from '../ds/Table';
 import { Pills } from '../ds/Tabs';
 import { confirmDestructive } from '../confirm';
+import { enter } from '../motion';
+import { useBreakpoint } from '../responsive';
 import { useTheme } from '../ThemeProvider';
 import { radius } from '../theme';
-import { Split } from './Dashboard';
 import { Page, useNav } from './Page';
 import { WalletIdentity, walletName } from './parts';
 
@@ -33,6 +34,7 @@ type PressState = { pressed: boolean; hovered?: boolean };
 export function AlertsInbox() {
   const t = useTheme();
   const nav = useNav();
+  const { atLeast } = useBreakpoint();
   const vm = useAlertsInboxViewModel();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [who, setWho] = useState('all');
@@ -40,7 +42,8 @@ export function AlertsInbox() {
   return (
     <Page>
       <PageHeader
-        title="Alerts"
+        eyebrow="Alerts"
+        title="Inbox"
         description="Large trades that matched your rules while the app was open. Each alert links to the wallet’s live tape."
         actions={
           <>
@@ -66,7 +69,7 @@ export function AlertsInbox() {
           value={filter}
           onChange={setFilter}
         />
-        <Pills size="sm" options={[{ value: 'all', label: 'Every wallet' }, ...WALLETS.map((w) => ({ value: w.address, label: w.label }))]} value={who} onChange={setWho} />
+        <Pills size="sm" scrollable options={[{ value: 'all', label: 'Every wallet' }, ...WALLETS.map((w) => ({ value: w.address, label: w.label }))]} value={who} onChange={setWho} accessibilityLabel="Wallet filter" />
       </View>
       <Card padded={false}>
         {rows.length === 0 ? (
@@ -83,7 +86,7 @@ export function AlertsInbox() {
               onPress={() => vm.open(r)}
               accessibilityRole="link"
               accessibilityLabel={r.accessibilityLabel}
-              style={({ hovered }: PressState) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 24, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: t.palette.line, backgroundColor: hovered ? t.palette.board : r.read ? 'transparent' : t.palette.accentTint })}
+              style={({ hovered }: PressState) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: atLeast('sm') ? 24 : 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: t.palette.line, backgroundColor: hovered ? t.palette.board : r.read ? 'transparent' : t.palette.accentTint })}
             >
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: r.read ? 'transparent' : t.palette.brand }} />
               <SideTag side={r.side} />
@@ -118,7 +121,7 @@ export function AlertRules() {
   const active = WALLETS.filter((w) => alerts.rules[w.address]?.enabled).length;
   return (
     <Page>
-      <PageHeader title="Alert rules" description="Rules run on the live stream: any matching fill raises an alert. Changes apply immediately." actions={<Button label="New rule" icon="add" href={nav.href('/alerts/new')} />} />
+      <PageHeader eyebrow="Alerts" title="Alert rules" description="Rules run on the live stream: any matching fill raises an alert. Changes apply immediately." actions={<Button label="New rule" icon="add" href={nav.href('/alerts/new')} />} />
       <Card title={`Live-desk rules · ${active} of ${WALLETS.length} active`} padded={false}>
         <DataTable
           rows={WALLETS.map((w) => ({ w, r: alerts.rules[w.address] }))}
@@ -240,7 +243,7 @@ export function AlertBuilder() {
       <Stepper steps={STEPS} current={step} />
       <Split ratio={[3, 2]}>
         <Card>
-          <View style={{ gap: 16 }}>
+          <View key={step} style={[{ gap: 16 }, enter.reveal]}>
             {step === 0 ? (
               <RadioCards<'trade-size' | 'flip'>
                 accessibilityLabel="Trigger"
@@ -326,7 +329,7 @@ export function AlertBuilder() {
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
-              <Button label={step === 0 ? 'Cancel' : 'Back'} variant="ghost" onPress={() => (step === 0 ? nav.back('/alerts/rules') : setStep(step - 1))} />
+              <Button label={step === 0 ? 'Cancel' : 'Back'} variant="ghost" flush="start" onPress={() => (step === 0 ? nav.back('/alerts/rules') : setStep(step - 1))} />
               {step < STEPS.length - 1 ? <Button label="Continue" iconRight="arrowRight" disabled={!canNext} onPress={() => (setTouched(true), canNext && setStep(step + 1))} /> : <Button label="Create rule" icon="check" disabled={!canNext} onPress={save} />}
             </View>
           </View>

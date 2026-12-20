@@ -7,7 +7,7 @@ import type { Fill, Side, SideFilter } from '@wallet-monitor/core/domain/fills';
 import { formatDateTime, sideLabel } from '@wallet-monitor/core/shared/format';
 import type { BannerView, Tone } from '@wallet-monitor/core/viewmodels/connectionStatus';
 import { FlowView, monogram, sizeAtPrice } from '@wallet-monitor/core/viewmodels/presenters';
-import { EntranceFlash } from './motion';
+import { EntranceFlash, LiveBeacon } from './motion';
 import { makeStyles, useTheme } from './ThemeProvider';
 import { font, radius, sideTint, space } from './theme';
 
@@ -100,6 +100,17 @@ const ICONS = {
   server: { ios: 'server.rack', android: 'dns', web: 'dns' },
   fingerprint: { ios: 'touchid', android: 'fingerprint', web: 'fingerprint' },
   sliders: { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' },
+  trade: { ios: 'arrow.left.arrow.right.circle', android: 'swap_horiz', web: 'swap_horiz' },
+  portfolio: { ios: 'chart.pie', android: 'pie_chart', web: 'pie_chart' },
+  copyTrade: { ios: 'person.2.badge.gearshape', android: 'group_add', web: 'group_add' },
+  school: { ios: 'graduationcap', android: 'school', web: 'school' },
+  trophy: { ios: 'trophy', android: 'emoji_events', web: 'emoji_events' },
+  bank: { ios: 'building.columns', android: 'account_balance', web: 'account_balance' },
+  receipt: { ios: 'doc.plaintext', android: 'receipt_long', web: 'receipt_long' },
+  percent: { ios: 'percent', android: 'percent', web: 'percent' },
+  lightbulb: { ios: 'lightbulb', android: 'lightbulb', web: 'lightbulb' },
+  coins: { ios: 'dollarsign.circle', android: 'paid', web: 'paid' },
+  share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -139,19 +150,25 @@ export function IconButton({ icon, label, onPress, count }: { icon: IconName; la
 // ------------------------------------------------------------------ status
 
 /** Small coloured dot; the label is announced ("Status: Live"), so colour is never the only cue. */
-export function StatusDot({ tone, label, size = 8, ring }: { tone: Tone; label: string; size?: number; ring?: boolean }) {
+export function StatusDot({ tone, label, size = 8, ring, pulse }: { tone: Tone; label: string; size?: number; ring?: boolean; pulse?: boolean }) {
   const t = useTheme();
   const outer = ring ? size + 4 : size;
+  const active = pulse ?? tone === 'ok';
   return (
     <View
       accessible
       accessibilityRole="image"
       accessibilityLabel={`Status: ${label}`}
-      style={[
-        { width: outer, height: outer, borderRadius: outer / 2, backgroundColor: t.tone[tone].dot },
-        ring && { borderWidth: 2, borderColor: t.palette.bg },
-      ]}
-    />
+      style={{ width: outer, height: outer, alignItems: 'center', justifyContent: 'center' }}
+    >
+      {active ? <LiveBeacon color={t.tone[tone].dot} size={outer} /> : null}
+      <View
+        style={[
+          { width: outer, height: outer, borderRadius: outer / 2, backgroundColor: t.tone[tone].dot },
+          ring && { borderWidth: 2, borderColor: t.palette.bg },
+        ]}
+      />
+    </View>
   );
 }
 

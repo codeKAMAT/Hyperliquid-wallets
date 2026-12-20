@@ -56,6 +56,200 @@
         scrollbar-width: thin;
         scrollbar-color: rgba(139, 138, 135, 0.28) transparent;
       }
+      /*
+       * Interactive surfaces ease between rest, hover and pressed instead of snapping. Colour,
+       * opacity, shadow and transform only (never layout), at 150ms: the feedback band.
+       */
+      a,
+      [role='button'],
+      [role='link'],
+      [role='tab'],
+      [role='menuitem'],
+      [role='checkbox'],
+      [role='switch'],
+      [role='radio'] {
+        transition-property: background-color, border-color, color, opacity, box-shadow, transform;
+        transition-duration: 150ms;
+        transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+      }
+      /* Wake theme-aware craft variables (mirrors packages/ui/theme.ts) */
+      :root,
+      [data-wake-scheme='light'] {
+        --wake-spot: rgba(196, 85, 45, 0.08);
+        --wake-rim: rgba(196, 85, 45, 0.42);
+        --wake-bevel: rgba(255, 255, 255, 0.85);
+        --wake-shimmer: rgba(255, 255, 255, 0.55);
+        --wake-grid-dot: rgba(42, 29, 23, 0.11);
+        --wake-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 2px rgba(42, 29, 23, 0.04), 0 10px 26px -14px rgba(42, 29, 23, 0.08);
+        --wake-card-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(42, 29, 23, 0.06), 0 16px 34px -14px rgba(42, 29, 23, 0.13);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-wake-scheme='light']) {
+          --wake-spot: rgba(242, 162, 131, 0.09);
+          --wake-rim: rgba(212, 104, 63, 0.5);
+          --wake-bevel: rgba(241, 240, 239, 0.06);
+          --wake-shimmer: rgba(241, 240, 239, 0.07);
+          --wake-grid-dot: rgba(241, 240, 239, 0.09);
+          --wake-card-shadow: inset 0 1px 0 rgba(241, 240, 239, 0.05), 0 12px 30px -18px rgba(0, 0, 0, 0.72);
+          --wake-card-hover-shadow: inset 0 1px 0 rgba(241, 240, 239, 0.09), 0 18px 40px -16px rgba(0, 0, 0, 0.88);
+        }
+      }
+      [data-wake-scheme='dark'] {
+        --wake-spot: rgba(242, 162, 131, 0.09);
+        --wake-rim: rgba(212, 104, 63, 0.5);
+        --wake-bevel: rgba(241, 240, 239, 0.06);
+        --wake-shimmer: rgba(241, 240, 239, 0.07);
+        --wake-grid-dot: rgba(241, 240, 239, 0.09);
+        --wake-card-shadow: inset 0 1px 0 rgba(241, 240, 239, 0.05), 0 12px 30px -18px rgba(0, 0, 0, 0.72);
+        --wake-card-hover-shadow: inset 0 1px 0 rgba(241, 240, 239, 0.09), 0 18px 40px -16px rgba(0, 0, 0, 0.88);
+      }
+      @keyframes wakeShimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+      }
+      @keyframes wakeBeacon {
+        0% { transform: scale(1); opacity: 0.65; }
+        75% { transform: scale(2.4); opacity: 0; }
+        100% { transform: scale(2.4); opacity: 0; }
+      }
+      @keyframes wakeEqualizer {
+        0%, 100% { transform: scaleY(0.36); }
+        50% { transform: scaleY(1); }
+      }
+      @keyframes wakeDash {
+        to { stroke-dashoffset: -48; }
+      }
+      @keyframes wakeDashSlow {
+        to { stroke-dashoffset: -80; }
+      }
+      @keyframes wakeOrbit {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      @keyframes wakeFloat {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-3px); }
+      }
+      [data-wake='card'] {
+        box-shadow: var(--wake-card-shadow);
+        transition: border-color 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      [data-wake='spotlight'] {
+        position: relative;
+      }
+      [data-wake='spotlight-glow'],
+      [data-wake='spotlight-rim'] {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      [data-wake='spotlight-glow'] {
+        background: radial-gradient(300px circle at var(--wake-mx, -999px) var(--wake-my, -999px), var(--wake-spot), transparent 72%);
+      }
+      [data-wake='spotlight-rim'] {
+        inset: -1px;
+        padding: 1px;
+        background: radial-gradient(240px circle at var(--wake-mx, -999px) var(--wake-my, -999px), var(--wake-rim), transparent 72%);
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+      }
+      @media (hover: hover) {
+        [data-wake='card']:hover {
+          box-shadow: var(--wake-card-hover-shadow);
+        }
+        [data-wake='card-lift']:hover {
+          box-shadow: var(--wake-card-hover-shadow);
+          transform: translateY(-2px);
+        }
+        [data-wake='spotlight']:hover > [data-wake='spotlight-glow'],
+        [data-wake='spotlight']:hover > [data-wake='spotlight-rim'] {
+          opacity: 1;
+        }
+      }
+      [data-wake='shimmer'] {
+        position: relative;
+        overflow: hidden;
+      }
+      [data-wake='shimmer']::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(100deg, transparent 20%, var(--wake-shimmer) 50%, transparent 80%);
+        animation: wakeShimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+      [data-wake='dot-grid'] {
+        background-image: radial-gradient(var(--wake-grid-dot) 1px, transparent 1px);
+        background-size: 22px 22px;
+      }
+      [data-wake='svg-flow'] [id*='-flow'] {
+        animation: wakeDash 2.2s linear infinite;
+      }
+      [data-wake='svg-flow'] [id*='-slow'] {
+        animation: wakeDashSlow 4.2s linear infinite;
+      }
+      [data-wake='svg-flow'] [id*='-pulse'] {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: wakeBeacon 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+      }
+      [data-wake='svg-flow'] [id*='-orbit'] {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: wakeOrbit 18s linear infinite;
+      }
+      [data-wake='svg-flow'] [id*='-float'] {
+        animation: wakeFloat 4s ease-in-out infinite;
+      }
+      @keyframes wakeSweepClip {
+        from { clip-path: inset(0 100% 0 0); }
+        to { clip-path: inset(0 0 0 0); }
+      }
+      @keyframes wakeBarRise {
+        from { transform: scaleY(0.12); opacity: 0.2; }
+        to { transform: scaleY(1); opacity: 1; }
+      }
+      [data-wake='chart-sweep'] {
+        animation: wakeSweepClip 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+      }
+      [data-wake='bar-rise'] {
+        transform-box: fill-box;
+        transform-origin: center bottom;
+        animation: wakeBarRise 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+      }
+      [data-wake='bar-fill'] {
+        transition: width 420ms cubic-bezier(0.16, 1, 0.3, 1), transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      [data-wake='pill-indicator'] {
+        transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      /*
+       * Focus rings for keyboard users only (:focus-visible). Components draw the ring while
+       * focused; a ring after every mouse click reads as a glitch, so it is removed for pointer
+       * focus. Text fields always match :focus-visible, so their ring stays.
+       */
+      :focus:not(:focus-visible) {
+        outline: none !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 1ms !important;
+          animation-delay: 0ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 1ms !important;
+        }
+        [data-wake='spotlight-glow'],
+        [data-wake='spotlight-rim'],
+        [data-wake='shimmer']::after {
+          display: none !important;
+        }
+      }
       #root {
         display: flex;
         height: 100%;

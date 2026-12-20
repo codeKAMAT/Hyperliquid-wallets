@@ -14,5 +14,7 @@ Short records of decisions that shape this codebase: the context at the time, wh
 | [0008](0008-pressable-link.md) | `PressableLink` instead of `Link asChild` around pressables | Accepted |
 | [0009](0009-route-level-code-splitting.md) | Split the web bundle per route | Accepted |
 | [0010](0010-accessibility-in-the-design-system.md) | Accessibility lives in design-system primitives and is audited in CI | Accepted |
+| [0011](0011-paper-trading-as-a-pure-engine.md) | Paper and copy trading as a pure engine over live data | Accepted |
+| [0012](0012-motion-and-loading-states.md) | Motion and loading states as design-system primitives (and the link reload fix) | Accepted |
 
 New records copy the shape of the existing ones: **Context**, **Decision**, **Consequences**. Keep them under a page; link code rather than paste it.

@@ -8,13 +8,14 @@ import { radius, space } from '@wallet-monitor/ui/theme';
 import { PressableLink } from '@wallet-monitor/ui/ds/PressableLink';
 import { type Href, Link, usePathname } from 'expo-router';
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Container } from './ui';
 
 type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
 
 const LINKS = [
   { label: 'Product', href: '/features' },
+  { label: 'Trade', href: '/trade' },
   { label: 'Pricing', href: '/pricing' },
   { label: 'Docs', href: '/docs' },
   { label: 'Changelog', href: '/changelog' },
@@ -22,7 +23,7 @@ const LINKS = [
 ] as const;
 
 const FOOTER = [
-  { title: 'Product', links: [['Features', '/features'], ['Pricing', '/pricing'], ['Changelog', '/changelog'], ['Status', '/status'], ['Security', '/security']] },
+  { title: 'Product', links: [['Features', '/features'], ['Trade and copy', '/trade'], ['Pricing', '/pricing'], ['Changelog', '/changelog'], ['Status', '/status'], ['Security', '/security']] },
   { title: 'Resources', links: [['Docs', '/docs'], ['API', '/docs/api'], ['Blog', '/blog'], ['Design system', '/design-system'], ['Case study', '/case-study']] },
   { title: 'Company', links: [['About', '/about'], ['Careers', '/careers'], ['Contact', '/contact']] },
   { title: 'Legal', links: [['Terms', '/legal/terms'], ['Privacy', '/legal/privacy'], ['Cookies', '/legal/cookies'], ['Acceptable use', '/legal/acceptable-use']] },
@@ -56,8 +57,8 @@ function Header() {
 
   return (
     <View style={styles.header}>
-      <Container style={styles.headerRow}>
-        <PressableLink href="/" accessibilityLabel="Wake home" style={() => null}>
+      <Container style={[styles.headerRow, !atLeast('lg') && { gap: space.md }]}>
+        <PressableLink href="/" accessibilityLabel="Wake home" style={() => ({ flexShrink: 0 })}>
           <Logo size={26} />
         </PressableLink>
         {atLeast('md') ? (
@@ -65,8 +66,8 @@ function Header() {
             {LINKS.map((l) => {
               const active = pathname === l.href || pathname.startsWith(`${l.href}/`);
               return (
-                <PressableLink key={l.href} href={l.href} accessibilityRole="link" style={({ hovered }: PressState) => [styles.link, (hovered || active) && { backgroundColor: t.palette.board }]}>
-                    <Text style={[styles.linkText, active && { color: t.palette.fg }]}>{l.label}</Text>
+                <PressableLink key={l.href} href={l.href} accessibilityRole="link" style={({ hovered }: PressState) => [styles.link, !atLeast('lg') && { paddingHorizontal: 8 }, (hovered || active) && { backgroundColor: t.palette.board }]}>
+                    <Text style={[styles.linkText, active && { color: t.palette.fg }]} numberOfLines={1}>{l.label}</Text>
                   </PressableLink>
               );
             })}
@@ -155,12 +156,20 @@ const useStyles = makeStyles((t) => {
   const p = t.palette;
   return {
     page: { flex: 1, backgroundColor: p.bg },
-    header: { height: 64, justifyContent: 'center', backgroundColor: p.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.border, zIndex: 10 },
+    header: {
+      height: 64,
+      justifyContent: 'center',
+      backgroundColor: `${p.bg}eb`,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: p.border,
+      zIndex: 10,
+      ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(12px)' } as unknown as ViewStyle) : null),
+    },
     headerRow: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
-    links: { flexDirection: 'row', gap: 2, flex: 1 },
+    links: { flexDirection: 'row', gap: 2, flex: 1, minWidth: 0 },
     link: { height: 34, paddingHorizontal: 12, borderRadius: radius.md, justifyContent: 'center' },
     linkText: { ...t.type.body, fontWeight: '500', color: p.muted },
-    actions: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginLeft: 'auto' },
+    actions: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginLeft: 'auto', flexShrink: 0 },
     sheetBackdrop: { flex: 1, backgroundColor: '#05070bb3', justifyContent: 'flex-start' },
     sheet: { marginTop: 64, marginHorizontal: space.md, padding: space.lg, borderRadius: radius.xl, backgroundColor: p.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: p.border },
     sheetLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 52, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.border },

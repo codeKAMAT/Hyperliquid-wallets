@@ -95,6 +95,7 @@ export default function LiveTape() {
   return (
     <FixedPage>
       <PageHeader
+        eyebrow="Monitor"
         title="Live tape"
         description="Fills from the live desk as Hyperliquid reports them. Filter by wallet, market, side or size; click any row to inspect."
         actions={
@@ -105,7 +106,7 @@ export default function LiveTape() {
         }
       />
       <View style={styles.filters}>
-        <TextField value={coin} onChangeText={setCoin} placeholder="Filter coin (e.g. BTC)" icon="search" autoCapitalize="characters" style={{ width: atLeast('sm') ? 190 : '100%' }} />
+        <TextField size="sm" value={coin} onChangeText={setCoin} placeholder="Filter coin (e.g. BTC)" icon="search" autoCapitalize="characters" style={{ width: atLeast('sm') ? 200 : '100%' }} />
         <Pills size="sm" scrollable options={[{ value: 'all', label: 'All wallets' }, ...wallets.map((w) => ({ value: w.address, label: walletName(w.address, state.walletAliases) }))]} value={who} onChange={setWho} accessibilityLabel="Wallet" />
         <Pills
           size="sm"
@@ -295,7 +296,7 @@ const TapeRow = memo(function TapeRow({ f, displayName, now, wide, compact, onPr
 });
 
 const useStyles = makeStyles((t) => ({
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginBottom: space.md },
   summary: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.md, flexWrap: 'wrap' },
   table: { flex: 1, overflow: 'hidden', borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderRadius: radius.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingHorizontal: space.xl, height: 36, backgroundColor: t.palette.board, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.palette.border },

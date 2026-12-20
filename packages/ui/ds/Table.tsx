@@ -4,6 +4,7 @@ import { Icon } from '../components';
 import { makeStyles, useTheme } from '../ThemeProvider';
 import { type Breakpoint, useBreakpoint } from '../responsive';
 import { font, space } from '../theme';
+import { Skeleton } from './Feedback';
 import { VisuallyHidden } from './VisuallyHidden';
 
 type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
@@ -49,6 +50,7 @@ export function DataTable<T>({
   empty,
   dense,
   maxRows,
+  loading,
 }: {
   columns: readonly Column<T>[];
   rows: readonly T[];
@@ -60,10 +62,18 @@ export function DataTable<T>({
   empty?: React.ReactNode;
   dense?: boolean;
   maxRows?: number;
+  /**
+   * First load: placeholder rows in the table's own columns (header kept), so the layout is the
+   * one the data will fill. A number sets how many. Ignored once rows exist, so a refetch keeps
+   * showing the previous data rather than blinking back to placeholders.
+   */
+  loading?: boolean | number;
 }) {
   const t = useTheme();
   const styles = useStyles();
-  const { bp } = useBreakpoint();
+  const { bp, atLeast } = useBreakpoint();
+  const padX = atLeast('sm') ? space.xl : space.lg;
+  const colGap = atLeast('sm') ? space.lg : space.md;
   const visible = columns.filter((c) => !c.hideBelow || ORDER.indexOf(bp) >= ORDER.indexOf(c.hideBelow));
   const cell = (c: Column<T>): ViewStyle => ({
     width: c.width,
@@ -76,7 +86,7 @@ export function DataTable<T>({
   const actionCols = visible.filter((c) => c.interactive);
   return (
     <View>
-      <View style={styles.head}>
+      <View style={[styles.head, { paddingHorizontal: padX, gap: colGap }]}>
         {visible.map((c) => {
           const active = sort?.key === c.key;
           const content = (
@@ -98,8 +108,21 @@ export function DataTable<T>({
           );
         })}
       </View>
-      {shown.length === 0 ? (
-        <View style={{ padding: space.xl }}>{empty}</View>
+      {shown.length === 0 && loading ? (
+        <View accessibilityRole="progressbar" accessibilityLabel="Loading">
+          {Array.from({ length: typeof loading === 'number' ? loading : 6 }, (_, i) => (
+            <View key={i} style={[styles.row, { paddingHorizontal: padX, gap: colGap }, dense && styles.rowDense]}>
+              {visible.map((c, ci) => (
+                <View key={c.key} style={cell(c)}>
+                  {/* Widths vary by row and column, so the placeholder reads as text rather than as a grid of bars. */}
+                  <Skeleton w={`${45 + ((i * 7 + ci * 13) % 40)}%`} h={12} r={4} />
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
+      ) : shown.length === 0 ? (
+        <View style={{ padding: padX }}>{empty}</View>
       ) : (
         <View role="list">
           {shown.map((row, i) => {
@@ -111,7 +134,7 @@ export function DataTable<T>({
                   {c.render(row, i)}
                 </View>
               ));
-            const rowStyle = [styles.row, dense && styles.rowDense, i === shown.length - 1 && { borderBottomWidth: 0 }];
+            const rowStyle = [styles.row, { paddingHorizontal: padX, gap: colGap }, dense && styles.rowDense, i === shown.length - 1 && { borderBottomWidth: 0 }];
             let body: React.ReactNode;
             if (!onRowPress) {
               body = <View style={rowStyle}>{cellsOf(visible, false)}</View>;
@@ -121,7 +144,11 @@ export function DataTable<T>({
                 <Pressable
                   onPress={() => onRowPress(row)}
                   accessibilityRole="button"
-                  style={({ hovered, focused }: PressState) => [split ? [styles.rowTarget, dense && styles.rowDense] : rowStyle, hovered && { backgroundColor: t.palette.board }, focused && styles.focus]}
+                  style={({ hovered, focused }: PressState) => [
+                    split ? [styles.rowTarget, { paddingLeft: padX, gap: colGap }, dense && styles.rowDense] : rowStyle,
+                    hovered && { backgroundColor: t.palette.board },
+                    focused && styles.focus,
+                  ]}
                 >
                   {spoken ? <VisuallyHidden>{rowLabel(row)}</VisuallyHidden> : null}
                   {cellsOf(split ? dataCols : visible, spoken)}
@@ -130,7 +157,7 @@ export function DataTable<T>({
               body = split ? (
                 <View style={[rowStyle, styles.rowSplit]}>
                   {target}
-                  <View style={styles.rowActions}>{cellsOf(actionCols, false)}</View>
+                  <View style={[styles.rowActions, { paddingRight: padX, gap: colGap }]}>{cellsOf(actionCols, false)}</View>
                 </View>
               ) : (
                 target
@@ -161,6 +188,8 @@ export function Cell({ children, mono, strong, muted, align, color }: { children
         color: color ?? (muted ? t.palette.muted : strong ? t.palette.fg : t.palette.fg2),
         fontWeight: strong ? '600' : '400',
         textAlign: align,
+        flexShrink: 1,
+        maxWidth: '100%',
         fontVariant: mono ? ['tabular-nums'] : undefined,
       }}
     >

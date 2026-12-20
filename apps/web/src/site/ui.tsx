@@ -8,6 +8,7 @@ import React, { useEffect } from 'react';
 import { Platform, ScrollView, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { BRAND_NAME } from '@wallet-monitor/ui/ds/Logo';
 import { PressableLink } from '@wallet-monitor/ui/ds/PressableLink';
+import { SpotlightSurface, staggerStyle, wakeTag } from '@wallet-monitor/ui/motion';
 
 /** Sets the browser tab title for a marketing page. */
 export function usePageTitle(title: string) {
@@ -120,24 +121,40 @@ export function Columns({ children, cols = 3, gap = 20 }: { children: React.Reac
   );
 }
 
-/** Icon + title + body tile. */
-export function FeatureTile({ icon, title, body, href, tag }: { icon: IconName; title: string; body: string; href?: string; tag?: string }) {
+/** Icon + title + body tile with pointer-tracked spotlight and top bevel. */
+export function FeatureTile({ icon, title, body, href, tag, index = 0 }: { icon: IconName; title: string; body: string; href?: string; tag?: string; index?: number }) {
   const t = useTheme();
   const inner = (
-    <View style={{ flexGrow: 1, padding: space.xl, gap: space.md, borderRadius: radius.lg, backgroundColor: t.palette.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: t.palette.border }}>
+    <SpotlightSurface
+      lift={!!href}
+      style={[
+        {
+          flexGrow: 1,
+          padding: space.xl,
+          gap: space.md,
+          borderRadius: radius.lg,
+          backgroundColor: t.palette.surface,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: t.palette.border,
+          overflow: 'hidden',
+        },
+        staggerStyle(index),
+      ]}
+    >
+      <View {...wakeTag(href ? 'card-lift' : 'card')} style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: t.palette.accentTint }}>
+        <View style={{ width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: t.palette.accentTint, borderWidth: StyleSheet.hairlineWidth, borderColor: t.palette.line }}>
           <Icon name={icon} size={20} color={t.palette.accentText} />
         </View>
         {tag ? <Text style={[t.type.section, { fontSize: 10 }]}>{tag}</Text> : null}
       </View>
       <Text style={t.type.h3}>{title}</Text>
       <Text style={[t.type.body, { color: t.palette.muted }]}>{body}</Text>
-    </View>
+    </SpotlightSurface>
   );
   if (!href) return inner;
   return (
-    <PressableLink href={href as Href} style={({ hovered }) => ({ flexGrow: 1, opacity: hovered ? 0.92 : 1 })}>
+    <PressableLink href={href as Href} style={() => ({ flexGrow: 1 })}>
       {inner}
     </PressableLink>
   );

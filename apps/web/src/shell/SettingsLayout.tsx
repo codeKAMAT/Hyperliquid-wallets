@@ -1,7 +1,7 @@
 import { usePaths } from '@wallet-monitor/core/navigation/paths';
 import { Icon } from '@wallet-monitor/ui/components';
 import { Select } from '@wallet-monitor/ui/ds/Field';
-import { useBreakpoint } from '@wallet-monitor/ui/responsive';
+import { ContentWidthSubtract, useBreakpoint } from '@wallet-monitor/ui/responsive';
 import { makeStyles, useTheme } from '@wallet-monitor/ui/ThemeProvider';
 import { radius, space } from '@wallet-monitor/ui/theme';
 import { PressableLink } from '@wallet-monitor/ui/ds/PressableLink';
@@ -24,11 +24,13 @@ export function SettingsLayout({ children }: { children: React.ReactNode }) {
   const appPath = paths.strip(usePathname());
   const { atLeast } = useBreakpoint();
   const items = SETTINGS_NAV.flatMap((s) => s.items);
-  const current = items.find((i) => isActive(i, appPath)) ?? items[0];
+  const effectivePath =
+    appPath === '/settings/plans' || appPath?.startsWith('/settings/invoices') ? '/settings/billing' : appPath;
+  const current = items.find((i) => isActive(i, effectivePath)) ?? items[0];
 
   if (!atLeast('md')) {
     return (
-      <View style={{ flex: 1 }}>
+      <View style={[{ flex: 1 }, t.common.screen]}>
         <View style={styles.jump}>
           <Select
             label="Settings section"
@@ -37,7 +39,7 @@ export function SettingsLayout({ children }: { children: React.ReactNode }) {
             options={items.map((i) => ({ value: i.path, label: i.label }))}
           />
         </View>
-        <View style={{ flex: 1 }}>{children}</View>
+        <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
       </View>
     );
   }
@@ -53,7 +55,7 @@ export function SettingsLayout({ children }: { children: React.ReactNode }) {
             {section.title ? <Text style={styles.sectionTitle}>{section.title.toUpperCase()}</Text> : <View style={styles.rule} />}
             <View role="list" style={{ gap: 2 }}>
               {section.items.map((item) => {
-                const active = isActive(item, appPath);
+                const active = isActive(item, effectivePath);
                 return (
                   <View key={item.path} role="listitem">
                     <PressableLink
@@ -72,7 +74,9 @@ export function SettingsLayout({ children }: { children: React.ReactNode }) {
           </View>
         ))}
       </ScrollView>
-      <View style={{ flex: 1 }}>{children}</View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <ContentWidthSubtract subtract={232}>{children}</ContentWidthSubtract>
+      </View>
     </View>
   );
 }
@@ -80,7 +84,8 @@ export function SettingsLayout({ children }: { children: React.ReactNode }) {
 const useStyles = makeStyles((t) => {
   const p = t.palette;
   return {
-    frame: { flex: 1, flexDirection: 'row' },
+    // Opaque, so the shell's route placeholder never shows through the settings frame.
+    frame: { flex: 1, flexDirection: 'row', backgroundColor: p.bg },
     nav: { flexGrow: 0, width: 232, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: p.border },
     navContent: { paddingVertical: space.xl, paddingHorizontal: space.md, gap: space.lg },
     sectionTitle: { ...t.type.section, paddingHorizontal: space.md, marginBottom: 4 },

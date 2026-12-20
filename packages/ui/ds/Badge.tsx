@@ -1,8 +1,9 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { fmtPct, fmtUsd } from '@wallet-monitor/core/saas/format';
 import { Icon, type IconName } from '../components';
+import { LiveBeacon } from '../motion';
 import { makeStyles, useTheme } from '../ThemeProvider';
 import { font, inkFor, radius } from '../theme';
 
@@ -25,9 +26,15 @@ function useTone(tone: BadgeTone) {
 export function Badge({ label, tone = 'neutral', dot, icon }: { label: string; tone?: BadgeTone; dot?: boolean; icon?: IconName }) {
   const styles = useStyles();
   const c = useTone(tone);
+  const pulse = dot && (tone === 'up' || tone === 'brand');
   return (
     <View style={[styles.badge, { backgroundColor: c.bg }]}>
-      {dot ? <View style={[styles.dot, { backgroundColor: c.dot }]} /> : null}
+      {dot ? (
+        <View style={styles.dot}>
+          {pulse ? <LiveBeacon color={c.dot} size={6} /> : null}
+          <View style={[styles.dot, { backgroundColor: c.dot }]} />
+        </View>
+      ) : null}
       {icon ? <Icon name={icon} size={12} color={c.fg} /> : null}
       <Text style={[styles.badgeText, { color: c.fg }]} numberOfLines={1}>
         {label}
@@ -88,26 +95,32 @@ export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
 }
 
 /**
- * Identicon for a wallet address: a two-stop gradient and an orbit dot derived from the
- * address bytes, so the same wallet always looks the same across screens (recognition).
+ * Identicon for a wallet address: a gradient between two hues, turned by an angle, all derived
+ * from the address bytes, so the same wallet always looks the same across screens (recognition).
  */
 export function AddressAvatar({ address, size = 32 }: { address: string; size?: number }) {
   const h = hash(address.toLowerCase());
-  const a = HUES[h % HUES.length];
-  const b = HUES[(h >>> 8) % HUES.length];
+  const i = h % HUES.length;
+  // Two different hues, so no disc fades into the page; the hash also turns the gradient.
+  const j = (i + 1 + ((h >>> 8) % (HUES.length - 1))) % HUES.length;
   const angle = ((h >>> 16) % 360) * (Math.PI / 180);
+  const dx = Math.cos(angle) / 2;
+  const dy = Math.sin(angle) / 2;
   const id = `g${h.toString(36)}`;
   return (
-    <Svg width={size} height={size} viewBox="0 0 32 32" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={a} />
-          <Stop offset="1" stopColor={b === a ? '#10131a' : b} />
-        </LinearGradient>
-      </Defs>
-      <Rect x={0} y={0} width={32} height={32} rx={16} fill={`url(#${id})`} />
-      <Circle cx={16 + Math.cos(angle) * 7} cy={16 + Math.sin(angle) * 7} r={5} fill="#ffffff" fillOpacity={0.85} />
-    </Svg>
+    // The wrapper carries the hiding (react-native-svg would pass these props to the DOM on web).
+    <View aria-hidden style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="0 0 32 32">
+        <Defs>
+          <LinearGradient id={id} x1={0.5 - dx} y1={0.5 - dy} x2={0.5 + dx} y2={0.5 + dy}>
+            <Stop offset="0" stopColor={HUES[i]} />
+            <Stop offset="1" stopColor={HUES[j]} />
+          </LinearGradient>
+        </Defs>
+        <Circle cx={16} cy={16} r={16} fill={`url(#${id})`} />
+        <Circle cx={16} cy={16} r={15.5} fill="none" stroke="#ffffff" strokeOpacity={0.12} />
+      </Svg>
+    </View>
   );
 }
 

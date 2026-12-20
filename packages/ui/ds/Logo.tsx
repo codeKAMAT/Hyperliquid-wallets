@@ -16,12 +16,15 @@ export function LogoMark({ size = 28, mono }: { size?: number; mono?: boolean })
   const bg = mono ? t.palette.fg : t.palette.brand;
   const fg = mono ? t.palette.bg : t.palette.onBrand;
   return (
-    <Svg width={size} height={size} viewBox="0 0 32 32" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Rect x={0} y={0} width={32} height={32} rx={9} fill={bg} />
-      <Path d="M11 13.5 L16 8.5 L21 13.5" stroke={fg} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <Path d="M8 19.5 L16 13 L24 19.5" stroke={fg} strokeOpacity={0.7} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <Path d="M5.5 25.5 L16 17.5 L26.5 25.5" stroke={fg} strokeOpacity={0.4} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    </Svg>
+    // Hidden on the wrapper: react-native-svg passes native-only props through to the DOM on web.
+    <View aria-hidden style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="0 0 32 32">
+        <Rect x={0} y={0} width={32} height={32} rx={9} fill={bg} />
+        <Path d="M11 13.5 L16 8.5 L21 13.5" stroke={fg} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Path d="M8 19.5 L16 13 L24 19.5" stroke={fg} strokeOpacity={0.7} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Path d="M5.5 25.5 L16 17.5 L26.5 25.5" stroke={fg} strokeOpacity={0.4} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </Svg>
+    </View>
   );
 }
 

@@ -90,16 +90,23 @@ export function Money({ value, compact, size = 13, sign = true, strong }: { valu
   );
 }
 
-/** Round market glyph with the ticker's first letters (no third-party logos). */
+/**
+ * Round market glyph (no third-party logos). At 32px and up it carries the ticker; smaller, it
+ * carries the first letter, since a four-letter ticker at 7px is noise and the name sits beside it.
+ */
 export function CoinGlyph({ coin, size = 28 }: { coin: string; size?: number }) {
   const t = useTheme();
   let h = 0;
   for (let i = 0; i < coin.length; i++) h = (h * 31 + coin.charCodeAt(i)) >>> 0;
   const colors = [t.palette.brand, t.palette.up, t.palette.gold, t.palette.violet, t.palette.cyan, t.palette.down];
   const c = colors[h % colors.length];
+  const ticker = coin.replace(/^k/, '');
+  const small = size < 32;
+  const text = small ? ticker.slice(0, 1) : ticker.slice(0, 4);
+  const fontSize = Math.round(size * (small ? 0.46 : text.length > 3 ? 0.28 : 0.34));
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: `${c}24`, alignItems: 'center', justifyContent: 'center' }} aria-hidden>
-      <Text style={{ fontFamily: font.mono, fontWeight: '500', fontSize: Math.round(size * (coin.length > 3 ? 0.28 : 0.34)), color: inkFor(c, t.scheme) }}>{coin.replace(/^k/, '').slice(0, 4)}</Text>
+      <Text style={{ fontFamily: small ? font.sans : font.mono, fontWeight: '600', fontSize, lineHeight: Math.round(fontSize * 1.2), color: inkFor(c, t.scheme) }}>{text}</Text>
     </View>
   );
 }

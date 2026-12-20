@@ -13,4 +13,5 @@ Links should be real `<a href>` elements on the web, so that middle-click, "open
 ## Consequences
 
 - Every navigational control is a real link with press-state styling, on the web and on native.
+- On the web the slot must also route Link's `onClick` through `onPress`: react-native-web's `Pressable` drops an `onClick` prop, and without it every link reloaded the page. See [0012](0012-motion-and-loading-states.md).
 - New code must not use `Link asChild` around a `Pressable` with a style function. The design-system page and this record are the guardrail. A lint rule would be the next step if the team grows.

@@ -10,14 +10,16 @@ import { Dialog, Menu, useToast } from '@wallet-monitor/ui/ds/Overlay';
 import { Card } from '@wallet-monitor/ui/ds/Surface';
 import { Cell, DataTable } from '@wallet-monitor/ui/ds/Table';
 import { Pills, Tabs } from '@wallet-monitor/ui/ds/Tabs';
+import { AnimatedNumber, LiveBeacon, SignalWave, SpotlightSurface, wakeTag } from '@wallet-monitor/ui/motion';
 import { useBreakpoint } from '@wallet-monitor/ui/responsive';
 import { useAppearance, useTheme } from '@wallet-monitor/ui/ThemeProvider';
 import { radius, seriesColors, space } from '@wallet-monitor/ui/theme';
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { Columns, Container, PageHero, usePageTitle } from './ui';
 
-const SECTIONS = ['Foundations', 'Inputs', 'Display', 'Feedback', 'Data viz', 'Principles'] as const;
+const SECTIONS = ['Foundations', 'Inputs', 'Display', 'Feedback', 'Data viz', 'Motion', 'Principles'] as const;
 type SectionId = (typeof SECTIONS)[number];
 
 const TYPE_ROLES = ['display', 'h1', 'h2', 'h3', 'lead', 'title', 'body', 'label', 'meta', 'small', 'figureLarge', 'figure', 'figureMeta', 'section', 'code'] as const;
@@ -48,6 +50,7 @@ export default function DesignSystemPage() {
         {section === 'Display' ? <Display /> : null}
         {section === 'Feedback' ? <FeedbackSection /> : null}
         {section === 'Data viz' ? <DataViz /> : null}
+        {section === 'Motion' ? <MotionSection /> : null}
         {section === 'Principles' ? <Principles /> : null}
       </Container>
     </>
@@ -439,6 +442,64 @@ function DataViz() {
             <View style={{ flexDirection: 'row', gap: space.xl, alignItems: 'center' }}>
               <Sparkline values={spark} width={160} height={40} />
               <Sparkline values={spark.slice().reverse()} width={160} height={40} color={t.palette.down} />
+            </View>
+          </Specimen>
+        </Columns>
+      </Block>
+    </>
+  );
+}
+
+function MotionSection() {
+  const t = useTheme();
+  const uid = useId().replace(/:/g, '');
+  const [val, setVal] = useState(12480);
+  const [range, setRange] = useState<'24h' | '7d' | '30d'>('7d');
+  return (
+    <>
+      <Block title="Motion & tactile craft" note="GPU-composited transitions, pointer-tracked double-bezel cards, gliding switchers, live stream beacons and SVG data-flow schematics. Everything degrades instantly under prefers-reduced-motion.">
+        <Columns cols={2}>
+          <Specimen label="Pointer spotlight & double-bezel cards">
+            <SpotlightSurface lift style={{ padding: space.xl, borderRadius: radius.lg, backgroundColor: t.palette.board, borderWidth: StyleSheet.hairlineWidth, borderColor: t.palette.border, gap: space.sm, overflow: 'hidden' }}>
+              <View {...wakeTag('card-lift')} style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden />
+              <Text style={t.type.title}>Move cursor across this surface</Text>
+              <Text style={t.type.meta}>Tracks pointer coordinates in requestAnimationFrame via CSS variables — zero React re-renders per frame.</Text>
+            </SpotlightSurface>
+          </Specimen>
+          <Specimen label="Animated numeric transitions & gliding switcher">
+            <View style={{ gap: space.md }}>
+              <AnimatedNumber value={val} format={(v) => `$${Math.round(v).toLocaleString('en-US')}`} style={t.type.figureLarge} />
+              <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
+                <Button label="$12,480" size="sm" variant="secondary" onPress={() => setVal(12480)} />
+                <Button label="$49,440,210" size="sm" variant="secondary" onPress={() => setVal(49440210)} />
+              </View>
+              <Pills size="sm" value={range} onChange={setRange} options={[{ value: '24h', label: '24h' }, { value: '7d', label: '7d' }, { value: '30d', label: '30d' }]} />
+            </View>
+          </Specimen>
+          <Specimen label="Live stream telemetry marks">
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xl }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ width: 8, height: 8, alignItems: 'center', justifyContent: 'center' }} aria-hidden>
+                  <LiveBeacon color={t.palette.up} size={8} />
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.palette.up }} />
+                </View>
+                <Text style={t.type.label}>LiveBeacon</Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <SignalWave color={t.palette.brand} height={14} />
+                <Text style={t.type.label}>SignalWave</Text>
+              </View>
+            </View>
+          </Specimen>
+          <Specimen label="SVG data-flow schematic">
+            <View {...wakeTag('svg-flow')} style={{ height: 54, justifyContent: 'center' }} aria-hidden>
+              <Svg width="100%" height={44} viewBox="0 0 280 44">
+                <Path d="M18 22 L262 22" stroke={t.palette.border} strokeWidth={1.5} />
+                <Path id={`${uid}-flow`} d="M18 22 L262 22" stroke={t.palette.brand} strokeWidth={2.2} strokeDasharray="6 10" strokeLinecap="round" />
+                <Circle id={`${uid}-pulse`} cx={18} cy={22} r={7} fill={t.palette.up} opacity={0.4} />
+                <Circle cx={18} cy={22} r={5} fill={t.palette.up} />
+                <Circle cx={262} cy={22} r={5} fill={t.palette.brand} />
+              </Svg>
             </View>
           </Specimen>
         </Columns>

@@ -17,8 +17,8 @@ export interface NavSection {
 }
 
 /**
- * Primary navigation, grouped by job (chunking): watch, research, react, run the workspace.
- * Seven-ish items per group at most, so the sidebar scans in one pass.
+ * Primary navigation, grouped by job (chunking): watch, trade, research, react, learn, run the
+ * workspace. Three items per group at most, so the sidebar scans in one pass.
  */
 export const NAV: readonly NavSection[] = [
   {
@@ -27,6 +27,14 @@ export const NAV: readonly NavSection[] = [
       { label: 'Dashboard', icon: 'home', path: '/', exact: true, keywords: 'home overview kpi' },
       { label: 'Live tape', icon: 'bolt', path: '/live', keywords: 'stream trades fills realtime' },
       { label: 'Watchlists', icon: 'bookmark', path: '/watchlists', keywords: 'lists wallets tracked' },
+    ],
+  },
+  {
+    title: 'Trade',
+    items: [
+      { label: 'Trade', icon: 'trade', path: '/trade', keywords: 'terminal order ticket long short leverage stocks perps buy sell' },
+      { label: 'Portfolio', icon: 'portfolio', path: '/portfolio', keywords: 'paper account balance positions pnl deposit withdraw statement tax' },
+      { label: 'Copy trading', icon: 'copyTrade', path: '/copy', keywords: 'mirror follow leader social' },
     ],
   },
   {
@@ -42,6 +50,13 @@ export const NAV: readonly NavSection[] = [
     items: [
       { label: 'Inbox', icon: 'inbox', path: '/alerts', exact: true, badge: 'alerts', keywords: 'alerts fired' },
       { label: 'Rules', icon: 'rules', path: '/alerts/rules', keywords: 'alert rules threshold' },
+    ],
+  },
+  {
+    title: 'Learn & earn',
+    items: [
+      { label: 'Academy', icon: 'school', path: '/learn', keywords: 'course lessons glossary perps leverage funding guide' },
+      { label: 'Rewards', icon: 'trophy', path: '/rewards', keywords: 'referral invite affiliate earn' },
     ],
   },
   {
